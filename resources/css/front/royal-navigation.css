@@ -48,3 +48,32 @@ html{scroll-behavior:smooth}
 .dk-royal-drawer .sidebar-link.dk-royal-drawer__link.active>span:nth-child(2){color:#fff4dc!important;text-shadow:none!important}
 
 .dk-royal-drawer .sidebar-link.dk-royal-drawer__link.active{background:linear-gradient(130deg,#32190f,#70442a,#3b1e13)!important;color:#fff4dc!important;border-color:#d4a052!important;box-shadow:0 5px 15px #49221155,inset 0 0 0 2px #f1c98955!important}
+
+
+/* Royal account CTA — separate from ordinary active navigation. */
+#siteHeader .desktop-nav .dk-account-cta,
+#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link,
+#siteHeader .mobile-actions .dk-account-medallion {
+ position:relative; isolation:isolate; overflow:hidden;
+ background:linear-gradient(145deg,#fff1bc 0%,#e8bd72 25%,#c58a38 48%,#f9dda0 75%,#b77a2b 100%)!important;
+ color:#3c1b0c!important; border:1px solid #ffe6ad!important;
+ box-shadow:0 3px 0 #936020,0 7px 15px #713d2533,inset 0 0 0 2px #a56b2c66,inset 0 2px 2px #fff8da!important;
+ text-decoration:none!important; transition:transform .24s ease,box-shadow .24s ease,filter .24s ease!important;
+}
+#siteHeader .desktop-nav .dk-account-cta{min-height:38px;padding:5px 14px;gap:7px;font-weight:900;white-space:nowrap;border-radius:30px;flex-shrink:0;}
+#siteHeader .desktop-nav .dk-account-cta i,#siteHeader .mobile-actions .dk-account-medallion i{color:#54270f!important;}
+#siteHeader .desktop-nav .dk-account-cta .dk-account-spark{font-size:13px;color:#fff9d7!important;text-shadow:0 1px 3px #8c5724;}
+#siteHeader .mobile-actions .dk-account-medallion{border-radius:50%;}
+#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link{min-height:68px;margin-bottom:8px!important;border-radius:18px!important;}
+#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link>span:nth-child(2){color:#3c1b0c!important;text-shadow:0 1px #fff0b6!important;font-weight:900!important;}
+#mobileSidebar .dk-account-drawer small{display:block;font-size:11px;font-weight:700;line-height:1.5;color:#69401e;margin-top:3px;}
+#mobileSidebar .dk-account-drawer .sidebar-item-icon{background:linear-gradient(145deg,#744522,#32170d)!important;color:#ffdfa0!important;border:1px solid #ffe4a4;box-shadow:inset 0 1px #e1b56c,0 3px 7px #6d391b44!important;}
+#mobileSidebar .dk-account-drawer .sidebar-item-icon i{color:#ffdfa0!important;}
+#mobileSidebar .dk-account-drawer>.dk-royal-drawer__arrow{color:#fff8d5!important;text-shadow:0 1px 3px #88541b;}
+#siteHeader .dk-account-cta::before,#siteHeader .dk-account-medallion::before,#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(112deg,transparent 30%,#fff9dcbb 49%,transparent 65%);background-size:250% 100%;background-position:150% 0;opacity:.8;animation:dkAccountGlint 5.5s ease-in-out infinite;}
+@keyframes dkAccountGlint{0%,18%{background-position:150% 0}48%,100%{background-position:-100% 0}}
+#siteHeader .dk-account-cta:hover,#siteHeader .dk-account-medallion:hover,#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link:hover{transform:translateY(-2px)!important;filter:brightness(1.07);box-shadow:0 4px 0 #936020,0 9px 20px #a76b3b55,inset 0 0 0 2px #a56b2c66,inset 0 2px 2px #fff8da!important;}
+#siteHeader .dk-account-cta:focus-visible,#siteHeader .dk-account-medallion:focus-visible,#mobileSidebar .dk-account-drawer:focus-visible{outline:2px solid #854712!important;outline-offset:3px;}
+#siteHeader .dk-account-cta:active,#siteHeader .dk-account-medallion:active,#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link:active{transform:translateY(2px)!important;}
+@media(min-width:1100px){#siteHeader .desktop-nav{gap:clamp(6px,1vw,15px);}#siteHeader .desktop-nav .dk-account-cta{display:inline-flex!important;align-items:center;justify-content:center;}}
+@media(prefers-reduced-motion:reduce){#siteHeader .dk-account-cta,#siteHeader .dk-account-medallion,#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link{transition:none!important;}#siteHeader .dk-account-cta::before,#siteHeader .dk-account-medallion::before,#mobileSidebar .sidebar-nav .dk-account-drawer.dk-royal-drawer__link::before{animation:none!important;}}

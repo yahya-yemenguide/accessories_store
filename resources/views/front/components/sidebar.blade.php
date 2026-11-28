@@ -14,6 +14,7 @@
       </div>
       <div class="dk-royal-drawer__seal" aria-hidden="true"><span></span><b>✦</b><span></span></div>
       <nav class="sidebar-nav dk-royal-drawer__nav" aria-label="روابط المتجر">
+        <a class="sidebar-link dk-royal-drawer__link dk-account-cta dk-account-drawer" href="{{ route('front.account') }}" data-nav-section="account"><span class="sidebar-item-icon"><i class="bi bi-person-circle" aria-hidden="true"></i></span><span>تسجيل الدخول<small>عالم أناقتكِ يبدأ هنا</small></span><i class="bi bi-stars dk-royal-drawer__arrow" aria-hidden="true"></i></a>
         <a class="sidebar-link dk-royal-drawer__link" href="{{ url('/') }}"><span class="sidebar-item-icon"><i class="bi bi-house-door-fill" aria-hidden="true"></i></span><span>الرئيسية</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
         <div class="dk-sidebar-categories dk-royal-drawer__categories" id="dkSidebarCategories">
           <button class="sidebar-link dk-sidebar-categories__toggle dk-royal-drawer__link dk-royal-drawer__toggle" type="button" aria-expanded="false" aria-controls="dkSidebarCategoryMenu"><span class="sidebar-item-icon"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i></span><span>الأقسام</span><i class="bi bi-chevron-down dk-royal-drawer__arrow" aria-hidden="true"></i></button>
@@ -29,7 +30,6 @@
         @foreach ([['featuredProducts','bi-stars','المضاف حديثًا'],['akBestSellers','bi-award','الأكثر مبيعًا'],['akOffers','bi-tag','العروض والخصومات'],['darContact','bi-envelope-paper-heart','تواصل معنا']] as $item)
           <a class="sidebar-link dk-royal-drawer__link" href="{{ url('/') }}#{{ $item[0] }}"><span class="sidebar-item-icon"><i class="bi {{ $item[1] }}" aria-hidden="true"></i></span><span>{{ $item[2] }}</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
         @endforeach
-        <a class="sidebar-link dk-royal-drawer__link" href="{{ route('front.account') }}" data-nav-section="account"><span class="sidebar-item-icon"><i class="bi bi-person-circle" aria-hidden="true"></i></span><span>تسجيل الدخول</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
       </nav>
       <div class="dk-royal-drawer__signature" aria-hidden="true"><span>✧</span> DAR AL-KURDI <span>✧</span></div>
     </div>

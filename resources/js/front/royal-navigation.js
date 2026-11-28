@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const header = document.getElementById('siteHeader');
     const sidebar = document.getElementById('mobileSidebar');
     const categoryIds = ['luxuryCategories','dkCategoryPlated','dkCategorySilver','dkCategoryWatches','dkCategoryZircon','dkCategoryRings'];
+    if (!header) return;
     const desktop = [...header.querySelectorAll('.desktop-nav-link')];
     const mobile = [...(sidebar?.querySelectorAll('.sidebar-link') || [])];
     const sublinks = [...header.querySelectorAll('.dk-nav-dropdown__panel a'), ...(sidebar?.querySelectorAll('.dk-sidebar-subnav') || [])];
@@ -82,7 +83,43 @@ document.addEventListener('DOMContentLoaded', () => {
             else link.removeAttribute('aria-current');
         });
     }
-    function sync(){ select(readHash(location.hash) || 'home'); }
+    // Scroll spy: select the last section that has crossed the sticky header.
+    const sections = ['luxuryCategories','featuredProducts','akBestSellers','akOffers','darContact']
+        .map(id => document.getElementById(id)).filter(Boolean);
+    let frame = 0, pending = null;
+    const stickyOffset = () => (document.getElementById('frontStickyShell')?.getBoundingClientRect().height || 0) + 18;
+    function updateSelection() {
+        frame = 0;
+        if (!sections.length) return;
+        if (pending) {
+            if (performance.now() < pending.until && Math.abs(pending.element.getBoundingClientRect().top - stickyOffset()) > 15 && Math.abs(window.scrollY - pending.top) > 5) return;
+            pending = null;
+        }
+        const line = stickyOffset();
+        let id = 'home', best = -Infinity;
+        for (const element of sections) {
+            const top = element.getBoundingClientRect().top;
+            if (top <= line && top > best) { best = top; id = element.id; }
+        }
+        if (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3) {
+            const last = sections.reduce((a,b) => a.getBoundingClientRect().top > b.getBoundingClientRect().top ? a : b);
+            if (last.getBoundingClientRect().top < window.innerHeight) id = last.id;
+        }
+        select(id);
+    }
+    function queueSelection(){ if (!frame) frame = requestAnimationFrame(updateSelection); }
+    function holdTarget(id) {
+        const element = document.getElementById(id);
+        if (!element) return;
+        const top = Math.min(Math.max(0, window.scrollY + element.getBoundingClientRect().top - stickyOffset() + 6), Math.max(0,document.documentElement.scrollHeight - window.innerHeight));
+        pending = {element, top, until: performance.now() + 1400};
+        setTimeout(queueSelection, 1450);
+    }
+    function sync(){ const id = readHash(location.hash) || 'home'; select(id); if(id !== 'home') holdTarget(id); queueSelection(); }
+    window.addEventListener('scroll',queueSelection,{passive:true});
+    window.addEventListener('resize',queueSelection,{passive:true});
+    window.addEventListener('load',queueSelection);
+    for (const name of ['wheel','touchstart','pointerdown','keydown']) window.addEventListener(name, () => { if(pending){pending=null;queueSelection();} }, {passive:true});
     [...desktop,...mobile,...sublinks].forEach(link => link.addEventListener('click',event => {
         if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
         if (link.matches('.dk-nav-dropdown__trigger,.dk-sidebar-categories__toggle')) return;
@@ -92,7 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const anchor = event.target.closest?.('a[href]');
         if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
         const url = new URL(anchor.href, location.href);
-        if (url.origin === location.origin && url.pathname.replace(/\/+$/, '') === location.pathname.replace(/\/+$/, '') && url.hash.length > 1 && document.getElementById(readHash(url.hash))) select(readHash(url.hash));
+        if (url.origin === location.origin && url.pathname.replace(/\/+$/, '') === location.pathname.replace(/\/+$/, '') && url.hash.length > 1 && document.getElementById(readHash(url.hash))) { const id = readHash(url.hash); select(id); holdTarget(id); }
     });
     window.addEventListener('hashchange',sync);
     window.addEventListener('popstate',sync);
