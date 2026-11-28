@@ -8,24 +8,25 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
-    {{-- XAMPP: existing Front assets are loaded locally, with no npm/Vite. --}}
-    @foreach (['base.css', 'header.css', 'sidebar.css', 'hero.css', 'categories.css', 'royal-scrollbar.css'] as $styleFile)
+    @foreach (['base.css', 'header.css', 'sidebar.css', 'hero.css', 'categories.css', 'royal-scrollbar.css', 'catalog-links.css'] as $styleFile)
         <style data-front-css="{{ $styleFile }}">{!! file_get_contents(resource_path('css/front/' . $styleFile)) !!}</style>
     @endforeach
     @stack('styles')
 </head>
-<body class="front-body">
+<body class="front-body" data-catalog-url="{{ route('front.products') }}">
     @include('front.components.sidebar')
     <div class="front-page-shell" id="frontPageShell">
         <div class="front-sticky-shell" id="frontStickyShell">
             @include('front.components.announcement-bar')
             @include('front.components.header')
         </div>
-        <main class="front-main">@yield('content')</main>
+        <main class="front-main @yield('main_class')">@yield('content')</main>
+        @yield('page_footer')
     </div>
     @foreach (['header.js', 'sidebar.js', 'hero.js', 'categories.js', 'royal-scrollbar.js'] as $scriptFile)
         <script data-front-js="{{ $scriptFile }}">{!! file_get_contents(resource_path('js/front/' . $scriptFile)) !!}</script>
     @endforeach
     @stack('scripts')
+    <script>{!! file_get_contents(resource_path('js/front/catalog-links.js')) !!}</script>
 </body>
 </html>
