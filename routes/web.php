@@ -7,7 +7,7 @@ Route::view('/customer/account', 'front.auth.index')->name('front.account');
 Route::view('/products', 'front.catalog.index')->name('front.products');
 Route::get('/products/{id}', function (int $id) {
     abort_unless($id >= 1 && $id <= 7, 404);
-    return view('front.catalog.details-pending', ['id' => $id]);
+    return view('front.catalog.details', ['id' => $id]);
 })->whereNumber('id')->name('front.product.details');
 Route::prefix('admin')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index']);
