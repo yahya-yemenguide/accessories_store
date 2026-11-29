@@ -138,6 +138,7 @@ function details(o,trackMode){
   hero.append(text,medal(trackMode?'truck':'receipt'));
   body.append(hero);
   const notice=el('p','dko-note'); notice.setAttribute('role','status');
+  const print=$('.dko-print'); print.hidden=trackMode; print.onclick=trackMode?null:()=>window.dkOrderInvoice.open(o,itemList(o),root.dataset.logo,filters[statusIndex(o)],'preview',notice);
   if(trackMode){
     body.append(buildTrack(o));
     const row=el('div','dko-actions');row.append(button('عرض تفاصيل الطلب','receipt',()=>details(o,false),true));body.append(row);
