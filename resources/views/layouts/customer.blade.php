@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<script>try{document.documentElement.dataset.dkaCompact=localStorage.getItem("dk-account-compact")==="1"?"1":"0"}catch(e){document.documentElement.dataset.dkaCompact="0"}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#45261a"><title>@yield('title') | دار الكردي</title>
+<link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}"><link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">@foreach (['base.css','header.css','sidebar.css','hero.css','categories.css','royal-scrollbar.css','catalog-links.css','customer-account.css'] as $styleFile)
+<style>{!! file_get_contents(resource_path('css/front/'.$styleFile)) !!}</style>
+@endforeach
+</head>
+<body class="front-body dk-account-page" data-catalog-url="{{ route('front.products') }}" data-dk-auth="{{ route('front.account') }}">
+@php($tabs = ['profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'settings'=>['gear','الإعدادات','الإعدادات']])
+@include('front.components.sidebar')
+<div class="front-page-shell dka-store-shell" id="frontPageShell">
+    <div class="front-sticky-shell dka-store-header" id="frontStickyShell">
+        @include('front.components.announcement-bar')
+        @include('front.components.header')
+    </div>
+<div class="dka-shell"><aside class="dka-sidebar" aria-label="حساب العميل"><div class="dka-side-brand"><div class="dka-avatar dka-section-medallion" aria-hidden="true"><i class="bi bi-{{ $tabs[$section][0] }}"></i></div><strong>{{ $tabs[$section][1] }}</strong><small>دار الكردي</small></div><nav>@foreach($tabs as $key=>$tab)<a class="dka-link {{ $section === $key ? 'is-active' : '' }}" href="{{ route('front.customer.panel',['section'=>$key]) }}" @if($section === $key) aria-current="page" @endif title="{{ $tab[1] }}"><i class="bi bi-{{ $tab[0] }}"></i><span>{{ $tab[1] }}</span></a>@endforeach</nav><button type="button" class="dka-logout dka-link" data-dk-logout><i class="bi bi-box-arrow-right"></i><span>تسجيل الخروج</span></button><button class="dka-collapse" type="button" aria-label="طي القائمة" aria-expanded="true"><i class="bi bi-chevron-right"></i></button></aside><main class="dka-main">@yield('content')</main></div>
+</div>
+<nav class="dka-dock" aria-label="تنقل الحساب">@foreach($tabs as $key=>$tab)<a class="{{ $section === $key ? 'is-active' : '' }}" href="{{ route('front.customer.panel',['section'=>$key]) }}" @if($section === $key) aria-current="page" @endif><span class="dka-dock-icon"><i class="bi bi-{{ $tab[0] }}"></i></span><span>{{ $tab[2] }}</span></a>@endforeach</nav>
+@foreach (['header.js','sidebar.js','hero.js','categories.js','royal-scrollbar.js','catalog-links.js','customer-account.js'] as $scriptFile)
+<script>{!! file_get_contents(resource_path('js/front/'.$scriptFile)) !!}</script>
+@endforeach
+</body></html>

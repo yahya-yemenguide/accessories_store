@@ -1,0 +1,38 @@
+/* Shared storefront masthead: identical in every layout. */
+.dk-profile-orb{position:relative;isolation:isolate;display:inline-grid!important;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;border:2px solid #eac88d;background:radial-gradient(circle at 32% 20%,#fff2ca,#d9ae6c 48%,#91612e 100%);color:#4c2918!important;font-size:1.25rem;font-weight:800;text-decoration:none;box-shadow:0 4px 10px #29130650,inset 0 1px 2px #fff8df;transition:transform .25s}.dk-profile-orb::after{content:"";position:absolute;inset:-5px;border:1px solid transparent;border-top-color:#ffe3a6;border-bottom-color:#b37e40;border-radius:50%;animation:dkHeaderOrbit 7s linear infinite;pointer-events:none}.dk-profile-orb:hover{transform:translateY(-2px)}.dk-profile-orb img{width:100%;height:100%;object-fit:cover;border-radius:50%}@keyframes dkHeaderOrbit{to{transform:rotate(360deg)}}
+
+@media(max-width:767.98px){
+#siteHeader .front-header-inner{display:grid!important;grid-template-columns:minmax(100px,1fr) minmax(0,1.65fr) minmax(100px,1fr);grid-template-rows:auto auto;align-items:center;column-gap:4px;row-gap:12px;padding:12px 10px 9px!important;width:100%;box-sizing:border-box;direction:rtl;}
+#siteHeader .front-header-inner>#menuToggleBtn{grid-column:1;grid-row:1;justify-self:start;position:relative!important;inset:auto!important;margin:0!important;transform:none!important;width:44px;height:44px;}
+#siteHeader .front-header-inner>.kurdi-brand{grid-column:2;grid-row:1;justify-self:center;display:flex!important;align-items:center;justify-content:center;gap:3px!important;position:relative!important;inset:auto!important;transform:none!important;margin:0!important;width:max-content;max-width:100%;min-width:0;white-space:nowrap;}
+#siteHeader .kurdi-brand .kurdi-brand__mark{width:clamp(37px,12vw,53px)!important;height:auto!important;max-width:43%;object-fit:contain;flex-shrink:0;}
+#siteHeader .kurdi-brand .kurdi-brand__type{min-width:0;text-align:center;}
+#siteHeader .kurdi-brand .kurdi-brand__type strong{font-size:clamp(11px,3.65vw,17px)!important;line-height:1.15;white-space:nowrap;}
+#siteHeader .kurdi-brand .kurdi-brand__type small{font-size:clamp(8px,2.25vw,11px)!important;line-height:1.2;white-space:nowrap;}
+#siteHeader .front-header-inner>.mobile-actions{grid-column:3;grid-row:1;justify-self:end;display:flex!important;align-items:center;justify-content:flex-end;gap:9px!important;position:relative!important;inset:auto!important;transform:none!important;margin:0!important;width:auto;max-width:100%;}
+#siteHeader .mobile-actions>.header-icon-btn{display:grid!important;place-items:center;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;margin:0!important;padding:0!important;border-radius:50%;position:relative;overflow:visible!important;background:linear-gradient(145deg,#fff9ed,#eed7b8)!important;border:1px solid #e0bb83!important;color:#60351f!important;box-shadow:0 3px 0 #cba36c,0 5px 10px #79502e25,inset 0 1px 2px #fff!important;}
+#siteHeader .mobile-actions>.header-icon-btn i{font-size:21px!important;line-height:1;}
+#siteHeader .mobile-actions .dk-profile-orb::after{inset:-3px;}
+#siteHeader .mobile-actions .badge-dot{position:absolute;top:-5px!important;left:-3px!important;right:auto!important;min-width:17px;height:17px;z-index:2;}
+#siteHeader .front-header-inner>:not(#menuToggleBtn):not(.kurdi-brand):not(.mobile-actions){grid-column:1/-1;grid-row:2;position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;min-width:0;margin:0!important;}
+}
+@media(max-width:359px){#siteHeader .front-header-inner{grid-template-columns:minmax(89px,1fr) minmax(0,1.65fr) minmax(89px,1fr);padding-inline:6px!important;column-gap:2px;}#siteHeader .front-header-inner>.mobile-actions{gap:5px!important;}#siteHeader .mobile-actions>.header-icon-btn{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex-basis:42px!important;}#siteHeader .kurdi-brand .kurdi-brand__mark{width:35px!important;}}
+
+/* Mobile brand: larger, centered in the available middle track. */
+@media (max-width:767.98px){
+#siteHeader .front-header-inner{grid-template-columns:clamp(94px,24vw,105px) minmax(0,1fr) clamp(94px,24vw,105px);column-gap:3px;padding-inline:8px!important;}
+#siteHeader .front-header-inner>.kurdi-brand{gap:5px!important;width:100%!important;max-width:100%!important;justify-content:center!important;}
+#siteHeader .kurdi-brand .kurdi-brand__mark{width:clamp(43px,15.5vw,70px)!important;max-width:44%!important;height:auto!important;max-height:70px!important;flex:0 0 auto!important;}
+#siteHeader .kurdi-brand .kurdi-brand__type{flex:0 1 auto!important;min-width:0;}
+#siteHeader .kurdi-brand .kurdi-brand__type strong{font-size:clamp(12px,4.4vw,20px)!important;}
+#siteHeader .kurdi-brand .kurdi-brand__type small{font-size:clamp(8px,2.65vw,12px)!important;}
+}
+@media (max-width:359px){
+#siteHeader .front-header-inner{grid-template-columns:89px minmax(0,1fr) 89px;padding-inline:5px!important;column-gap:2px;}
+#siteHeader .front-header-inner>.kurdi-brand{gap:2px!important;}
+#siteHeader .kurdi-brand .kurdi-brand__mark{width:clamp(36px,13vw,46px)!important;max-width:39%!important;}
+#siteHeader .kurdi-brand .kurdi-brand__type strong{font-size:clamp(11px,3.8vw,14px)!important;}
+}
+
+@media(prefers-reduced-motion:reduce){.dk-profile-orb::after{animation:none}.dk-profile-orb{transition:none}}
+

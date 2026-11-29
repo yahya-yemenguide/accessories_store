@@ -1,0 +1,188 @@
+
+(()=>{
+'use strict';
+const root=document.getElementById('dkOrders'); if(!root) return;
+const $=s=>root.querySelector(s);
+const el=(tag,cls,text)=>{const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e;};
+const icon=name=>el('i','bi bi-'+name);
+const money=n=>Number(n).toLocaleString('ar-YE')+' ر.ي';
+const date=v=>Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'غير متاح';
+const filters=['الكل','قيد المراجعة','قيد التجهيز','قيد التوصيل','المكتملة','الملغاة'];
+let active=0,orders=[];
+try{
+  const arr=JSON.parse(sessionStorage.getItem('dkc-demo-orders')||'[]');
+  const last=JSON.parse(sessionStorage.getItem('dkc-demo-order')||'null');
+  orders=[...(Array.isArray(arr)?arr:[]),last]
+    .filter(o=>o&&typeof o.reference==='string'&&Number.isFinite(o.total)&&Number.isFinite(Date.parse(o.createdAt)))
+    .filter((o,i,a)=>a.findIndex(x=>x.reference===o.reference)===i);
+}catch{}
+const statusIndex=o=>o.cancelled?5:1;
+const itemList=o=>Array.isArray(o.items)?o.items.filter(p=>Number.isInteger(p.id)&&p.id>=1&&p.id<=7&&Number.isFinite(p.price)&&Number.isInteger(p.quantity)&&p.quantity>0):[];
+function image(p){const img=el('img'); img.src=root.dataset.images+'/featured-'+p.id+'.webp'; img.alt=p.name||'منتج'; img.loading='lazy'; return img;}
+function button(text,ico,fn,gold=false){const b=el('button',gold?'dko-gold':''); b.type='button'; b.append(icon(ico),document.createTextNode(' '+text)); b.onclick=fn; return b;}
+function medal(ico){const m=el('span','dko-medal'); m.append(icon(ico)); return m;}
+function save(){try{sessionStorage.setItem('dkc-demo-orders',JSON.stringify(orders)); return true;}catch{return false;}}
+const dialog=$('.dko-dialog');
+$('.dko-close').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{const rect=dialog.getBoundingClientRect(); if(e.clientY<rect.top||e.clientY>rect.bottom||e.clientX<rect.left||e.clientX>rect.right) dialog.close();});
+
+const progressMap={'قيد المراجعة':1,'قيد التجهيز':2,'قيد التوصيل':3,'المكتملة':4,'الملغاة':-1};
+const progressSteps=[
+  ['bag-check','تسجيل الطلب','تم حفظ الطلب داخل الجلسة الحالية.'],
+  ['patch-check','مراجعة الطلب','بانتظار الربط بالمتجر.'],
+  ['box-seam','تجهيز القطع','يُجهَّز الطلب وتُراجع تفاصيل القطع.'],
+  ['truck','الخروج للتوصيل','مرحلة لاحقة بعد التجهيز.'],
+  ['gift','تم التسليم','مرحلة لاحقة بعد التوصيل.']
+];
+function buildLine(title,value){const row=el('div','dko-line'); row.append(el('b','',title),el('span','',value||'غير مسجل')); return row;}
+function buildPanel(title,ico){const box=el('section','dko-panel'); const h=el('h4'); h.append(icon(ico),document.createTextNode(' '+title)); box.append(h); return box;}
+function buildProducts(o){
+  const box=buildPanel('المنتجات','gem');
+  const wrap=el('div','dko-products');
+  const list=itemList(o);
+  if(!list.length){wrap.append(el('p','dko-note','لا توجد تفاصيل محفوظة للمنتجات في هذا الطلب.'));}
+  list.forEach(p=>{
+    const row=el('div','dko-product');
+    const meta=el('div');
+    meta.append(el('div','dko-product-name',p.name||'قطعة ملكية'),el('div','dko-product-meta','الكمية: '+p.quantity+' • السعر للوحدة: '+money(p.price)));
+    row.append(image(p),meta,el('b','',money(p.price*p.quantity)));
+    wrap.append(row);
+  });
+  box.append(wrap);
+  return box;
+}
+function buildInfo(o){
+  const box=buildPanel('معلومات الطلب','receipt');
+  const detail=el('div','dko-detail');
+  detail.append(
+    buildLine('رقم الطلب',o.reference),
+    buildLine('التاريخ',date(o.createdAt)),
+    buildLine('الحالة',filters[statusIndex(o)]),
+    buildLine('عدد القطع',String(o.count||0)),
+    buildLine('المحفظة',o.wallet||'غير محدد'),
+    buildLine('المجموع قبل التوصيل',money(o.total))
+  );
+  box.append(detail); return box;
+}
+function buildDelivery(o){
+  const box=buildPanel('المستلم والتوصيل','geo-alt');
+  const detail=el('div','dko-detail');
+  detail.append(
+    buildLine('اسم المستلم',o.recipient),
+    buildLine('الهاتف',o.phone),
+    buildLine('الهاتف البديل',o.phoneAlt||'—'),
+    buildLine('العنوان',o.address||'غير مكتمل'),
+    buildLine('حالة الدفع','غير مدفوع — تجربة محلية')
+  );
+  box.append(detail); return box;
+}
+function buildTrack(o){
+  const wrap=buildPanel('تتبع الطلب الملكي','truck');
+  const content=el('div','dko-track-wrap');
+  const statusLabel=filters[statusIndex(o)];
+  const progress=progressMap[statusLabel] ?? 1;
+  if(o.cancelled){
+    const cancelled=el('div','dko-cancelled');
+    cancelled.textContent='تم إلغاء هذا الطلب التجريبي داخل الجلسة الحالية، لذلك لن تظهر له حركة شحن أو تحديثات جديدة.';
+    content.append(cancelled);
+  }
+  const track=el('div','dko-track');
+  progressSteps.forEach((step,i)=>{
+    const idx=i+0;
+    const card=el('div','dko-step');
+    if(progress>=0 && idx<progress) card.classList.add('done');
+    if(progress>=0 && idx===progress) card.classList.add('current');
+    card.append(medal(step[0]));
+    const text=el('div');
+    const title=el('div','dko-step-title',step[1]);
+    const hint=el('small','',step[2]);
+    text.append(title,hint); if(i===0&&!o.cancelled)text.append(el('small','dko-step-time',date(o.createdAt))); if(idx===progress)text.append(el('span','dko-live','المرحلة الحالية — محاكاة'));
+    card.append(text);
+    track.append(card);
+  });
+  const note=el('p','dko-note');
+  note.innerHTML='<strong>ملاحظة:</strong> هذا تتبع تجريبي للمعاينة فقط. عند ربط النظام الفعلي سنعرض حالات الشحنة الحقيقية وتحديثاتها.';
+  content.append(track,note); wrap.append(content); return wrap;
+}
+function buildActions(o,notice){
+  const side=buildPanel('إجراءات سريعة','stars');
+  const stack=el('div','dko-actions-stack');
+  const summary=el('div','dko-highlight');
+  summary.append(el('h3','',filters[statusIndex(o)]),el('p','',o.cancelled?'هذا الطلب أُلغي محليًا ولن يُحتسب ضمن الطلبات الجارية.':'إجمالي الطلب '+money(o.total)+' لعدد '+(o.count||0)+' قطعة، مع الدفع عبر '+(o.wallet||'المحفظة غير المحددة')+'.'));
+  const actions=el('div','dko-actions');
+  actions.append(button('نسخ رقم الطلب','copy',async()=>{try{await navigator.clipboard.writeText(o.reference); notice.textContent='تم نسخ رقم الطلب بنجاح.';}catch{notice.textContent='رقم الطلب: '+o.reference;}}));
+  if(!o.cancelled){
+    actions.append(button('إلغاء الطلب التجريبي','x-circle',()=>{if(!confirm('إلغاء هذه المحاكاة؟')) return; o.cancelled=true; if(!save()){o.cancelled=false; notice.textContent='تعذر حفظ التعديل.'; return;} dialog.close(); render();},true));
+  }
+  if(itemList(o).length){
+    actions.append(button('إعادة القطع للسلة','bag-plus',()=>{
+      try{
+        let bag=JSON.parse(localStorage.getItem('dkc-bag')||'{}');
+        if(!bag||typeof bag!=='object'||Array.isArray(bag)) bag={};
+        itemList(o).forEach(p=>bag[p.id]=Math.min(99,(Number(bag[p.id])||0)+p.quantity));
+        localStorage.setItem('dkc-bag',JSON.stringify(bag));
+        notice.textContent='تمت إعادة القطع إلى السلة.';
+        dispatchEvent(new Event('storage'));
+      }catch{notice.textContent='تعذر تحديث السلة.';}
+    }));
+  }
+  stack.append(summary,actions,notice); side.append(stack); return side;
+}
+function details(o,trackMode){
+  dialog.dataset.mode=trackMode?'track':'details';
+  $('.dko-dialog-top h2').textContent=trackMode?'رحلة طلبكِ':'تفاصيل الطلب';
+  const body=$('.dko-dialog-body'); body.replaceChildren();
+  const hero=el('section','dko-signature');
+  const text=el('div','dko-signature-text');
+  text.append(el('small','','دار الكردي  ✦  طلب تجريبي'),el('h3','',o.reference),el('p','',date(o.createdAt)),el('span','dko-state',filters[statusIndex(o)]));
+  hero.append(text,medal(trackMode?'truck':'receipt'));
+  body.append(hero);
+  const notice=el('p','dko-note'); notice.setAttribute('role','status');
+  if(trackMode){
+    body.append(buildTrack(o));
+    const row=el('div','dko-actions');row.append(button('عرض تفاصيل الطلب','receipt',()=>details(o,false),true));body.append(row);
+  }else{
+    const grid=el('div','dko-modal-grid'), main=el('div','dko-modal-main'), side=el('aside','dko-modal-side');
+    main.append(buildProducts(o),buildDelivery(o));
+    const total=buildPanel('ملخص الحساب','wallet2');
+    const lines=el('div','dko-detail');lines.append(buildLine('طريقة الدفع',o.wallet),buildLine('حالة الدفع','لم يتم الدفع — تجربة'),buildLine('رسوم التوصيل','لم تحدد بعد'));
+    const amount=el('div','dko-total');amount.append(el('small','','المجموع قبل التوصيل'),el('strong','',money(o.total)));total.append(lines,amount);
+    side.append(total,buildActions(o,notice));grid.append(main,side);body.append(grid);
+    const row=el('div','dko-actions');row.append(button('تتبع الطلب','truck',()=>details(o,true),true));body.append(row);
+  }
+  if(!dialog.open)dialog.showModal();body.scrollTop=0;
+}
+function render(){
+  const list=$('.dko-list'),q=$('input').value.trim().toLowerCase(),sort=$('select').value;
+  list.replaceChildren();
+  const visible=orders
+    .filter(o=>(!active||statusIndex(o)===active)&&o.reference.toLowerCase().includes(q))
+    .sort((a,b)=>(Date.parse(b.createdAt)-Date.parse(a.createdAt))*(sort==='new'?1:-1));
+  $('.dko-count').textContent=visible.length+' طلب — بيانات تجريبية لهذه الجلسة';
+  $('.dko-filters').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',active===i); b.setAttribute('aria-pressed',String(active===i));});
+  if(!visible.length){
+    const empty=el('div','dko-empty');
+    empty.append(medal('gift'),el('h3','',orders.length?'لا توجد نتائج مطابقة':'رحلتكِ الملكية تبدأ هنا'),el('p','',orders.length?'جرّبي حالة أخرى أو غيّري البحث.':'لم تُسجلي طلبًا تجريبيًا في هذه الجلسة بعد.'));
+    if(!orders.length){const a=el('a','dko-gold','ابدئي التسوق'); a.href=root.dataset.shop; empty.append(a);}
+    list.append(empty); return;
+  }
+  visible.forEach(o=>{
+    const card=el('article','dko-card'),head=el('div','dko-card-head'),info=el('div','dko-card-id');
+    info.append(el('strong','',o.reference),el('small','',date(o.createdAt)));
+    head.append(medal('box-seam'),info,el('span','dko-state',filters[statusIndex(o)]));
+    const images=el('div','dko-images');
+    itemList(o).slice(0,4).forEach(p=>images.append(image(p))); if(itemList(o).length>4)images.append(el('span','dko-more','+'+(itemList(o).length-4))); const caption=el('div','dko-piece-caption');caption.append(el('strong','',itemList(o)[0]?.name||'قطع الطلب'),el('small','',(o.count||0)+' قطعة'));images.append(caption);
+    if(!itemList(o).length) images.append(el('small','','تفاصيل القطع غير متاحة لهذا الطلب.'));
+    const summary=el('div','dko-summary');
+    summary.append(el('span','','المحفظة: '+(o.wallet||'غير محدد')),el('strong','',money(o.total)));
+    const actions=el('div','dko-actions');
+    actions.append(button('تتبع الطلب','truck',()=>details(o,true),true),button('التفاصيل','receipt',()=>details(o,false)));
+    card.append(head,images,summary,actions); list.append(card);
+  });
+}
+filters.forEach((f,i)=>$('.dko-filters').append(button(f,['grid','clock','box-seam','truck','check-circle','x-circle'][i],()=>{active=i; render();})));
+$('input').addEventListener('input',render);
+$('select').addEventListener('change',render);
+render();
+const ref=new URLSearchParams(location.search).get('order'),match=orders.find(o=>o.reference===ref); if(match) details(match,true);
+})();
