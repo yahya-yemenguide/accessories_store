@@ -16,7 +16,9 @@ try{
     .filter(o=>o&&typeof o.reference==='string'&&Number.isFinite(o.total)&&Number.isFinite(Date.parse(o.createdAt)))
     .filter((o,i,a)=>a.findIndex(x=>x.reference===o.reference)===i);
 }catch{}
-const statusIndex=o=>o.cancelled?5:1;
+const statusIndex=o=>o.cancelled?5:({review:1,preparing:2,shipping:3,delivered:4}[o.demoStatus]||1);
+const canCancel=o=>statusIndex(o)===1;
+
 const itemList=o=>Array.isArray(o.items)?o.items.filter(p=>Number.isInteger(p.id)&&p.id>=1&&p.id<=7&&Number.isFinite(p.price)&&Number.isInteger(p.quantity)&&p.quantity>0):[];
 function image(p){const img=el('img'); img.src=root.dataset.images+'/featured-'+p.id+'.webp'; img.alt=p.name||'منتج'; img.loading='lazy'; return img;}
 function button(text,ico,fn,gold=false){const b=el('button',gold?'dko-gold':''); b.type='button'; b.append(icon(ico),document.createTextNode(' '+text)); b.onclick=fn; return b;}
@@ -104,6 +106,54 @@ function buildTrack(o){
   note.innerHTML='<strong>ملاحظة:</strong> هذا تتبع تجريبي للمعاينة فقط. عند ربط النظام الفعلي سنعرض حالات الشحنة الحقيقية وتحديثاتها.';
   content.append(track,note); wrap.append(content); return wrap;
 }
+// Local preview only: no request is transmitted to a store or review service.
+function actionSheet(title,ico){
+  const sheet=el('dialog','dko-action-sheet');
+  sheet.setAttribute('aria-label',title);
+  const head=el('header','dko-sheet-head');
+  const x=button('','x-lg',()=>sheet.close()); x.setAttribute('aria-label','إغلاق');
+  head.append(medal(ico),el('h2','',title),x);
+  const content=el('div','dko-sheet-content');sheet.append(head,content);root.append(sheet);
+  sheet.addEventListener('close',()=>sheet.remove(),{once:true});
+  return {sheet,content};
+}
+function cancelOrder(o){
+  if(!canCancel(o))return;
+  const {sheet,content}=actionSheet('إلغاء الطلب','x-circle');
+  content.append(el('p','dko-sheet-reference',o.reference),el('p','','هل تريدين إلغاء هذا الطلب التجريبي؟ لن يُحذف من سجل طلباتكِ.'));
+  const msg=el('p','dko-sheet-status');msg.setAttribute('role','status');
+  const actions=el('div','dko-sheet-buttons');
+  actions.append(button('الاحتفاظ بالطلب','arrow-return-right',()=>sheet.close(),true),button('تأكيد الإلغاء','x-circle',()=>{
+    if(!canCancel(o))return;
+    o.cancelled=true;
+    if(!save()){o.cancelled=false;msg.textContent='تعذر حفظ الإلغاء. حاولي مرة أخرى.';return;}
+    sheet.close();if(dialog.open)dialog.close();render();
+  }));content.append(actions,msg);sheet.showModal();
+}
+function reviewOrder(o){
+  if(statusIndex(o)!==4)return;
+  const {sheet,content}=actionSheet('تقييم المنتجات','star');
+  content.append(el('p','dko-sheet-reference',o.reference));
+  const draft=new Map();const previous=o.demoReviews&&typeof o.demoReviews==='object'?o.demoReviews:{};
+  const msg=el('p','dko-sheet-status');msg.setAttribute('role','status');
+  const unique=[...new Map(itemList(o).map(p=>[p.id,p])).values()];
+  unique.forEach(p=>{
+    const block=el('section','dko-review-piece'),top=el('div','dko-review-top');top.append(image(p),el('strong','',p.name||'منتج'));block.append(top);
+    const old=previous[p.id]||{};const state={rating:Number.isInteger(old.rating)&&old.rating>=1&&old.rating<=5?old.rating:0,comment:typeof old.comment==='string'?old.comment.slice(0,500):''};draft.set(p.id,state);
+    const stars=el('div','dko-review-stars');stars.setAttribute('role','group');stars.setAttribute('aria-label','تقييم '+(p.name||'المنتج'));
+    const sync=()=>[...stars.children].forEach((b,i)=>{b.classList.toggle('is-lit',i<state.rating);b.setAttribute('aria-pressed',String(i+1===state.rating));b.firstChild.className='bi bi-star'+(i<state.rating?'-fill':'');});
+    for(let i=1;i<=5;i++){const b=button('','star',()=>{state.rating=i;sync();});b.setAttribute('aria-label',i+' من 5');stars.append(b);}sync();
+    const input=el('textarea');input.maxLength=500;input.rows=2;input.placeholder='اكتبي رأيكِ (اختياري)';input.setAttribute('aria-label','تعليق عن '+(p.name||'المنتج'));input.value=state.comment;input.oninput=()=>state.comment=input.value;
+    block.append(stars,input);content.append(block);
+  });
+  const actions=el('div','dko-sheet-buttons');actions.append(button('حفظ التقييم','check2',()=>{
+    if(statusIndex(o)!==4)return;
+    if(![...draft.values()].some(v=>v.rating)){msg.textContent='اختاري عدد النجوم لمنتج واحد على الأقل.';return;}
+    const old=o.demoReviews;const next={...previous};draft.forEach((v,id)=>{if(v.rating)next[id]={rating:v.rating,comment:v.comment.trim()};});o.demoReviews=next;
+    if(!save()){o.demoReviews=old;msg.textContent='تعذر حفظ التقييم.';return;}
+    msg.textContent='تم حفظ التقييم التجريبي في هذه الجلسة.';
+  },true));content.append(actions,msg);sheet.showModal();
+}
 function buildActions(o,notice){
   const side=buildPanel('إجراءات سريعة','stars');
   const stack=el('div','dko-actions-stack');
@@ -111,8 +161,11 @@ function buildActions(o,notice){
   summary.append(el('h3','',filters[statusIndex(o)]),el('p','',o.cancelled?'هذا الطلب أُلغي محليًا ولن يُحتسب ضمن الطلبات الجارية.':'إجمالي الطلب '+money(o.total)+' لعدد '+(o.count||0)+' قطعة، مع الدفع عبر '+(o.wallet||'المحفظة غير المحددة')+'.'));
   const actions=el('div','dko-actions');
   actions.append(button('نسخ رقم الطلب','copy',async()=>{try{await navigator.clipboard.writeText(o.reference); notice.textContent='تم نسخ رقم الطلب بنجاح.';}catch{notice.textContent='رقم الطلب: '+o.reference;}}));
-  if(!o.cancelled){
-    actions.append(button('إلغاء الطلب التجريبي','x-circle',()=>{if(!confirm('إلغاء هذه المحاكاة؟')) return; o.cancelled=true; if(!save()){o.cancelled=false; notice.textContent='تعذر حفظ التعديل.'; return;} dialog.close(); render();},true));
+  if(canCancel(o)){
+    actions.append(button('إلغاء الطلب','x-circle',()=>cancelOrder(o),false));
+  }
+  if(statusIndex(o)===4 && itemList(o).length){
+    actions.append(button('تقييم المنتجات','star',()=>reviewOrder(o),true));
   }
   if(itemList(o).length){
     actions.append(button('إعادة القطع للسلة','bag-plus',()=>{
@@ -178,12 +231,18 @@ function render(){
     summary.append(el('span','','المحفظة: '+(o.wallet||'غير محدد')),el('strong','',money(o.total)));
     const actions=el('div','dko-actions');
     actions.append(button('تتبع الطلب','truck',()=>details(o,true),true),button('التفاصيل','receipt',()=>details(o,false)));
+    if(statusIndex(o)===4&&itemList(o).length)actions.append(button('تقييم المنتجات','star',()=>reviewOrder(o),true));
     card.append(head,images,summary,actions); list.append(card);
   });
 }
 filters.forEach((f,i)=>$('.dko-filters').append(button(f,['grid','clock','box-seam','truck','check-circle','x-circle'][i],()=>{active=i; render();})));
 $('input').addEventListener('input',render);
 $('select').addEventListener('change',render);
+// Explicit opt-in preview, using copies of existing order data, without claiming delivery.
+if(new URLSearchParams(location.search).get('demo_review')==='1'){
+  const sample=orders.find(o=>!o.cancelled&&itemList(o).length);
+  if(sample){const copy={...sample,reference:'DEMO-REVIEW-'+sample.reference, demoStatus:'delivered'};if(!orders.some(o=>o.reference===copy.reference))orders.unshift(copy);}
+}
 render();
 const ref=new URLSearchParams(location.search).get('order'),match=orders.find(o=>o.reference===ref); if(match) details(match,true);
 })();
