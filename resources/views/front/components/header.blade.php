@@ -12,7 +12,7 @@
         <nav class="mobile-actions" aria-label="روابط الحساب والتسوق">
             <a class="header-icon-btn header-account dk-account-medallion" href="{{ route('front.account') }}" aria-label="تسجيل الدخول" title="تسجيل الدخول"><i class="bi bi-person" aria-hidden="true"></i></a>
             <a class="header-icon-btn" href="#" aria-label="المفضلة - قريبًا" data-pending-feature="المفضلة"><i class="bi bi-heart" aria-hidden="true"></i></a>
-            <a class="header-icon-btn cart-btn" href="#" aria-label="سلة التسوق - قريبًا" data-pending-feature="سلة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>
+            <a class="header-icon-btn cart-btn" href="{{ route('front.cart') }}" aria-label="حقيبة التسوق" title="حقيبة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>
         </nav>
         @include('front.components.search-bar')
     </div>
