@@ -9,7 +9,8 @@
 <style>{!! file_get_contents(resource_path('css/front/customer-chat.css')) !!}</style>
 <style>{!! file_get_contents(resource_path('css/front/royal-preloader.css')) !!}</style>
 <script>{!! file_get_contents(resource_path('js/front/royal-preloader.js')) !!}</script>
-    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="dk-pwa-base" content="{{ rtrim(asset('sw.js'), '/') }}">
+    <script>{!! file_get_contents(resource_path('js/front/pwa-manifest.js')) !!}</script>
     <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
     <style>{!! file_get_contents(resource_path('css/front/pwa.css')) !!}</style>
 </head>
