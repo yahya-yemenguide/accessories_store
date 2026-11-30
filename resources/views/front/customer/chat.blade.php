@@ -1,0 +1,14 @@
+<section class="dkc-chat" aria-label="المحادثات">
+<header class="dkc-chat-head"><div class="dkc-chat-logo"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt=""></div><div><h1>دار الكردي</h1><small>خدمة العملاء · معاينة</small></div><a href="{{ route('front.customer.panel',['section'=>'orders']) }}" title="طلباتي" aria-label="طلباتي"><i class="bi bi-box-seam"></i></a></header>
+<div class="dkc-chat-backdrop" aria-hidden="true"><div class="dkc-watermark"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt=""><span>دار الكردي</span><small>للإكسسوارات</small></div></div><div class="dkc-chat-stream" role="log" aria-live="polite"><div class="dkc-chat-day">اليوم</div><div class="dkc-chat-messages"></div></div>
+<div class="dkc-chat-edit" hidden><i class="bi bi-pencil-square"></i><span>تعديل الرسالة</span><button type="button" data-edit-cancel aria-label="إلغاء التعديل"><i class="bi bi-x-lg"></i></button></div><div class="dkc-chat-reply" hidden><span></span><button type="button" data-chat-cancel aria-label="إلغاء الرد"><i class="bi bi-x-lg"></i></button></div>
+<div class="dkc-chat-preview" hidden><img alt="معاينة المرفق"><button type="button" data-chat-remove aria-label="إزالة الصورة"><i class="bi bi-x-lg"></i></button></div>
+<section class="dkc-quick" aria-label="الأسئلة السريعة">
+<div class="dkc-quick-head"><span><i class="bi bi-stars"></i> أسئلة سريعة</span><button type="button" data-quick-toggle aria-expanded="false" aria-controls="dkcQuickTrack" aria-label="فتح الأسئلة"><i class="bi bi-chevron-down"></i></button></div>
+<div class="dkc-quick-track" id="dkcQuickTrack" hidden></div></section>
+<div class="dkc-chat-emoji" hidden><emoji-picker locale="ar"></emoji-picker><div class="dkc-emoji-fallback" hidden></div></div>
+<form class="dkc-chat-form"><button type="button" data-chat-emoji aria-label="الإيموجي" aria-expanded="false"><i class="bi bi-emoji-smile"></i></button><label class="dkc-chat-attach" title="إرفاق صورة"><i class="bi bi-image"></i><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="إرفاق صورة"></label><textarea rows="1" maxlength="2000" placeholder="اكتبي رسالتكِ…" aria-label="الرسالة"></textarea><button type="submit" class="dkc-chat-send" aria-label="إرسال"><i class="bi bi-send-fill"></i></button></form><div class="dkc-chat-status" role="status"></div>
+<div class="dkc-chat-menu" hidden></div><div class="dkc-chat-confirm" hidden><div role="dialog" aria-modal="true" aria-label="تأكيد الحذف"><i class="bi bi-trash"></i><strong data-confirm-text></strong><div><button type="button" data-confirm-no>إلغاء</button><button type="button" data-confirm-yes>حذف</button></div></div></div>
+</section>
+<script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
+<script>{!! file_get_contents(resource_path('js/front/customer-chat.js')) !!}</script>

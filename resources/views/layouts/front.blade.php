@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#3b1e13">
     <title>@yield('title', 'YourStore')</title>
+    <style>{!! file_get_contents(resource_path('css/front/royal-preloader.css')) !!}</style>
+    <script>{!! file_get_contents(resource_path('js/front/royal-preloader.js')) !!}</script>
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
@@ -14,6 +16,7 @@
     @stack('styles')
 </head>
 <body class="front-body" data-catalog-url="{{ route('front.products') }}">
+    @include('front.components.royal-preloader')
     @include('front.components.sidebar')
     <div class="front-page-shell" id="frontPageShell">
         <div class="front-sticky-shell" id="frontStickyShell">

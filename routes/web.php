@@ -7,7 +7,7 @@ use App\Http\Controllers\Admin\DashboardController;
 Route::get('/', [HomeController::class, 'index']);
 Route::view('/customer/account', 'front.auth.index')->name('front.account');
 Route::get('/customer/panel/{section?}', function ($section = 'profile') {
-    abort_unless(in_array($section, ['profile', 'orders', 'favorites', 'settings'], true), 404);
+    abort_unless(in_array($section, ['profile', 'orders', 'favorites', 'chat', 'settings'], true), 404);
     return view('front.customer.index', ['section' => $section]);
 })->name('front.customer.panel');
 Route::view('/customer/notifications', 'front.notifications.index')->name('front.notifications');

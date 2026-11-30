@@ -5,9 +5,11 @@
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}"><link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">@foreach (['base.css','header.css','sidebar.css','hero.css','categories.css','royal-scrollbar.css','catalog-links.css','customer-account.css'] as $styleFile)
 <style>{!! file_get_contents(resource_path('css/front/'.$styleFile)) !!}</style>
 @endforeach
+<link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+<style>{!! file_get_contents(resource_path('css/front/customer-chat.css')) !!}</style>
 </head>
 <body class="front-body dk-account-page" data-catalog-url="{{ route('front.products') }}" data-dk-auth="{{ route('front.account') }}">
-@php($tabs = ['profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'settings'=>['gear','الإعدادات','الإعدادات']])
+@php($tabs = ['profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'chat'=>['chat-dots','المحادثات','المحادثات'],'settings'=>['gear','الإعدادات','الإعدادات']])
 @include('front.components.sidebar')
 <div class="front-page-shell dka-store-shell" id="frontPageShell">
     <div class="front-sticky-shell dka-store-header" id="frontStickyShell">
