@@ -86,3 +86,5 @@
 .dks-notification .dks-switch:disabled{cursor:default;opacity:.85}
 @media(max-width:767.98px){.dks-languages{gap:10px}.dks-language{min-height:112px;padding:12px 8px}.dks-language-emblem{width:45px;height:45px;font-size:1.6rem}.dks-notification-icon{width:36px;height:36px}.dks .dks-notification{gap:9px}}
 @media(prefers-reduced-motion:reduce){.dks-language,.dks-language-check{transition:none}}
+
+.dks a.dks-row{text-decoration:none}
