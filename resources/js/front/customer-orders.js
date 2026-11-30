@@ -212,11 +212,11 @@ function render(){
   const visible=orders
     .filter(o=>(!active||statusIndex(o)===active)&&o.reference.toLowerCase().includes(q))
     .sort((a,b)=>(Date.parse(b.createdAt)-Date.parse(a.createdAt))*(sort==='new'?1:-1));
-  $('.dko-count').textContent=visible.length+' طلب — بيانات تجريبية لهذه الجلسة';
+  $('.dko-count').textContent=visible.length+' طلب';
   $('.dko-filters').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',active===i); b.setAttribute('aria-pressed',String(active===i));});
   if(!visible.length){
     const empty=el('div','dko-empty');
-    empty.append(medal('gift'),el('h3','',orders.length?'لا توجد نتائج مطابقة':'رحلتكِ الملكية تبدأ هنا'),el('p','',orders.length?'جرّبي حالة أخرى أو غيّري البحث.':'لم تُسجلي طلبًا تجريبيًا في هذه الجلسة بعد.'));
+    empty.append(medal('gift'),el('h3','',orders.length?'لا توجد نتائج مطابقة':'لا توجد طلبات'));
     if(!orders.length){const a=el('a','dko-gold','ابدئي التسوق'); a.href=root.dataset.shop; empty.append(a);}
     list.append(empty); return;
   }
@@ -224,11 +224,19 @@ function render(){
     const card=el('article','dko-card'),head=el('div','dko-card-head'),info=el('div','dko-card-id');
     info.append(el('strong','',o.reference),el('small','',date(o.createdAt)));
     head.append(medal('box-seam'),info,el('span','dko-state',filters[statusIndex(o)]));
-    const images=el('div','dko-images');
-    itemList(o).slice(0,4).forEach(p=>images.append(image(p))); if(itemList(o).length>4)images.append(el('span','dko-more','+'+(itemList(o).length-4))); const caption=el('div','dko-piece-caption');caption.append(el('strong','',itemList(o)[0]?.name||'قطع الطلب'),el('small','',(o.count||0)+' قطعة'));images.append(caption);
-    if(!itemList(o).length) images.append(el('small','','تفاصيل القطع غير متاحة لهذا الطلب.'));
-    const summary=el('div','dko-summary');
-    summary.append(el('span','','المحفظة: '+(o.wallet||'غير محدد')),el('strong','',money(o.total)));
+    const images=el('div','dko-images'), pieces=el('div','dko-thumbs');
+    const products=itemList(o);
+    products.slice(0,4).forEach(p=>pieces.append(image(p)));
+    if(products.length>4)pieces.append(el('span','dko-more','+'+(products.length-4)));
+    if(!products.length)pieces.append(medal('bag'));
+    const caption=el('div','dko-piece-caption');
+    caption.append(el('strong','',products.length===1?(products[0].name||'منتج'):(o.count||0)+' قطعة'),el('small','',products.length===1?(o.count||0)+' قطعة':(products[0]?.name||'المنتجات')));
+    images.append(pieces,caption);
+    const summary=el('div','dko-summary'),payment=el('div','dko-payment-mini'),amount=el('div','dko-amount-mini');
+    payment.append(icon('wallet2'),el('span','',o.wallet||'غير محدد'));
+    amount.append(el('small','','قبل التوصيل'),el('strong','',money(o.total)));
+    summary.append(payment,amount);
+    card.dataset.state=String(statusIndex(o));
     const actions=el('div','dko-actions');
     actions.append(button('تتبع الطلب','truck',()=>details(o,true),true),button('التفاصيل','receipt',()=>details(o,false)));
     if(statusIndex(o)===4&&itemList(o).length)actions.append(button('تقييم المنتجات','star',()=>reviewOrder(o),true));
