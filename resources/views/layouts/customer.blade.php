@@ -7,8 +7,14 @@
 @endforeach
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
 <style>{!! file_get_contents(resource_path('css/front/customer-chat.css')) !!}</style>
+<style>{!! file_get_contents(resource_path('css/front/royal-preloader.css')) !!}</style>
+<script>{!! file_get_contents(resource_path('js/front/royal-preloader.js')) !!}</script>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
+    <style>{!! file_get_contents(resource_path('css/front/pwa.css')) !!}</style>
 </head>
 <body class="front-body dk-account-page" data-catalog-url="{{ route('front.products') }}" data-dk-auth="{{ route('front.account') }}">
+@include('front.components.royal-preloader')
 @php($tabs = ['profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'chat'=>['chat-dots','المحادثات','المحادثات'],'settings'=>['gear','الإعدادات','الإعدادات']])
 @include('front.components.sidebar')
 <div class="front-page-shell dka-store-shell" id="frontPageShell">
@@ -22,4 +28,6 @@
 @foreach (['header.js','sidebar.js','hero.js','categories.js','royal-scrollbar.js','catalog-links.js','customer-account.js'] as $scriptFile)
 <script>{!! file_get_contents(resource_path('js/front/'.$scriptFile)) !!}</script>
 @endforeach
+    @include('front.components.pwa')
+    <script>{!! file_get_contents(resource_path('js/front/pwa.js')) !!}</script>
 </body></html>

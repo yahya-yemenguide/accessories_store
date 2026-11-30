@@ -8,8 +8,14 @@
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
   <style>{!! str_replace(['__DK_LOGIN_ART__', '__DK_REGISTER_ART__'], [asset('assets/images/front/auth/royal-login.webp'), asset('assets/images/front/auth/royal-register.webp')], file_get_contents(resource_path('css/front/auth.css'))) !!}</style>
+<style>{!! file_get_contents(resource_path('css/front/royal-preloader.css')) !!}</style>
+<script>{!! file_get_contents(resource_path('js/front/royal-preloader.js')) !!}</script>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
+    <style>{!! file_get_contents(resource_path('css/front/pwa.css')) !!}</style>
 </head>
 <body class="dk-auth-page">
+@include('front.components.royal-preloader')
   <div class="dk-auth-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
   <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي">
     <div class="dk-auth-form dk-auth-login" data-side="login">
@@ -75,5 +81,7 @@
     </div>
   </main>
   <script>{!! file_get_contents(resource_path('js/front/auth.js')) !!}</script>
+    @include('front.components.pwa')
+    <script>{!! file_get_contents(resource_path('js/front/pwa.js')) !!}</script>
 </body>
 </html>

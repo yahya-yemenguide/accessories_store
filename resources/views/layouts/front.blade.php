@@ -14,6 +14,9 @@
         <style data-front-css="{{ $styleFile }}">{!! file_get_contents(resource_path('css/front/' . $styleFile)) !!}</style>
     @endforeach
     @stack('styles')
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
+    <style>{!! file_get_contents(resource_path('css/front/pwa.css')) !!}</style>
 </head>
 <body class="front-body" data-catalog-url="{{ route('front.products') }}">
     @include('front.components.royal-preloader')
@@ -31,5 +34,7 @@
     @endforeach
     @stack('scripts')
     <script>{!! file_get_contents(resource_path('js/front/catalog-links.js')) !!}</script>
+    @include('front.components.pwa')
+    <script>{!! file_get_contents(resource_path('js/front/pwa.js')) !!}</script>
 </body>
 </html>

@@ -3,9 +3,10 @@
     'use strict';
     var root = document.documentElement;
     var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    var type = nav ? nav.type : (performance.navigation ? ({0:'navigate',1:'reload',2:'back_forward'}[performance.navigation.type]) : 'navigate');
     var seen = false;
     try { seen = sessionStorage.getItem('dk-royal-intro-v1') === '1'; } catch (_) {}
-    if ((nav && nav.type === 'back_forward') || (seen && (!nav || nav.type !== 'reload'))) return;
+    if (type === 'back_forward' || (seen && type !== 'reload')) return;
     var start = performance.now(), closing = false;
     var minDuration = 5000;
     root.classList.add('dkri-loading');
