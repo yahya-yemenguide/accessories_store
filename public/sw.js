@@ -1,5 +1,5 @@
 'use strict';
-const BASE=new URL('./',self.location.href), PREFIX='dk-pwa-'+BASE.pathname+'-', PAGES=PREFIX+'pages-v1', ASSETS=PREFIX+'assets-v1';
+const BASE=new URL('./',self.location.href), PREFIX='dk-pwa-'+BASE.pathname+'-', PAGES=PREFIX+'pages-v2', ASSETS=PREFIX+'assets-v2';
 const local=p=>new URL(p,BASE).href;
 const publicPage=u=>u.origin===BASE.origin&&u.pathname.startsWith(BASE.pathname)&&!u.search&&/^(?:|products(?:\/\d+)?\/?|information(?:\/(?:about|faq|privacy|terms|shipping|returns))?\/?)$/.test(u.pathname.slice(BASE.pathname.length));
 const publicAsset=u=>u.origin===BASE.origin&&u.pathname.startsWith(BASE.pathname)&&!u.search&&/^(?:assets\/(?:images\/front|vendor|fonts)\/|pwa-icons\/|offline\.(?:css|js)$)/.test(u.pathname.slice(BASE.pathname.length));
