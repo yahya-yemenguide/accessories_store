@@ -12,6 +12,7 @@
         <nav class="mobile-actions" aria-label="روابط الحساب والتسوق">
             <a class="header-icon-btn cart-btn" href="{{ route('front.cart') }}" aria-label="حقيبة التسوق" title="حقيبة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>
             <a class="header-icon-btn dk-profile-orb" href="{{ route('front.customer.panel') }}" aria-label="حسابي" title="حسابي" data-dk-avatar><i class="bi bi-person" aria-hidden="true"></i></a>
+            <button type="button" class="header-icon-btn dkn-trigger" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="dknQuick"><i class="bi bi-bell" aria-hidden="true"></i><span class="dkn-count" hidden></span></button>
         </nav>
         @include('front.components.search-bar')
     </div>
@@ -43,3 +44,5 @@
 
 <style data-dk-header-shared>{!! file_get_contents(resource_path('css/front/header-shared.css')) !!}</style>
 <script>{!! file_get_contents(resource_path('js/front/header-shared.js')) !!}</script>
+
+@include('front.components.notifications')

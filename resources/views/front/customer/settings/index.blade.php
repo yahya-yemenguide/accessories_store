@@ -1,6 +1,6 @@
 <style>{!! file_get_contents(resource_path('css/front/customer-settings.css')) !!}</style>
 <section class="dks" id="dkSettings" aria-label="الإعدادات">
-@php($groups = ['appearance'=>['sun','المظهر والتخصيص'],'region'=>['globe2','اللغة والمنطقة والعملة'],'security'=>['shield-lock','الحساب والأمان'],'notifications'=>['bell','الإشعارات'],'privacy'=>['lock','الخصوصية والبيانات'],'help'=>['headset','المساعدة والدعم'],'logout'=>['box-arrow-right','تسجيل الخروج']])
+@php($groups = ['appearance'=>['sun','المظهر والتخصيص'],'region'=>['globe2','اللغة والعملة'],'security'=>['shield-lock','الحساب والأمان'],'notifications'=>['bell','الإشعارات'],'help'=>['headset','المساعدة والدعم'],'logout'=>['box-arrow-right','تسجيل الخروج']])
 <header class="dks-heading"><span class="dks-jewel"><i class="bi bi-gear" aria-hidden="true"></i></span><h1>الإعدادات</h1></header>
 <div class="dks-layout">
 <nav class="dks-nav" aria-label="أقسام الإعدادات">

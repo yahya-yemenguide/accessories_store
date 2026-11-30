@@ -1,3 +1,7 @@
-@foreach(['password'=>['key','تغيير كلمة المرور'],'email'=>['envelope','تغيير البريد الإلكتروني'],'2fa'=>['shield-check','المصادقة الثنائية'],'devices'=>['phone','الأجهزة المتصلة'],'history'=>['clock-history','سجل تسجيل الدخول'],'sessions'=>['box-arrow-right','تسجيل الخروج من الأجهزة الأخرى']] as $key=>$item)
-<button class="dks-row dks-action" type="button" data-action="{{ $key }}"><i class="bi bi-{{ $item[0] }}"></i><span>{{ $item[1] }}</span><i class="bi bi-chevron-left"></i></button>
-@endforeach
+<div class="dks-security" aria-label="تعديل بيانات الحساب">
+<div class="dks-security-tabs" role="group" aria-label="خيارات الحساب">
+<button type="button" data-security="password" aria-pressed="true"><span class="dks-icon"><i class="bi bi-key"></i></span>تغيير كلمة المرور</button>
+<button type="button" data-security="email" aria-pressed="false"><span class="dks-icon"><i class="bi bi-envelope"></i></span>تغيير البريد الإلكتروني</button>
+</div>
+<div class="dks-inline-form" data-security-form></div>
+</div>

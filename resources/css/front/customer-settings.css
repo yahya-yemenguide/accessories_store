@@ -28,3 +28,61 @@
  .dks .dks-nav button:not([data-section="logout"]){flex:1 0 150px;min-width:0;white-space:normal; padding-inline:8px}
  .dks .dks-nav button:not([data-section="logout"])>span:nth-child(2){flex:0 1 auto;min-width:0;text-align:center;line-height:1.5}
 }
+
+/* Royal settings dialogs — independent from account navigation. */
+.dks{scroll-margin-top:220px}
+.dks .dks-dialog{position:fixed;inset:0;margin:auto;width:min(510px,calc(100% - 28px));max-height:88dvh;overflow:hidden;border-radius:26px; background:linear-gradient(145deg,var(--surface),var(--wash));}
+.dks .dks-dialog[open]{display:flex;flex-direction:column;animation:dks-sheet .25s ease both}
+.dks .dks-dialog header{flex:none;padding:18px 22px;border-bottom:2px solid #c69958;background:radial-gradient(ellipse at 10% 0,#ad7949aa,transparent 65%),linear-gradient(135deg,#70452b,#3c1d12);}
+.dks .dks-dialog header button{flex:none;box-shadow:inset 0 1px #fff5d8,0 3px #98602e;}
+.dks .dks-dialog-body{min-height:0;overflow-y:auto;padding:24px;scrollbar-width:thin;scrollbar-color:#bd8948 transparent;}
+.dks-form{display:grid;gap:17px;width:100%;margin:0;min-width:0}
+.dks-field{display:grid;gap:7px;min-width:0;font-weight:700;font-size:.9rem}
+.dks-input-wrap{position:relative;width:100%;min-width:0;display:flex;align-items:center;}
+.dks-field input,.dks-field select,.dks-field textarea{display:block;width:100%;min-width:0;max-width:none;margin:0;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400;box-shadow:inset 0 2px 5px #54301d08;}
+.dks-field textarea{min-height:110px;resize:vertical;}
+.dks-input-wrap:has(.dks-eye) input{padding-inline-end:48px;}
+.dks-eye{position:absolute;inset-inline-end:7px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;color:#b48143;display:grid;place-items:center;}
+.dks-form-status{font-size:.85rem;color:var(--ink);margin:0!important;}
+.dks-form-status:empty{display:none;}
+.dks .dks-dialog-actions{display:flex;gap:12px;margin-top:4px;}
+.dks .dks-dialog-actions button{min-height:46px;font-weight:700;}
+.dks .dks-dialog-actions button:last-child{background:linear-gradient(145deg,#fff1c6,#d7a15d 55%,#b47a38);box-shadow:inset 0 1px #fff9e4,0 4px #9d6834,0 7px 15px #54301d25;}
+.dks .dks-dialog-actions button:active{transform:translateY(2px);}
+@keyframes dks-sheet{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:767.98px){.dks .dks-dialog{inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:90dvh;border-radius:25px 25px 0 0;}.dks .dks-dialog-body{padding:19px 17px calc(24px + env(safe-area-inset-bottom));}.dks .dks-dialog header{padding:15px 17px;}.dks-field input,.dks-field textarea,.dks-field select{font-size:16px;}.dks-form{gap:14px;}}
+
+/* Two inline account forms, no secondary modal or privacy navigation. */
+.dks-security{max-width:820px;margin-inline:auto;min-width:0;padding:4px 0 12px}
+.dks-security-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 25px;padding-bottom:19px;border-bottom:1px solid var(--line)}
+.dks-security-tabs button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:59px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;color:var(--ink);background:linear-gradient(145deg,var(--surface),var(--wash));font-weight:700;font-size:.9rem;box-shadow:0 3px 0 #b78a4b35;transition:transform .2s,box-shadow .2s}
+.dks-security-tabs button[aria-pressed=true]{background:linear-gradient(135deg,#8b5837,#482519);color:#ffebc7;border-color:#c99a59;box-shadow:inset 0 1px #ffdeb055,0 4px #a16c34,0 9px 18px #58301c22}
+.dks-security-tabs button:hover{transform:translateY(-2px)}
+.dks-security-tabs .dks-icon{width:34px;height:34px}
+.dks-inline-form{max-width:620px;margin-inline:auto;animation:dks-in .25s ease both}
+.dks-inline-form .dks-form{gap:18px}
+.dks-inline-form .dks-field input{min-height:51px;border-radius:13px}
+.dks-inline-form .dks-dialog-actions{justify-content:flex-end;margin-top:6px}
+.dks-inline-form .dks-dialog-actions button{flex:0 1 auto;min-width:110px;padding:12px 22px}
+@media(min-width:768px){.dks .dks-nav button:not([data-section="logout"]){flex:1 0 120px}.dks .dks-nav button[data-section="help"]{color:var(--ink)}.dks .dks-nav button[data-section="help"][aria-current=true]{color:#ffe8ba}}
+@media(max-width:767.98px){.dks-security-tabs{gap:8px;margin-bottom:18px;padding-bottom:15px}.dks-security-tabs button{flex-direction:column;gap:9px;min-height:82px;padding:9px 5px;font-size:.78rem}.dks-inline-form .dks-dialog-actions button{flex:1;min-width:0;padding:11px 8px}.dks-inline-form .dks-form{gap:14px}}
+
+/* Royal language selection and streamlined notifications */
+.dks-languages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.dks-language{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:128px;padding:15px 12px;border:1px solid #cda66f;border-radius:19px;background:linear-gradient(145deg,var(--surface),var(--wash));color:var(--ink);box-shadow:0 4px 0 #bb8c4b44,0 8px 16px #4d281a12,inset 0 1px #fff8e6a0;cursor:pointer;transition:transform .22s,box-shadow .22s,background .22s;overflow:hidden}
+.dks-language:hover{transform:translateY(-2px)}
+.dks-language:has(input:checked){background:radial-gradient(ellipse at top right,#a9794166,transparent 70%),linear-gradient(145deg,#815332,#452419);color:#ffe8ba;border-color:#d3a45e;box-shadow:0 4px 0 #96622f,0 9px 18px #47241035,inset 0 1px #f4d49c80}
+.dks-language input{position:absolute;opacity:0;width:1px;height:1px}
+.dks-language:focus-within{outline:2px solid #b88949;outline-offset:3px}
+.dks-language-emblem{display:grid;place-items:center;width:53px;height:53px;border-radius:16px;font-size:1.9rem;font-weight:800;line-height:1;background:linear-gradient(145deg,#fff1c8,#e2b777 50%,#ad7534);color:#5b301a;border:1px solid #e9c489;box-shadow:0 4px 0 #9d6836,0 7px 12px #43221333,inset 0 1px #fff9de}
+.dks-language strong{font-size:.95rem;font-weight:700}
+.dks-language-check{position:absolute;inset-block-start:12px;inset-inline-end:12px;color:#f3cf91;opacity:0;transition:opacity .2s}
+.dks-language:has(input:checked) .dks-language-check{opacity:1}
+.dks-notification-list{display:grid;gap:10px}
+.dks .dks-notification{display:flex;align-items:center;gap:12px;min-height:66px;margin:0}
+.dks-notification-icon{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#fff0c5,#ddb171,#b17a39);color:#57301c;border:1px solid #d5a76b;box-shadow:0 3px 0 #a875394d,inset 0 1px #fff5d9;font-size:1.1rem}
+.dks-notification-name{flex:1;min-width:0;font-weight:700}
+.dks-notification-name small{display:block;font-size:.72rem;color:var(--muted);font-weight:400;margin-top:3px}
+.dks-notification .dks-switch:disabled{cursor:default;opacity:.85}
+@media(max-width:767.98px){.dks-languages{gap:10px}.dks-language{min-height:112px;padding:12px 8px}.dks-language-emblem{width:45px;height:45px;font-size:1.6rem}.dks-notification-icon{width:36px;height:36px}.dks .dks-notification{gap:9px}}
+@media(prefers-reduced-motion:reduce){.dks-language,.dks-language-check{transition:none}}

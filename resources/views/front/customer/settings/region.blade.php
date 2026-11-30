@@ -1,5 +1,9 @@
-<label class="dks-row"><span>اللغة</span><select data-pref="language"><option value="ar">العربية</option><option value="en">English</option></select></label>
-<label class="dks-row"><span>الدولة</span><select data-pref="country"><option value="YE">اليمن</option><option value="SA">السعودية</option><option value="US">الولايات المتحدة</option><option value="other">أخرى</option></select></label>
+<h3 class="dks-label">لغة المتجر</h3>
+<div class="dks-languages" role="radiogroup" aria-label="لغة المتجر">
+@foreach(['ar'=>['ع','العربية'],'en'=>['A','English']] as $key=>$lang)
+<label class="dks-language"><input type="radio" name="dkLanguage" data-pref="language" value="{{ $key }}"><span class="dks-language-emblem" aria-hidden="true">{{ $lang[0] }}</span><strong lang="{{ $key }}">{{ $lang[1] }}</strong><i class="bi bi-check-circle-fill dks-language-check" aria-hidden="true"></i></label>
+@endforeach
+</div>
 <h3 class="dks-label">عملة العرض</h3>
 <div class="dks-currencies" role="radiogroup" aria-label="عملة العرض">
 @foreach(['YER-SAN'=>['🇾🇪','الريال اليمني','صرف صنعاء'],'YER-ADE'=>['🇾🇪','الريال اليمني','صرف عدن'],'SAR'=>['🇸🇦','الريال السعودي','SAR'],'USD'=>['🇺🇸','الدولار الأمريكي','USD']] as $key=>$currency)
