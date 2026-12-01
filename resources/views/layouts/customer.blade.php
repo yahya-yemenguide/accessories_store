@@ -23,6 +23,8 @@
         @include('front.components.announcement-bar')
         @include('front.components.header')
     </div>
+{{-- Set the existing header offset before the account sidebar is parsed. --}}
+<script>{!! file_get_contents(resource_path('js/front/customer-layout-ready.js')) !!}</script>
 <div class="dka-shell"><aside class="dka-sidebar" aria-label="حساب العميل"><div class="dka-side-brand"><div class="dka-avatar dka-section-medallion" aria-hidden="true"><i class="bi bi-{{ $tabs[$section][0] }}"></i></div><strong>{{ $tabs[$section][1] }}</strong><small>دار الكردي</small></div><nav>@foreach($tabs as $key=>$tab)<a class="dka-link {{ $section === $key ? 'is-active' : '' }}" href="{{ route('front.customer.panel',['section'=>$key]) }}" @if($section === $key) aria-current="page" @endif title="{{ $tab[1] }}"><i class="bi bi-{{ $tab[0] }}"></i><span>{{ $tab[1] }}</span></a>@endforeach</nav><button type="button" class="dka-logout dka-link" data-dk-logout><i class="bi bi-box-arrow-right"></i><span>تسجيل الخروج</span></button><button class="dka-collapse" type="button" aria-label="طي القائمة" aria-expanded="true"><i class="bi bi-chevron-right"></i></button></aside><main class="dka-main">@yield('content')</main></div>
 </div>
 <nav class="dka-dock" aria-label="تنقل الحساب">@foreach($tabs as $key=>$tab)<a class="{{ $section === $key ? 'is-active' : '' }}" href="{{ route('front.customer.panel',['section'=>$key]) }}" @if($section === $key) aria-current="page" @endif><span class="dka-dock-icon"><i class="bi bi-{{ $tab[0] }}"></i></span><span>{{ $tab[2] }}</span></a>@endforeach</nav>

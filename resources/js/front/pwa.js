@@ -53,3 +53,39 @@ document.addEventListener('click',e=>{if(navigator.onLine)return;const t=e.targe
 document.addEventListener('submit',e=>{if(navigator.onLine)return;stop(e);},true);
 window.addEventListener('offline',()=>{const banner=root.querySelector('.dkpwa-install');if(banner)banner.hidden=true;});
 })();
+
+/* V11: suspend decorative repeating CSS animations outside the viewport.
+   Do not change keyframes, duration, CSS layout, transitions or finite entrance effects. */
+(function(){
+'use strict';
+if(!('IntersectionObserver' in window)||!document.getAnimations||!window.CSSAnimation)return;
+const targets=new Map(), owned=new Set();
+const intro=el=>el.closest('#dkRoyalIntro');
+function reconcile(el,entry){
+ for(const a of entry.animations){
+  if(a.playState==='idle'||a.playState==='finished'){entry.animations.delete(a);owned.delete(a);continue;}
+  const shouldPause=!entry.visible||document.hidden;
+  if(shouldPause){if(!owned.has(a)&&a.playState==='running'){try{a.pause();owned.add(a)}catch(_){}}}
+  else if(owned.has(a)){owned.delete(a);if(a.playState==='paused'||a.pending)try{a.play()}catch(_){}}
+ }
+ if(!entry.animations.size){observer.unobserve(el);targets.delete(el);}
+}
+const observer=new IntersectionObserver(entries=>{for(const e of entries){const entry=targets.get(e.target);if(entry){entry.visible=e.isIntersecting;reconcile(e.target,entry);}}});
+function track(a){
+ if(!(a instanceof CSSAnimation)||!a.effect||a.effect.getTiming().iterations!==Infinity)return;
+ let el=a.effect.target;
+ if(!(el instanceof Element))el=el?.element;
+ if(!(el instanceof Element)||intro(el)||el===document.documentElement||el===document.body||!el.isConnected)return;
+ let entry=targets.get(el);
+ if(!entry){entry={visible:true,animations:new Set()};targets.set(el,entry);observer.observe(el);}
+ entry.animations.add(a);if(document.hidden)reconcile(el,entry);
+}
+function scan(){for(const a of document.getAnimations())track(a);for(const [el,entry] of targets){if(!el.isConnected){observer.unobserve(el);for(const a of entry.animations)owned.delete(a);targets.delete(el);}else reconcile(el,entry);}}
+let scheduled=false;
+function queue(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;scan();});}
+document.addEventListener('animationstart',queue,true);
+document.addEventListener('animationcancel',queue,true);
+document.addEventListener('visibilitychange',()=>{for(const [el,entry] of targets)reconcile(el,entry);if(!document.hidden)queue();});
+window.addEventListener('pageshow',queue);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queue,{once:true});else queue();
+})();
