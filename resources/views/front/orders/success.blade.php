@@ -17,8 +17,8 @@
 @include('front.home.footer')
 @endsection
 @push('styles')
-@foreach(['order-success.css','footer.css'] as $file)<style>{!! file_get_contents(resource_path('css/front/'.$file)) !!}</style>@endforeach
+@foreach(['order-success.css' => 'orders/order-success.css','footer.css' => 'home/footer.css'] as $file => $filePath)<style>{!! file_get_contents(resource_path('css/front/'.$filePath)) !!}</style>@endforeach
 @endpush
 @push('scripts')
-@foreach(['order-success.js','footer.js'] as $file)<script>{!! file_get_contents(resource_path('js/front/'.$file)) !!}</script>@endforeach
+@foreach(['order-success.js' => 'orders/order-success.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush

@@ -20,8 +20,8 @@ $products=[[1,'أقراط فيونكة كريستال',12500,0],[2,'عقد زه�
 @include('front.home.footer')
 @endsection
 @push('styles')
-@foreach(['cart.css','footer.css'] as $file)<style>{!! file_get_contents(resource_path('css/front/'.$file)) !!}</style>@endforeach
+@foreach(['cart.css' => 'cart/cart.css','footer.css' => 'home/footer.css'] as $file => $filePath)<style>{!! file_get_contents(resource_path('css/front/'.$filePath)) !!}</style>@endforeach
 @endpush
 @push('scripts')
-@foreach(['cart.js','footer.js'] as $file)<script>{!! file_get_contents(resource_path('js/front/'.$file)) !!}</script>@endforeach
+@foreach(['cart.js' => 'cart/cart.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush

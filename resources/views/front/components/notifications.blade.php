@@ -1,4 +1,4 @@
-<style>{!! file_get_contents(resource_path('css/front/notifications.css')) !!}</style>
+<style>{!! file_get_contents(resource_path('css/front/notifications/notifications.css')) !!}</style>
 <dialog id="dknQuick" class="dkn-dialog" aria-labelledby="dknQuickTitle">
  <div class="dkn" data-dkn="quick" dir="rtl" data-orders="{{ route('front.customer.panel',['section'=>'orders']) }}" data-offers="{{ url('/') }}#akOffers" data-products="{{ route('front.products') }}">
   <header class="dkn-head"><span class="dkn-medal"><i class="bi bi-bell"></i></span><h2 id="dknQuickTitle">الإشعارات</h2><span class="dkn-new" data-dkn-total></span><button type="button" class="dkn-close" data-dkn-close aria-label="إغلاق"><i class="bi bi-x-lg"></i></button></header>
@@ -7,4 +7,4 @@
   <a class="dkn-more" href="{{ url('customer/notifications') }}">عرض جميع الإشعارات <i class="bi bi-arrow-left"></i></a>
  </div>
 </dialog>
-<script>{!! file_get_contents(resource_path('js/front/notifications.js')) !!}</script>
+<script>{!! file_get_contents(resource_path('js/front/notifications/notifications.js')) !!}</script>

@@ -31,8 +31,8 @@ $products=[
 @include('front.home.footer')
 @endsection
 @push('styles')
-@foreach(['featured-products.css','catalog.css','footer.css'] as $file)<style>{!! file_get_contents(resource_path('css/front/'.$file)) !!}</style>@endforeach
+@foreach(['featured-products.css' => 'home/featured-products.css','catalog.css' => 'catalog/catalog.css','footer.css' => 'home/footer.css'] as $file => $filePath)<style>{!! file_get_contents(resource_path('css/front/'.$filePath)) !!}</style>@endforeach
 @endpush
 @push('scripts')
-@foreach(['catalog.js','footer.js'] as $file)<script>{!! file_get_contents(resource_path('js/front/'.$file)) !!}</script>@endforeach
+@foreach(['catalog.js' => 'catalog/catalog.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush

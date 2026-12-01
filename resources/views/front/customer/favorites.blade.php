@@ -1,5 +1,5 @@
-@foreach(['featured-products.css','catalog.css','customer-favorites.css'] as $file)
-<style>{!! file_get_contents(resource_path('css/front/'.$file)) !!}</style>
+@foreach(['featured-products.css' => 'home/featured-products.css','catalog.css' => 'catalog/catalog.css','customer-favorites.css' => 'customer/customer-favorites.css'] as $file => $filePath)
+<style>{!! file_get_contents(resource_path('css/front/'.$filePath)) !!}</style>
 @endforeach
 @php
 $categories=['all'=>'جميع القطع','plated'=>'المطليات','silver'=>'الفضيات','watches'=>'الساعات','zircon'=>'الزركونات','rings'=>'الخواتم'];
@@ -23,4 +23,4 @@ $products=[
 </div><p class="dkfav-hint" hidden></p>
 <div class="dkfav-empty" hidden><div class="dkfav-art" aria-hidden="true"><span class="dkfav-orbit"></span><i class="bi bi-heart-fill"></i><b>✦</b></div><h3></h3><p></p><a class="dkc-gold" href="{{ route('front.products') }}">اكتشفي التشكيلة <i class="bi bi-arrow-left"></i></a><button type="button" class="dkfav-reset">إعادة ضبط البحث</button></div>
 <div class="dkfav-toast" hidden><span role="status"></span><button type="button" hidden>تراجع</button></div></section>
-<script>{!! file_get_contents(resource_path('js/front/customer-favorites.js')) !!}</script>
+<script>{!! file_get_contents(resource_path('js/front/customer/customer-favorites.js')) !!}</script>

@@ -16,10 +16,10 @@
 
 {{-- تنسيقات الأقسام مستقلة حتى تعمل مباشرة مع XAMPP بدون Vite --}}
 @push('styles')
-    @foreach (['featured-products.css','best-sellers.css','offers.css','why-choose.css','reviews.css','contact.css','footer.css'] as $styleFile)
-        @if (is_file(resource_path('css/front/' . $styleFile)))
+    @foreach (['featured-products.css' => 'home/featured-products.css','best-sellers.css' => 'home/best-sellers.css','offers.css' => 'home/offers.css','why-choose.css' => 'home/why-choose.css','reviews.css' => 'home/reviews.css','contact.css' => 'home/contact.css','footer.css' => 'home/footer.css'] as $styleFile => $styleFilePath)
+        @if (is_file(resource_path('css/front/' . $styleFilePath)))
             @php
-                $homeCss = file_get_contents(resource_path('css/front/' . $styleFile));
+                $homeCss = file_get_contents(resource_path('css/front/' . $styleFilePath));
                 if ($styleFile === 'best-sellers.css') {
                     $homeCss = str_replace(
                         '/accessories_store/public/assets/images/front/best-sellers/',
@@ -34,9 +34,9 @@
 @endpush
 
 @push('scripts')
-    @foreach (['featured-products.js','best-sellers.js','offers.js','why-choose.js','reviews.js','contact.js','footer.js'] as $scriptFile)
-        @if (is_file(resource_path('js/front/' . $scriptFile)))
-            <script data-front-home-js="{{ $scriptFile }}">{!! file_get_contents(resource_path('js/front/' . $scriptFile)) !!}</script>
+    @foreach (['featured-products.js' => 'home/featured-products.js','best-sellers.js' => 'home/best-sellers.js','offers.js' => 'home/offers.js','why-choose.js' => 'home/why-choose.js','reviews.js' => 'home/reviews.js','contact.js' => 'home/contact.js','footer.js' => 'home/footer.js'] as $scriptFile => $scriptFilePath)
+        @if (is_file(resource_path('js/front/' . $scriptFilePath)))
+            <script data-front-home-js="{{ $scriptFile }}">{!! file_get_contents(resource_path('js/front/' . $scriptFilePath)) !!}</script>
         @endif
     @endforeach
 @endpush

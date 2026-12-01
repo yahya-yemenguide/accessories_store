@@ -23,9 +23,9 @@
 @endsection
 @push('styles')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.4/build/css/intlTelInput.css">
-@foreach(['checkout.css','footer.css'] as $file)<style>{!! file_get_contents(resource_path('css/front/'.$file)) !!}</style>@endforeach
+@foreach(['checkout.css' => 'checkout/checkout.css','footer.css' => 'home/footer.css'] as $file => $filePath)<style>{!! file_get_contents(resource_path('css/front/'.$filePath)) !!}</style>@endforeach
 @endpush
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.4/build/js/intlTelInput.min.js"></script>
-@foreach(['checkout.js','footer.js'] as $file)<script>{!! file_get_contents(resource_path('js/front/'.$file)) !!}</script>@endforeach
+@foreach(['checkout.js' => 'checkout/checkout.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush

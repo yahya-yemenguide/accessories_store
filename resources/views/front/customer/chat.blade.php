@@ -11,4 +11,4 @@
 <div class="dkc-chat-menu" hidden></div><div class="dkc-chat-confirm" hidden><div role="dialog" aria-modal="true" aria-label="تأكيد الحذف"><i class="bi bi-trash"></i><strong data-confirm-text></strong><div><button type="button" data-confirm-no>إلغاء</button><button type="button" data-confirm-yes>حذف</button></div></div></div>
 </section>
 <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
-<script>{!! file_get_contents(resource_path('js/front/customer-chat.js')) !!}</script>
+<script>{!! file_get_contents(resource_path('js/front/customer/customer-chat.js')) !!}</script>

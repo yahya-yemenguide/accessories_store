@@ -41,9 +41,9 @@ uasort($related,fn($a,$b)=>($b[1]===$cat)<=>($a[1]===$cat));
 @include('front.home.footer')
 @endsection
 @push('styles')
-@foreach(['featured-products.css','product-details.css','footer.css'] as $file)<style>{!! file_get_contents(resource_path('css/front/'.$file)) !!}</style>@endforeach
+@foreach(['featured-products.css' => 'home/featured-products.css','product-details.css' => 'catalog/product-details.css','footer.css' => 'home/footer.css'] as $file => $filePath)<style>{!! file_get_contents(resource_path('css/front/'.$filePath)) !!}</style>@endforeach
 @endpush
 @push('scripts')
 <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
-@foreach(['product-details.js','footer.js'] as $file)<script>{!! file_get_contents(resource_path('js/front/'.$file)) !!}</script>@endforeach
+@foreach(['product-details.js' => 'catalog/product-details.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush

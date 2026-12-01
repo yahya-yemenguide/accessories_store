@@ -77,10 +77,10 @@
 @include('front.home.footer')
 @endsection
 @push('styles')
-<style>{!! file_get_contents(resource_path('css/front/footer.css')) !!}</style>
-<style>{!! file_get_contents(resource_path('css/front/store-info.css')) !!}</style>
+<style>{!! file_get_contents(resource_path('css/front/home/footer.css')) !!}</style>
+<style>{!! file_get_contents(resource_path('css/front/info/store-info.css')) !!}</style>
 @endpush
 @push('scripts')
-<script>{!! file_get_contents(resource_path('js/front/footer.js')) !!}</script>
-<script>{!! file_get_contents(resource_path('js/front/store-info.js')) !!}</script>
+<script>{!! file_get_contents(resource_path('js/front/home/footer.js')) !!}</script>
+<script>{!! file_get_contents(resource_path('js/front/info/store-info.js')) !!}</script>
 @endpush

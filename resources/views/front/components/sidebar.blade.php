@@ -35,4 +35,4 @@
     </div>
   </div>
 </aside>
-<style data-dk-royal-drawer>{!! file_get_contents(resource_path('css/front/sidebar-royal-v2.css')) !!}</style>
+<style data-dk-royal-drawer>{!! file_get_contents(resource_path('css/front/components/sidebar-royal-v2.css')) !!}</style>

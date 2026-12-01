@@ -39,10 +39,10 @@
     </nav>
     <span class="royal-center-jewel" aria-hidden="true">✦</span>
 </header>
-<style>{!! file_get_contents(resource_path('css/front/royal-navigation.css')) !!}</style>
-<script>{!! file_get_contents(resource_path('js/front/royal-navigation.js')) !!}</script>
+<style>{!! file_get_contents(resource_path('css/front/components/royal-navigation.css')) !!}</style>
+<script>{!! file_get_contents(resource_path('js/front/components/royal-navigation.js')) !!}</script>
 
-<style data-dk-header-shared>{!! file_get_contents(resource_path('css/front/header-shared.css')) !!}</style>
-<script>{!! file_get_contents(resource_path('js/front/header-shared.js')) !!}</script>
+<style data-dk-header-shared>{!! file_get_contents(resource_path('css/front/components/header-shared.css')) !!}</style>
+<script>{!! file_get_contents(resource_path('js/front/components/header-shared.js')) !!}</script>
 
 @include('front.components.notifications')

@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#3b1e13">
     <title>@yield('title', 'YourStore')</title>
-    <style>{!! file_get_contents(resource_path('css/front/royal-preloader.css')) !!}</style>
-    <script>{!! file_get_contents(resource_path('js/front/royal-preloader.js')) !!}</script>
+    <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
+    <script>{!! file_get_contents(resource_path('js/front/components/royal-preloader.js')) !!}</script>
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
-    @foreach (['base.css', 'header.css', 'sidebar.css', 'hero.css', 'categories.css', 'royal-scrollbar.css', 'catalog-links.css'] as $styleFile)
-        <style data-front-css="{{ $styleFile }}">{!! file_get_contents(resource_path('css/front/' . $styleFile)) !!}</style>
+    @foreach (['base.css' => 'common/base.css', 'header.css' => 'components/header.css', 'sidebar.css' => 'components/sidebar.css', 'hero.css' => 'home/hero.css', 'categories.css' => 'home/categories.css', 'royal-scrollbar.css' => 'common/royal-scrollbar.css', 'catalog-links.css' => 'catalog/catalog-links.css'] as $styleFile => $styleFilePath)
+        <style data-front-css="{{ $styleFile }}">{!! file_get_contents(resource_path('css/front/' . $styleFilePath)) !!}</style>
     @endforeach
     @stack('styles')
     <meta name="dk-pwa-base" content="{{ rtrim(asset('sw.js'), '/') }}">
-    <script>{!! file_get_contents(resource_path('js/front/pwa-manifest.js')) !!}</script>
+    <script>{!! file_get_contents(resource_path('js/front/pwa/pwa-manifest.js')) !!}</script>
     <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
-    <style>{!! file_get_contents(resource_path('css/front/pwa.css')) !!}</style>
+    <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
 <body class="front-body" data-catalog-url="{{ route('front.products') }}">
     @include('front.components.royal-preloader')
@@ -30,12 +30,12 @@
         <main class="front-main @yield('main_class')">@yield('content')</main>
         @yield('page_footer')
     </div>
-    @foreach (['header.js', 'sidebar.js', 'hero.js', 'categories.js', 'royal-scrollbar.js'] as $scriptFile)
-        <script data-front-js="{{ $scriptFile }}">{!! file_get_contents(resource_path('js/front/' . $scriptFile)) !!}</script>
+    @foreach (['header.js' => 'components/header.js', 'sidebar.js' => 'components/sidebar.js', 'hero.js' => 'home/hero.js', 'categories.js' => 'home/categories.js', 'royal-scrollbar.js' => 'common/royal-scrollbar.js'] as $scriptFile => $scriptFilePath)
+        <script data-front-js="{{ $scriptFile }}">{!! file_get_contents(resource_path('js/front/' . $scriptFilePath)) !!}</script>
     @endforeach
     @stack('scripts')
-    <script>{!! file_get_contents(resource_path('js/front/catalog-links.js')) !!}</script>
+    <script>{!! file_get_contents(resource_path('js/front/catalog/catalog-links.js')) !!}</script>
     @include('front.components.pwa')
-    <script>{!! file_get_contents(resource_path('js/front/pwa.js')) !!}</script>
+    <script>{!! file_get_contents(resource_path('js/front/pwa/pwa.js')) !!}</script>
 </body>
 </html>

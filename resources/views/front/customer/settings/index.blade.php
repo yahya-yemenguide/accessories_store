@@ -1,4 +1,4 @@
-<style>{!! file_get_contents(resource_path('css/front/customer-settings.css')) !!}</style>
+<style>{!! file_get_contents(resource_path('css/front/customer/settings/customer-settings.css')) !!}</style>
 <section class="dks" id="dkSettings" aria-label="الإعدادات">
 @php($groups = ['appearance'=>['sun','المظهر والتخصيص'],'region'=>['globe2','اللغة والعملة'],'security'=>['shield-lock','الحساب والأمان'],'notifications'=>['bell','الإشعارات'],'help'=>['headset','المساعدة والدعم'],'logout'=>['box-arrow-right','تسجيل الخروج']])
 <header class="dks-heading"><span class="dks-jewel"><i class="bi bi-gear" aria-hidden="true"></i></span><h1>الإعدادات</h1></header>
@@ -19,4 +19,4 @@
 <dialog class="dks-dialog" aria-labelledby="dksDialogTitle"><header><h2 id="dksDialogTitle"></h2><button type="button" data-close aria-label="إغلاق"><i class="bi bi-x-lg"></i></button></header><div class="dks-dialog-body"></div></dialog>
 <div class="dks-toast" role="status" aria-live="polite" hidden></div>
 </section>
-<script>{!! file_get_contents(resource_path('js/front/customer-settings.js')) !!}</script>
+<script>{!! file_get_contents(resource_path('js/front/customer/settings/customer-settings.js')) !!}</script>
