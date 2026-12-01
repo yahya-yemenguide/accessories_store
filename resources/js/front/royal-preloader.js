@@ -1,4 +1,4 @@
-/* First storefront visit and explicit reload; never hold navigation indefinitely. */
+/* Royal opening: five visible seconds, independent of offline preparation. */
 (function () {
     'use strict';
     var root = document.documentElement;
@@ -7,34 +7,39 @@
     var seen = false;
     try { seen = sessionStorage.getItem('dk-royal-intro-v1') === '1'; } catch (_) {}
     if (type === 'back_forward' || (seen && type !== 'reload')) return;
-    var start = performance.now(), closing = false;
-    var minDuration = 5000;
-    root.classList.add('dkri-loading');
+    var started = false, closed = false, timer, watchdog, observer;
     function remove() {
+        closed = true;
+        clearTimeout(timer); clearTimeout(watchdog);
+        if (observer) observer.disconnect();
         root.classList.remove('dkri-loading', 'dkri-exit');
         var el = document.getElementById('dkRoyalIntro');
         if (el) { el.setAttribute('aria-hidden', 'true'); el.remove(); }
     }
     function finish() {
-        if (closing) return;
-        var remaining = minDuration - (performance.now() - start);
-        if (remaining > 0) { setTimeout(finish, remaining); return; }
-        closing = true;
+        if (closed) return;
         try { sessionStorage.setItem('dk-royal-intro-v1', '1'); } catch (_) {}
         root.classList.add('dkri-exit');
-        setTimeout(remove, 750);
+        timer = setTimeout(remove, 750);
     }
-    function ready() {
+    function start() {
+        if (started || closed) return;
         var el = document.getElementById('dkRoyalIntro');
-        if (el) el.setAttribute('aria-hidden', 'false');
-        start = performance.now();
-        var img = document.getElementById('dkRoyalMark');
-        var wait = img && img.decode ? img.decode().catch(function(){}) : Promise.resolve();
-        Promise.race([wait, new Promise(function(resolve){setTimeout(resolve, 350);})]).then(function(){
-            setTimeout(finish, Math.max(0, minDuration - (performance.now() - start)));
-        });
+        if (!el) return;
+        started = true;
+        if (observer) observer.disconnect();
+        clearTimeout(watchdog);
+        root.classList.add('dkri-loading');
+        el.setAttribute('aria-hidden', 'false');
+        timer = setTimeout(finish, 5000);
     }
-    setTimeout(finish, 9000);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, {once:true}); else ready();
-    window.addEventListener('pageshow', function(e){if(e.persisted){closing=true;remove();}});
+    // Observe the intro markup as it arrives, without waiting for images or window.load.
+    if (typeof MutationObserver !== 'undefined') {
+        observer = new MutationObserver(start);
+        observer.observe(root, {childList:true, subtree:true});
+    }
+    document.addEventListener('DOMContentLoaded', start, {once:true});
+    watchdog = setTimeout(function () { if (!started) remove(); }, 15000);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) remove(); });
+    start();
 }());

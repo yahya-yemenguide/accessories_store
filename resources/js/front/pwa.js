@@ -9,7 +9,7 @@ const iosSafari=ios&&/Safari/.test(navigator.userAgent)&&!/(CriOS|FxiOS|EdgiOS)/
 let dismissed=false,installed=false;
 try{sessionStorage.removeItem('dk-pwa-dismiss-v3');installed=localStorage.getItem('dk-pwa-installed-v2')==='1';}catch(_){}
 function show(){
- if(dismissed||installed||standalone()||!isSecureContext||(!promptEvent&&!iosSafari))return;
+ if(!navigator.onLine||dismissed||installed||standalone()||!isSecureContext||(!promptEvent&&!iosSafari))return;
  if(document.documentElement.classList.contains('dkri-loading')){
   if(!waitObserver){waitObserver=new MutationObserver(()=>{if(!document.documentElement.classList.contains('dkri-loading')){waitObserver.disconnect();waitObserver=null;show();}});waitObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});}return;
  }
@@ -26,8 +26,30 @@ install.addEventListener('click',async()=>{
 });
 root.querySelector('[data-pwa-dismiss]').addEventListener('click',()=>{banner.hidden=true;dismissed=true;});
 root.querySelector('[data-pwa-close]').addEventListener('click',()=>dialog.close());
-window.addEventListener('offline',()=>notice('أنتِ دون اتصال — المحتوى المحفوظ متاح',true));
+window.addEventListener('offline',()=>notice('أنتِ دون اتصال — التصفح المحفوظ متاح'));
 window.addEventListener('online',()=>notice('عاد الاتصال بالإنترنت'));
-if(!navigator.onLine)notice('أنتِ دون اتصال — المحتوى المحفوظ متاح',true);
+if(!navigator.onLine)notice('أنتِ دون اتصال — التصفح المحفوظ متاح');
 show();
-if(!('serviceWorker'in navigator)||!isSecureContext)return;async function register(){try{const registration=await navigator.serviceWorker.register(root.dataset.worker,{updateViaCache:'none'});registration.update().catch(()=>{});const reg=await navigator.serviceWorker.ready;const send=()=>{const target=navigator.serviceWorker.controller||reg.active;if(!target||!navigator.onLine)return;const assets=[...performance.getEntriesByType('resource').map(x=>x.name),...Array.from(document.images,x=>x.currentSrc||x.src)];target.postMessage({type:'DK_CACHE_VISITED',assets:[...new Set(assets)]});};if(document.readyState==='complete')send();else window.addEventListener('load',send,{once:true});navigator.serviceWorker.addEventListener('controllerchange',send);window.addEventListener('online',send);setTimeout(send,6000);}catch(e){console.warn('Dar Alkurdi offline setup:',e);}}register();})();
+if('serviceWorker'in navigator&&isSecureContext){const register=()=>navigator.serviceWorker.register(root.dataset.worker,{updateViaCache:'none'}).catch(e=>console.warn('DK offline setup',e));if(document.readyState==='complete')register();else window.addEventListener('load',register,{once:true});}})();
+
+/* V9: work only after the page is ready and the visitor is idle. */
+(function(){'use strict';const root=document.getElementById('dkPwa');if(!root)return;const toast=root.querySelector('.dkpwa-toast');let timer;
+function note(s){if(!toast)return;clearTimeout(timer);toast.textContent=s;toast.hidden=false;timer=setTimeout(()=>{if(toast.textContent===s)toast.hidden=true;},3000);}
+if('serviceWorker'in navigator&&isSecureContext){let queue=[],seen=new Set(),running=false,scheduled=false,started=false,last=Date.now(),retries=new Map();
+const conn=navigator.connection;const allowed=()=>navigator.onLine&&document.visibilityState==='visible'&&!conn?.saveData&&!/^(slow-)?2g$/.test(conn?.effectiveType||'');
+function rpc(type,href){return new Promise(resolve=>{const worker=navigator.serviceWorker.controller;if(!worker){resolve(null);return;}const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null)},20000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data)};worker.postMessage({type,href},[ch.port2]);});}
+function enqueue(items){for(const href of items||[]){if(typeof href!=='string'||seen.has(href))continue;seen.add(href);queue.push(href);}}
+function schedule(ms=1600){if(scheduled)return;scheduled=true;setTimeout(()=>{scheduled=false;if('requestIdleCallback'in window)requestIdleCallback(tick,{timeout:2500});else tick();},ms);}
+async function tick(deadline){if(running||!allowed())return;if(Date.now()-last<2500||(deadline&&!deadline.didTimeout&&deadline.timeRemaining()<8)){schedule();return;}running=true;try{if(!started){const res=await rpc('DK_IDLE_LIST_V9');if(!res){schedule(5000);return;}started=true;enqueue(res.links);enqueue(performance.getEntriesByType('resource').map(x=>x.name).filter(x=>x.startsWith(new URL('./',root.dataset.worker).href+'assets/')));}
+const href=queue.shift();if(!href)return;const res=await rpc('DK_IDLE_STEP_V9',href);if(res?.ok)enqueue(res.links);else if((retries.get(href)||0)<1){retries.set(href,1);queue.push(href);}if(queue.length)schedule(res?.busy?4000:1400);
+}finally{running=false;}}
+function activity(){last=Date.now();if(queue.length||!started)schedule(3000)}
+for(const event of ['pointerdown','keydown','touchstart','scroll'])window.addEventListener(event,activity,{passive:true});
+window.addEventListener('online',()=>schedule(3000));document.addEventListener('visibilitychange',()=>{if(allowed())schedule(3000)});navigator.serviceWorker.addEventListener('controllerchange',()=>{started=false;queue=[];seen.clear();schedule(5000)});conn?.addEventListener?.('change',()=>{if(allowed())schedule(3000)});if(document.readyState==='complete')schedule(5000);else window.addEventListener('load',()=>schedule(5000),{once:true});}
+// Preview-only: block known write actions, leave browsing, filters, navigation and galleries usable.
+const mutating='#dcCheckout,#dcDemo,[data-act="plus"],[data-act="minus"],[data-act="remove"],[data-act="favorite"],[data-add],[data-buy],[data-add-to-cart],[data-add-cart],[data-add-bag],[data-bag],[data-favorite],[data-fav],[data-publish],[data-quick-question],[data-chat-send],[data-dk-logout],[data-pref],[data-theme-choice],.dkc-chat-send,.review-publish-button';
+function stop(e){e.preventDefault();e.stopImmediatePropagation();note('يرجى الاتصال بالإنترنت لإتمام العملية');}
+document.addEventListener('click',e=>{if(navigator.onLine)return;const t=e.target.closest('button,a,input');if(!t)return;if(t.matches(mutating)||t.closest('.dkc-quick-track')||t.closest('.dkc-chat-menu')||t.closest('.dkc-chat-confirm'))stop(e);},true);
+document.addEventListener('submit',e=>{if(navigator.onLine)return;stop(e);},true);
+window.addEventListener('offline',()=>{const banner=root.querySelector('.dkpwa-install');if(banner)banner.hidden=true;});
+})();

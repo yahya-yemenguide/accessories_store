@@ -3,16 +3,17 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Front\HomeController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Middleware\OfflineDemoPreview;
 
 Route::get('/', [HomeController::class, 'index']);
-Route::view('/customer/account', 'front.auth.index')->name('front.account');
+Route::view('/customer/account', 'front.auth.index')->middleware(OfflineDemoPreview::class)->name('front.account');
 Route::get('/customer/panel/{section?}', function ($section = 'profile') {
     abort_unless(in_array($section, ['profile', 'orders', 'favorites', 'chat', 'settings'], true), 404);
     return view('front.customer.index', ['section' => $section]);
-})->name('front.customer.panel');
-Route::view('/customer/notifications', 'front.notifications.index')->name('front.notifications');
-Route::view('/cart', 'front.cart.index')->name('front.cart');
-Route::view('/checkout', 'front.checkout.index')->name('front.checkout');
+})->middleware(OfflineDemoPreview::class)->name('front.customer.panel');
+Route::view('/customer/notifications', 'front.notifications.index')->middleware(OfflineDemoPreview::class)->name('front.notifications');
+Route::view('/cart', 'front.cart.index')->middleware(OfflineDemoPreview::class)->name('front.cart');
+Route::view('/checkout', 'front.checkout.index')->middleware(OfflineDemoPreview::class)->name('front.checkout');
 Route::view('/order-success', 'front.orders.success')->name('front.order.success');
 Route::view('/products', 'front.catalog.index')->name('front.products');
 Route::get('/products/{id}', function (int $id) {
@@ -27,3 +28,18 @@ Route::get('/information/{section?}', function ($section = 'about') {
     abort_unless(in_array($section, ['about','faq','privacy','terms','shipping','returns'], true), 404);
     return view('front.info.index', ['section' => $section]);
 })->name('front.info');
+
+// Only public, static font files: no personal or server-side files.
+Route::get('/dk-offline-fonts', function () {
+    $files = [];
+    foreach (['assets/fonts', 'assets/vendor/bootstrap-icons', 'assets/vendor/bootstrap'] as $dir) {
+        $root = public_path($dir);
+        if (!is_dir($root)) continue;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (!$file->isFile() || $file->isLink() || !preg_match('/\.(woff2?|ttf|otf|css)$/i', $file->getFilename())) continue;
+            $relative = str_replace('\\', '/', substr($file->getPathname(), strlen(public_path()) + 1));
+            $files[] = $relative;
+        }
+    }
+    return response()->json(array_values(array_unique($files)));
+});
