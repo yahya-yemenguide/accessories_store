@@ -79,7 +79,7 @@ function buildDelivery(o){
     buildLine('العنوان',o.address||'غير مكتمل'),
     buildLine('الموعد المفضل',o.appointment||'غير محدد'),
     buildLine('ملاحظات الطلب',o.notes||'لا توجد'),
-    buildLine('حالة الدفع','غير مدفوع — تجربة محلية')
+    buildLine('حالة الدفع',o.paymentStatus==='pending_review'?'بانتظار مراجعة إثبات الدفع — تجربة':'غير مدفوع — تجربة محلية')
   );
   box.append(detail); return box;
 }
@@ -159,6 +159,13 @@ function buildActions(o,notice){
   if(canCancel(o)){
     actions.append(button('إلغاء الطلب','x-circle',()=>cancelOrder(o),false));
   }
+  if(statusIndex(o)===4){
+    actions.append(button('استبدال أو استرجاع','arrow-left-right',()=>{
+      const url=new URL(root.dataset.chat,location.href);
+      url.searchParams.set('return_order',o.reference);
+      location.assign(url.href);
+    }));
+  }
   if(statusIndex(o)===4 && itemList(o).length){
     actions.append(button('تقييم المنتجات','star',()=>reviewOrder(o),true));
   }
@@ -186,6 +193,11 @@ function details(o,trackMode){
   const hero=el('section','dko-signature');
   const text=el('div','dko-signature-text');
   text.append(el('small','','دار الكردي  ✦  طلب تجريبي'),el('h3','',o.reference),el('p','',date(o.createdAt)),el('span','dko-state',stateLabel(o)));
+  if(!trackMode && (o.paymentMethod==='wallet'||o.transferReference)){
+    const row=el('p','dko-transfer-reference');
+    const ref=el('b','',o.transferReference||'غير مسجل');
+    ref.dir='auto';row.append(document.createTextNode('مرجع الحوالة: '),ref);text.append(row);
+  }
   hero.append(text,medal(trackMode?'truck':'receipt'));
   if(trackMode){
     const summary=el('header','dko-journey-summary');

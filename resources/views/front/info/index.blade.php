@@ -49,7 +49,7 @@
 <div class="dki-policy-grid">
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><div><h3>مناطق التوصيل</h3><p>مثال: صنعاء وإب وتعز وعدن، بحسب توفر خدمة التوصيل.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-clock" aria-hidden="true"></i></span><div><h3>مدة التوصيل</h3><p>مثال: من يوم إلى ثلاثة أيام داخل المدينة، ومن ثلاثة إلى سبعة أيام للمحافظات الأخرى.</p></div></section>
-<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span><div><h3>تكلفة الشحن</h3><p>مثال: تبدأ رسوم التوصيل من 1,000 ريال يمني، وتختلف حسب المنطقة.</p></div></section>
+<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span><div><h3>تكلفة الشحن</h3><p>رسوم التوصيل التجريبية 500 ريال يمني، والاستلام من المتجر مجانًا.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><div><h3>تغليف القطع</h3><p>تُجهز القطع داخل عبوات مناسبة للمحافظة عليها أثناء النقل.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-pin-map" aria-hidden="true"></i></span><div><h3>عنوان الاستلام</h3><p>راجعي عنوان التوصيل ورقم التواصل قبل تأكيد الطلب.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-headset" aria-hidden="true"></i></span><div><h3>متابعة الشحنة</h3><p>يمكن متابعة حالة الطلب من حسابك والتواصل مع خدمة العملاء عند الحاجة.</p></div></section>

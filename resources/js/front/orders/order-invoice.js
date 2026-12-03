@@ -36,8 +36,8 @@ function open(o,mode='preview'){
   const total=el('section','inv-totals');const line=(k,v,cls='')=>append(el('div','inv-total-row '+cls),el('span','',k),el('strong','',v));
   const known=Number.isFinite(o.total)?money(o.total):'غير متاح';
   total.append(line('قيمة المنتجات',Number.isFinite(o.subtotal)?money(o.subtotal):known),line('رسوم التوصيل',o.deliveryFee===0?'مجانًا':Number.isFinite(o.deliveryFee)?money(o.deliveryFee):'لم تُحدد'),line(Number.isFinite(o.deliveryFee)?'الإجمالي':'قبل التوصيل',known,'inv-grand'),el('p','inv-hint',o.deliveryFee===0?'موعد وموقع الاستلام بانتظار الاعتماد.':Number.isFinite(o.deliveryFee)?'موعد التوصيل بانتظار التأكيد.':'الإجمالي النهائي يُحدد بعد احتساب التوصيل.'));
-  if(items.length&&Number.isFinite(o.total)&&Math.abs(items.reduce((s,p)=>s+p.price*p.quantity,0)-o.total)>0.01)total.append(el('p','inv-hint','مجموع صفوف المنتجات يختلف عن الإجمالي المحفوظ؛ يلزم التحقق قبل الاعتماد.'));
-  paper.append(append(el('div','inv-finance'),panel('بيانات الدفع',field('طريقة الدفع',o.wallet),field('حالة الدفع',o.paymentStatus==='pending_review'?'بانتظار مراجعة الإثبات — تجربة':'غير مدفوع — تجربة'),field('العملة','ريال يمني')),total));
+  if(items.length&&Number.isFinite(o.total)&&Math.abs(items.reduce((s,p)=>s+p.price*p.quantity,0)+(Number.isFinite(o.deliveryFee)?o.deliveryFee:0)-o.total)>0.01)total.append(el('p','inv-hint','مجموع صفوف المنتجات يختلف عن الإجمالي المحفوظ؛ يلزم التحقق قبل الاعتماد.'));
+  paper.append(append(el('div','inv-finance'),panel('بيانات الدفع',field('طريقة الدفع',o.wallet),field('حالة الدفع',o.paymentStatus==='pending_review'?'بانتظار مراجعة الإثبات — تجربة':'غير مدفوع — تجربة'),...(o.paymentMethod==='wallet'||o.transferReference?[field('مرجع الحوالة',o.transferReference,true)]:[]),field('العملة','ريال يمني')),total));
   paper.append(append(el('footer','inv-footer'),el('div','inv-ornament','✦'),el('strong','','شكرًا لاختياركم دار الكردي'),el('small','','ملخص تجريبي محلي • لا يُعد إثباتًا للدفع أو فاتورة معتمدة.')));
   if(mode==='print'||mode==='pdf')void print();return true;
 }
