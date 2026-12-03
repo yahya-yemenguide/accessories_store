@@ -1,8 +1,18 @@
 <header class="da-header">
-  <div class="da-header-start"><button type="button" class="da-icon da-menu" id="daMenu" aria-controls="daSidebar" aria-expanded="true" aria-label="القائمة الجانبية"><i class="bi bi-list"></i></button><div class="da-heading"><small>دار الكردي <span> / </span> الإدارة</small><h1>{{ $title }}</h1></div></div>
+  <span class="da-pearl-silk" aria-hidden="true"></span>
+  <span class="da-pearl-gloss" aria-hidden="true"></span>
+  <svg class="da-royal-edge" viewBox="0 0 1200 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="daPearlEdge"><stop class="da-edge-start" offset="0"/><stop class="da-edge-middle" offset=".5"/><stop class="da-edge-end" offset="1"/></linearGradient><linearGradient id="daGoldEdge"><stop stop-color="#ecc58c"/><stop offset=".5" stop-color="#bd8234"/><stop offset="1" stop-color="#ecc58c"/></linearGradient></defs><path d="M0 0H1200V5C1010 23 826 13 650 13C621 13 615 25 600 30C585 25 579 13 550 13C374 13 190 23 0 5Z" fill="url(#daPearlEdge)"/><path d="M0 5C190 23 374 13 550 13C579 13 585 25 600 30C615 25 621 13 650 13C826 13 1010 23 1200 5" fill="none" stroke="url(#daGoldEdge)" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>
+  <span class="da-royal-jewel" aria-hidden="true">✦</span>
+  <div class="da-header-start"><button type="button" class="da-icon da-menu" id="daMenu" aria-controls="daSidebar" aria-expanded="false" aria-label="فتح القائمة الجانبية"><span class="da-menu-glyph" aria-hidden="true"><span></span><span></span><span></span><b></b></span></button></div>
+  <form class="da-search" role="search" id="daSearch" aria-label="البحث في الإدارة">
+    <input type="search" name="q" placeholder="ابحث في المتجر..." aria-label="البحث في الإدارة" autocomplete="off">
+    <button type="submit" aria-label="بحث"><i class="bi bi-search" aria-hidden="true"></i></button>
+    <span class="da-search-status" role="status" hidden></span>
+  </form>
   <div class="da-header-actions">
-    <a class="da-icon da-view-store" href="{{ url('/') }}" title="عرض المتجر" aria-label="عرض المتجر"><i class="bi bi-box-arrow-up-left"></i></a>
+
     <button class="da-icon" id="daTheme" type="button" aria-label="تبديل المظهر" title="تبديل المظهر" aria-pressed="false"><i class="bi bi-moon-stars"></i></button>
-    <div class="da-account"><button type="button" class="da-profile" id="daProfile" aria-expanded="false" aria-controls="daAccountMenu"><span class="da-avatar"><i class="bi bi-person-fill"></i></span><span class="da-profile-text"><strong>الإدارة</strong><small>معاينة التصميم</small></span><i class="bi bi-chevron-down da-profile-chevron"></i></button><div class="da-account-menu" id="daAccountMenu" hidden><a href="{{ url('/') }}"><i class="bi bi-shop"></i> العودة للمتجر</a></div></div>
+    <div class="da-notification"><button type="button" class="da-icon da-bell" id="daBell" aria-label="الإشعارات" aria-expanded="false" aria-controls="daNoticePanel"><i class="bi bi-bell" aria-hidden="true"></i></button><div class="da-notice-panel" id="daNoticePanel" hidden><div class="da-notice-title"><i class="bi bi-bell" aria-hidden="true"></i><strong>الإشعارات</strong></div><div class="da-notice-empty"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>لا توجد إشعارات جديدة</span></div></div></div>
+    <div class="da-account"><a class="da-profile" href="{{ url('/admin/profile') }}" aria-label="الملف الشخصي"><span class="da-avatar"><i class="bi bi-person-fill"></i></span><span class="da-profile-text"><strong>الإدارة</strong></span></a></div>
   </div>
 </header>

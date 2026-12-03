@@ -1,0 +1,11 @@
+(()=>{'use strict';
+const body=document.body, sidebar=document.getElementById('daSidebar'), menu=document.getElementById('daMenu'), arrow=document.getElementById('daCollapse'), cross=document.getElementById('daDrawerClose'), overlay=document.querySelector('.da-overlay'), shell=document.getElementById('daShell'), mobile=matchMedia('(max-width:1024px)');
+if(!sidebar||!menu||!arrow||!cross||!overlay||!shell)return;
+let collapsed=false;try{collapsed=localStorage.getItem('dk-admin-collapse-v2')==='1'}catch{}
+function sync(){const open=mobile.matches&&body.classList.contains('is-menu-open');body.classList.toggle('is-collapsed',!mobile.matches&&collapsed);overlay.hidden=!open;sidebar.inert=mobile.matches&&!open;shell.inert=open;menu.setAttribute('aria-expanded',String(open));arrow.setAttribute('aria-expanded',String(!collapsed));arrow.setAttribute('aria-label',collapsed?'فتح القائمة الجانبية':'طي القائمة الجانبية');arrow.title=arrow.getAttribute('aria-label');arrow.firstElementChild.className=collapsed?'bi bi-chevron-double-left':'bi bi-chevron-double-right';if(open){sidebar.setAttribute('role','dialog');sidebar.setAttribute('aria-modal','true')}else{sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal')}}
+function close(){body.classList.remove('is-menu-open');sync();if(mobile.matches)menu.focus()}
+menu.onclick=()=>{if(!mobile.matches)return;body.classList.add('is-menu-open');sync();cross.focus()};cross.onclick=close;overlay.onclick=close;
+arrow.onclick=()=>{if(mobile.matches)return;collapsed=!collapsed;try{localStorage.setItem('dk-admin-collapse-v2',collapsed?'1':'0')}catch{}sync()};
+document.getElementById('daLogout')?.addEventListener('click',()=>location.assign(body.dataset.storeUrl));
+mobile.addEventListener('change',()=>{body.classList.remove('is-menu-open');sync()});
+document.addEventListener('keydown',e=>{if(!mobile.matches||!body.classList.contains('is-menu-open'))return;if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const f=[...sidebar.querySelectorAll('a[href],button')].filter(el=>el.getClientRects().length);if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus()}}});sync();})();

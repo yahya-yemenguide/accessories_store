@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Front\HomeController;
-use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Middleware\OfflineDemoPreview;
 
 Route::get('/', [HomeController::class, 'index']);
@@ -20,9 +19,13 @@ Route::get('/products/{id}', function (int $id) {
     abort_unless($id >= 1 && $id <= 7, 404);
     return view('front.catalog.details', ['id' => $id]);
 })->whereNumber('id')->name('front.product.details');
-Route::prefix('admin')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index']);
-});
+// Temporary local-only design preview; no authentication or database logic yet.
+Route::get('/admin/{section?}', function ($section = 'dashboard') {
+    abort_unless(app()->environment('local'), 404);
+    $sections = ['dashboard'=>'لوحة القيادة','store'=>'إدارة المتجر','sales'=>'المبيعات والطلبات','customers'=>'إدارة العميلات','marketing'=>'التسويق والمحتوى','system'=>'إدارة النظام','settings'=>'الإعدادات','profile'=>'الملف الشخصي'];
+    abort_unless(isset($sections[$section]), 404);
+    return view('admin.dashboard.index', ['section'=>$section,'title'=>$sections[$section]]);
+})->name('admin.preview');
 
 Route::get('/information/{section?}', function ($section = 'about') {
     abort_unless(in_array($section, ['about','faq','privacy','terms','shipping','returns'], true), 404);
