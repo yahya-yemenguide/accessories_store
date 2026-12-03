@@ -26,7 +26,7 @@ function open(o,mode='preview'){
   paper.append(el('div','inv-topline'),append(el('header','inv-header'),brand,append(el('div','inv-edition'),el('div','inv-ornament','✦'),el('b','','وثيقة الطلب'),el('span','','DAR AL-KURDI'))));
   paper.append(append(el('section','inv-title'),append(el('div'),el('h1','','ملخص طلب تجريبي'),el('p','','معاينة للعميل — ليست فاتورة رسمية')),el('div','inv-ref',val(o.reference))));
   const status=o.cancelled?'ملغى محليًا':'قيد المراجعة — محاكاة';
-  paper.append(append(el('div','inv-meta'),panel('بيانات الطلب',field('رقم الطلب',o.reference,true),field('التاريخ',date(o.createdAt)),field('الحالة',status),field('عدد القطع',o.count)),panel('المستلم والتوصيل',field('الاسم',o.recipient),field('الهاتف',o.phone,true),field('هاتف بديل',o.phoneAlt,true),field('العنوان',o.address))));
+  paper.append(append(el('div','inv-meta'),panel('بيانات الطلب',field('رقم الطلب',o.reference,true),field('التاريخ',date(o.createdAt)),field('الحالة',status),field('عدد القطع',o.count)),panel('المستلم والتوصيل',field('الاسم',o.recipient),field('الهاتف',o.phone,true),field('هاتف بديل',o.phoneAlt,true),field('طريقة الاستلام',o.deliveryMethod==='pickup'?'استلام من المتجر':o.deliveryMethod==='delivery'?'توصيل':'غير محدد'),field('العنوان',o.address),field('الموعد المفضل',o.appointment))));
   paper.append(el('p','inv-notice',o.cancelled?'هذا الطلب التجريبي ملغى محليًا ولم يُرسل إلى المتجر.':'تم حفظ هذا الطلب للمعاينة فقط. لم يُرسل إلى المتجر ولم يُدفع أي مبلغ.'));
   paper.append(el('h2','inv-section-title','القطع المطلوبة'));
   const table=el('table','inv-table'),head=el('thead'),tr=el('tr');['#','اسم المنتج','الكمية','سعر الوحدة (ر.ي)','المجموع (ر.ي)'].forEach(t=>tr.append(el('th','',t)));head.append(tr);table.append(head);
@@ -35,9 +35,9 @@ function open(o,mode='preview'){
   items.forEach((p,i)=>{const r=el('tr');[i+1,val(p.name),p.quantity,format(p.price),format(p.price*p.quantity)].forEach(v=>r.append(el('td','',v)));rows.append(r);});table.append(rows);paper.append(table);
   const total=el('section','inv-totals');const line=(k,v,cls='')=>append(el('div','inv-total-row '+cls),el('span','',k),el('strong','',v));
   const known=Number.isFinite(o.total)?money(o.total):'غير متاح';
-  total.append(line('مجموع الطلب المحفوظ',known),line('رسوم التوصيل','لم تُحدد'),line('قبل التوصيل',known,'inv-grand'),el('p','inv-hint','الإجمالي النهائي يُحدد بعد احتساب التوصيل.'));
+  total.append(line('قيمة المنتجات',Number.isFinite(o.subtotal)?money(o.subtotal):known),line('رسوم التوصيل',o.deliveryFee===0?'مجانًا':Number.isFinite(o.deliveryFee)?money(o.deliveryFee):'لم تُحدد'),line(Number.isFinite(o.deliveryFee)?'الإجمالي':'قبل التوصيل',known,'inv-grand'),el('p','inv-hint',o.deliveryFee===0?'موعد وموقع الاستلام بانتظار الاعتماد.':Number.isFinite(o.deliveryFee)?'موعد التوصيل بانتظار التأكيد.':'الإجمالي النهائي يُحدد بعد احتساب التوصيل.'));
   if(items.length&&Number.isFinite(o.total)&&Math.abs(items.reduce((s,p)=>s+p.price*p.quantity,0)-o.total)>0.01)total.append(el('p','inv-hint','مجموع صفوف المنتجات يختلف عن الإجمالي المحفوظ؛ يلزم التحقق قبل الاعتماد.'));
-  paper.append(append(el('div','inv-finance'),panel('بيانات الدفع',field('المحفظة',o.wallet),field('حالة الدفع','غير مدفوع — تجربة'),field('العملة','ريال يمني')),total));
+  paper.append(append(el('div','inv-finance'),panel('بيانات الدفع',field('طريقة الدفع',o.wallet),field('حالة الدفع',o.paymentStatus==='pending_review'?'بانتظار مراجعة الإثبات — تجربة':'غير مدفوع — تجربة'),field('العملة','ريال يمني')),total));
   paper.append(append(el('footer','inv-footer'),el('div','inv-ornament','✦'),el('strong','','شكرًا لاختياركم دار الكردي'),el('small','','ملخص تجريبي محلي • لا يُعد إثباتًا للدفع أو فاتورة معتمدة.')));
   if(mode==='print'||mode==='pdf')void print();return true;
 }

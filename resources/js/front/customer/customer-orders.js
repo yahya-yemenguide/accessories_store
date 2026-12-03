@@ -7,7 +7,7 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag); if(cls) e.classNa
 const icon=name=>el('i','bi bi-'+name);
 const money=n=>Number(n).toLocaleString('ar-YE')+' ر.ي';
 const date=v=>Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'غير متاح';
-const filters=['الكل','قيد المراجعة','قيد التجهيز','قيد التوصيل','المكتملة','الملغاة'];
+const filters=['الكل','بانتظار التأكيد','قيد التجهيز','قيد التوصيل','المكتملة','الملغاة'];
 let active=0,orders=[];
 try{
   const arr=JSON.parse(sessionStorage.getItem('dkc-demo-orders')||'[]');
@@ -16,7 +16,11 @@ try{
     .filter(o=>o&&typeof o.reference==='string'&&Number.isFinite(o.total)&&Number.isFinite(Date.parse(o.createdAt)))
     .filter((o,i,a)=>a.findIndex(x=>x.reference===o.reference)===i);
 }catch{}
-const statusIndex=o=>o.cancelled?5:({review:1,preparing:2,shipping:3,delivered:4}[o.demoStatus]||1);
+const deliveryLabel=o=>o.deliveryMethod==='pickup'?'الاستلام من المتجر':o.deliveryMethod==='delivery'?'التوصيل إلى العنوان':'غير محدد';
+const feeLabel=o=>o.deliveryFee===0?'مجانًا':Number.isFinite(o.deliveryFee)?money(o.deliveryFee):'بانتظار التحديد';
+const totalLabel=o=>Number.isFinite(o.deliveryFee)?'الإجمالي':'الإجمالي قبل التوصيل';
+const statusIndex=o=>o.cancelled?5:({review:1,confirmed:2,preparing:2,ready:2,shipping:3,delivered:4}[o.demoStatus]||1);
+const stateLabel=o=>o.cancelled?'ملغي':({review:'بانتظار التأكيد',confirmed:'تم تأكيد الطلب',preparing:'قيد التجهيز',ready:o.deliveryMethod==='pickup'?'جاهز للاستلام':'جاهز للشحن',shipping:o.deliveryMethod==='pickup'?'جاهز للاستلام':'قيد التوصيل',delivered:'تم التسليم'}[o.demoStatus]||'بانتظار التأكيد');
 const canCancel=o=>statusIndex(o)===1;
 
 const itemList=o=>Array.isArray(o.items)?o.items.filter(p=>Number.isInteger(p.id)&&p.id>=1&&p.id<=7&&Number.isFinite(p.price)&&Number.isInteger(p.quantity)&&p.quantity>0):[];
@@ -28,14 +32,12 @@ const dialog=$('.dko-dialog');
 $('.dko-close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const rect=dialog.getBoundingClientRect(); if(e.clientY<rect.top||e.clientY>rect.bottom||e.clientX<rect.left||e.clientX>rect.right) dialog.close();});
 
-const progressMap={'قيد المراجعة':1,'قيد التجهيز':2,'قيد التوصيل':3,'المكتملة':4,'الملغاة':-1};
-const progressSteps=[
-  ['bag-check','تسجيل الطلب','تم حفظ الطلب داخل الجلسة الحالية.'],
-  ['patch-check','مراجعة الطلب','بانتظار الربط بالمتجر.'],
-  ['box-seam','تجهيز القطع','يُجهَّز الطلب وتُراجع تفاصيل القطع.'],
-  ['truck','الخروج للتوصيل','مرحلة لاحقة بعد التجهيز.'],
-  ['gift','تم التسليم','مرحلة لاحقة بعد التوصيل.']
-];
+function orderProgress(o){
+  const steps=[['bag-check','تسجيل الطلب','تم حفظ الطلب داخل الجلسة الحالية.','registered'],['clock','بانتظار التأكيد','تنتظر المراجعة الفعلية من المتجر.','review'],['patch-check','تم تأكيد الطلب','مرحلة لاحقة بعد التحقق من الطلب.','confirmed'],['box-seam','قيد التجهيز','مرحلة تجهيز القطع المطلوبة.','preparing'],['box2',o.deliveryMethod==='pickup'?'جاهز للاستلام':'جاهز للشحن','مرحلة لاحقة بعد اكتمال التجهيز.','ready']];
+  if(o.deliveryMethod!=='pickup')steps.push(['truck','قيد التوصيل','مرحلة تسليم الطلب لمندوب التوصيل.','shipping']);
+  steps.push(['check-circle','تم التسليم','مرحلة اكتمال استلام الزبونة.','delivered']);
+  return {steps,progress:o.cancelled?-1:Math.max(1,steps.findIndex(s=>s[3]===(o.deliveryMethod==='pickup'&&o.demoStatus==='shipping'?'ready':o.demoStatus||'review')))};
+}
 function buildLine(title,value){const row=el('div','dko-line'); row.append(el('b','',title),el('span','',value||'غير مسجل')); return row;}
 function buildPanel(title,ico){const box=el('section','dko-panel'); const h=el('h4'); h.append(icon(ico),document.createTextNode(' '+title)); box.append(h); return box;}
 function buildProducts(o){
@@ -59,10 +61,10 @@ function buildInfo(o){
   detail.append(
     buildLine('رقم الطلب',o.reference),
     buildLine('التاريخ',date(o.createdAt)),
-    buildLine('الحالة',filters[statusIndex(o)]),
+    buildLine('الحالة',stateLabel(o)),
     buildLine('عدد القطع',String(o.count||0)),
-    buildLine('المحفظة',o.wallet||'غير محدد'),
-    buildLine('المجموع قبل التوصيل',money(o.total))
+    buildLine('طريقة الدفع',o.wallet||'غير محدد'),
+    buildLine(totalLabel(o),money(o.total))
   );
   box.append(detail); return box;
 }
@@ -73,7 +75,10 @@ function buildDelivery(o){
     buildLine('اسم المستلم',o.recipient),
     buildLine('الهاتف',o.phone),
     buildLine('الهاتف البديل',o.phoneAlt||'—'),
+    buildLine('طريقة الاستلام',deliveryLabel(o)),
     buildLine('العنوان',o.address||'غير مكتمل'),
+    buildLine('الموعد المفضل',o.appointment||'غير محدد'),
+    buildLine('ملاحظات الطلب',o.notes||'لا توجد'),
     buildLine('حالة الدفع','غير مدفوع — تجربة محلية')
   );
   box.append(detail); return box;
@@ -81,15 +86,14 @@ function buildDelivery(o){
 function buildTrack(o){
   const wrap=buildPanel('تتبع الطلب الملكي','truck');
   const content=el('div','dko-track-wrap');
-  const statusLabel=filters[statusIndex(o)];
-  const progress=progressMap[statusLabel] ?? 1;
+  const {steps,progress}=orderProgress(o);
   if(o.cancelled){
     const cancelled=el('div','dko-cancelled');
     cancelled.textContent='تم إلغاء هذا الطلب التجريبي داخل الجلسة الحالية، لذلك لن تظهر له حركة شحن أو تحديثات جديدة.';
     content.append(cancelled);
   }
   const track=el('div','dko-track');
-  progressSteps.forEach((step,i)=>{
+  steps.forEach((step,i)=>{
     const idx=i+0;
     const card=el('div','dko-step');
     if(progress>=0 && idx<progress) card.classList.add('done');
@@ -158,7 +162,7 @@ function buildActions(o,notice){
   const side=buildPanel('إجراءات سريعة','stars');
   const stack=el('div','dko-actions-stack');
   const summary=el('div','dko-highlight');
-  summary.append(el('h3','',filters[statusIndex(o)]),el('p','',o.cancelled?'هذا الطلب أُلغي محليًا ولن يُحتسب ضمن الطلبات الجارية.':'إجمالي الطلب '+money(o.total)+' لعدد '+(o.count||0)+' قطعة، مع الدفع عبر '+(o.wallet||'المحفظة غير المحددة')+'.'));
+  summary.append(el('h3','',stateLabel(o)),el('p','',o.cancelled?'هذا الطلب أُلغي محليًا ولن يُحتسب ضمن الطلبات الجارية.':totalLabel(o)+' '+money(o.total)+' لعدد '+(o.count||0)+' قطعة، طريقة الدفع: '+(o.wallet||'غير محددة')+'.'));
   const actions=el('div','dko-actions');
   actions.append(button('نسخ رقم الطلب','copy',async()=>{try{await navigator.clipboard.writeText(o.reference); notice.textContent='تم نسخ رقم الطلب بنجاح.';}catch{notice.textContent='رقم الطلب: '+o.reference;}}));
   if(canCancel(o)){
@@ -187,11 +191,11 @@ function details(o,trackMode){
   const body=$('.dko-dialog-body'); body.replaceChildren();
   const hero=el('section','dko-signature');
   const text=el('div','dko-signature-text');
-  text.append(el('small','','دار الكردي  ✦  طلب تجريبي'),el('h3','',o.reference),el('p','',date(o.createdAt)),el('span','dko-state',filters[statusIndex(o)]));
+  text.append(el('small','','دار الكردي  ✦  طلب تجريبي'),el('h3','',o.reference),el('p','',date(o.createdAt)),el('span','dko-state',stateLabel(o)));
   hero.append(text,medal(trackMode?'truck':'receipt'));
   body.append(hero);
   const notice=el('p','dko-note'); notice.setAttribute('role','status');
-  const print=$('.dko-print'); print.hidden=trackMode; print.onclick=trackMode?null:()=>window.dkOrderInvoice.open(o,itemList(o),root.dataset.logo,filters[statusIndex(o)],'preview',notice);
+  const print=$('.dko-print'); print.hidden=trackMode; print.onclick=trackMode?null:()=>window.dkOrderInvoice.open(o,itemList(o),root.dataset.logo,stateLabel(o),'preview',notice);
   if(trackMode){
     body.append(buildTrack(o));
     const row=el('div','dko-actions');row.append(button('عرض تفاصيل الطلب','receipt',()=>details(o,false),true));body.append(row);
@@ -199,8 +203,8 @@ function details(o,trackMode){
     const grid=el('div','dko-modal-grid'), main=el('div','dko-modal-main'), side=el('aside','dko-modal-side');
     main.append(buildProducts(o),buildDelivery(o));
     const total=buildPanel('ملخص الحساب','wallet2');
-    const lines=el('div','dko-detail');lines.append(buildLine('طريقة الدفع',o.wallet),buildLine('حالة الدفع','لم يتم الدفع — تجربة'),buildLine('رسوم التوصيل','لم تحدد بعد'));
-    const amount=el('div','dko-total');amount.append(el('small','','المجموع قبل التوصيل'),el('strong','',money(o.total)));total.append(lines,amount);
+    const lines=el('div','dko-detail');lines.append(buildLine('طريقة الدفع',o.wallet),buildLine('حالة الدفع',o.paymentStatus==='pending_review'?'بانتظار مراجعة إثبات الدفع — تجربة':'لم يتم الدفع — تجربة'),buildLine('رسوم التوصيل',feeLabel(o)));
+    const amount=el('div','dko-total');amount.append(el('small','',totalLabel(o)),el('strong','',money(o.total)));total.append(lines,amount);
     side.append(total,buildActions(o,notice));grid.append(main,side);body.append(grid);
     const row=el('div','dko-actions');row.append(button('تتبع الطلب','truck',()=>details(o,true),true));body.append(row);
   }
@@ -223,7 +227,7 @@ function render(){
   visible.forEach(o=>{
     const card=el('article','dko-card'),head=el('div','dko-card-head'),info=el('div','dko-card-id');
     info.append(el('strong','',o.reference),el('small','',date(o.createdAt)));
-    head.append(medal('box-seam'),info,el('span','dko-state',filters[statusIndex(o)]));
+    head.append(medal('box-seam'),info,el('span','dko-state',stateLabel(o)));
     const images=el('div','dko-images'), pieces=el('div','dko-thumbs');
     const products=itemList(o);
     products.slice(0,4).forEach(p=>pieces.append(image(p)));
@@ -234,7 +238,7 @@ function render(){
     images.append(pieces,caption);
     const summary=el('div','dko-summary'),payment=el('div','dko-payment-mini'),amount=el('div','dko-amount-mini');
     payment.append(icon('wallet2'),el('span','',o.wallet||'غير محدد'));
-    amount.append(el('small','','قبل التوصيل'),el('strong','',money(o.total)));
+    amount.append(el('small','',totalLabel(o)),el('strong','',money(o.total)));
     summary.append(payment,amount);
     card.dataset.state=String(statusIndex(o));
     const actions=el('div','dko-actions');
