@@ -161,3 +161,29 @@
 .dko-count{margin:4px 0 10px;font-size:.77rem}.dko-filters{scrollbar-width:none}.dko-filters::-webkit-scrollbar{display:none}
 @media(max-width:767.98px){.dko{padding-bottom:35px}.dko-list{grid-template-columns:minmax(0,1fr);gap:14px}.dko-tools{margin:10px 0 12px;gap:8px}.dko-filters{padding-bottom:6px}.dko-card{border-radius:19px}.dko-card-head{padding:11px 12px;gap:8px}.dko-card-head .dko-medal{width:34px;height:34px;font-size:17px}.dko-card-id strong{font-size:.76rem}.dko-card-id small{font-size:.65rem}.dko-card .dko-state{font-size:.65rem;padding:4px 7px}.dko-images{padding:12px;gap:10px;min-height:0}.dko-thumbs{max-width:52%;gap:5px}.dko-thumbs img{width:45px;height:45px;border-radius:9px}.dko-piece-caption{flex:1 1 0}.dko-piece-caption strong{font-size:.82rem}.dko-piece-caption small{font-size:.68rem}.dko-summary{margin:0 12px;padding:9px 0}.dko-amount-mini strong{font-size:1rem}.dko-card .dko-actions{padding:0 12px 13px;gap:8px}.dko-card .dko-actions button{font-size:.75rem;min-height:42px}.dko-payment-mini{font-size:.76rem}.dko-card:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.dko-card,.dko-card button{animation:none!important;transition:none!important}}
+
+.dko-journey-summary {
+  display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:12px 4px 16px; border-bottom:1px solid #dcc9ac; color:#513326;
+}
+.dko-journey-summary strong {font-size:1.08rem; letter-spacing:.045em}
+.dko-journey-summary time {font-size:.82rem; color:#79634f}
+.dko-journey {
+  display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column;
+  list-style:none; padding:26px 0; margin:0; direction:rtl;
+}
+.dko-journey li {position:relative; display:grid; justify-items:center; align-content:start; gap:9px; color:#766650; text-align:center; font-size:.8rem}
+.dko-journey li::before {
+  content:''; position:absolute; top:18px; height:1px; background:#d6c5ac;
+  inset-inline-start:-50%; width:100%;
+}
+.dko-journey li:first-child::before {display:none}
+.dko-journey li i {z-index:1; display:grid; place-items:center; width:37px; height:37px; border:1px solid #d4c3ab; border-radius:50%; background:#fbf6ed}
+.dko-journey .is-current {font-weight:800; color:#4b2c19}
+.dko-journey .is-current i {background:#523222; color:#f8d59b; border-color:#8f683c; box-shadow:0 0 0 3px #ead6b2}
+.dko-journey .is-done i {background:#f3e0b9; color:#735224}
+@media(max-width:700px){
+  .dko-journey {grid-auto-flow:row; padding:12px 2px}
+  .dko-journey li {grid-template-columns:37px 1fr; align-items:center; justify-items:start; gap:14px; text-align:start; padding:5px 0; font-size:.9rem}
+  .dko-journey li::before {top:-5px; inset-inline-start:18px; width:1px; height:11px}
+}

@@ -84,31 +84,22 @@ function buildDelivery(o){
   box.append(detail); return box;
 }
 function buildTrack(o){
-  const wrap=buildPanel('تتبع الطلب الملكي','truck');
-  const content=el('div','dko-track-wrap');
-  const {steps,progress}=orderProgress(o);
+  const list=el('ol','dko-journey');
+  list.setAttribute('aria-label','مراحل الطلب');
   if(o.cancelled){
-    const cancelled=el('div','dko-cancelled');
-    cancelled.textContent='تم إلغاء هذا الطلب التجريبي داخل الجلسة الحالية، لذلك لن تظهر له حركة شحن أو تحديثات جديدة.';
-    content.append(cancelled);
+    const item=el('li','is-current');
+    item.append(icon('x-circle'),el('span','','تم إلغاء الطلب'));
+    list.append(item);
+    return list;
   }
-  const track=el('div','dko-track');
-  steps.forEach((step,i)=>{
-    const idx=i+0;
-    const card=el('div','dko-step');
-    if(progress>=0 && idx<progress) card.classList.add('done');
-    if(progress>=0 && idx===progress) card.classList.add('current');
-    card.append(medal(step[0]));
-    const text=el('div');
-    const title=el('div','dko-step-title',step[1]);
-    const hint=el('small','',step[2]);
-    text.append(title,hint); if(i===0&&!o.cancelled)text.append(el('small','dko-step-time',date(o.createdAt))); if(idx===progress)text.append(el('span','dko-live','المرحلة الحالية — محاكاة'));
-    card.append(text);
-    track.append(card);
-  });
-  const note=el('p','dko-note');
-  note.innerHTML='<strong>ملاحظة:</strong> هذا تتبع تجريبي للمعاينة فقط. عند ربط النظام الفعلي سنعرض حالات الشحنة الحقيقية وتحديثاتها.';
-  content.append(track,note); wrap.append(content); return wrap;
+  const {steps,progress}=orderProgress(o);
+  for(const [i,step] of steps.entries()){
+    const item=el('li',i===progress?'is-current':i<progress?'is-done':'');
+    if(i===progress)item.setAttribute('aria-current','step');
+    item.append(icon(step[0]),el('span','',step[1]));
+    list.append(item);
+  }
+  return list;
 }
 // Local preview only: no request is transmitted to a store or review service.
 function actionSheet(title,ico){
@@ -176,7 +167,10 @@ function buildActions(o,notice){
       try{
         let bag=JSON.parse(localStorage.getItem('dkc-bag')||'{}');
         if(!bag||typeof bag!=='object'||Array.isArray(bag)) bag={};
-        itemList(o).forEach(p=>bag[p.id]=Math.min(99,(Number(bag[p.id])||0)+p.quantity));
+        itemList(o).forEach(p=>{
+          const key=window.dkProductOptions.readLine(p.lineKey)?.id===String(p.id) ? p.lineKey : String(p.id);
+          bag[key]=Math.min(99,(Number(bag[key])||0)+p.quantity);
+        });
         localStorage.setItem('dkc-bag',JSON.stringify(bag));
         notice.textContent='تمت إعادة القطع إلى السلة.';
         dispatchEvent(new Event('storage'));
@@ -193,7 +187,13 @@ function details(o,trackMode){
   const text=el('div','dko-signature-text');
   text.append(el('small','','دار الكردي  ✦  طلب تجريبي'),el('h3','',o.reference),el('p','',date(o.createdAt)),el('span','dko-state',stateLabel(o)));
   hero.append(text,medal(trackMode?'truck':'receipt'));
-  body.append(hero);
+  if(trackMode){
+    const summary=el('header','dko-journey-summary');
+    const reference=el('strong','',o.reference);
+    reference.dir='ltr';
+    summary.append(reference,el('time','',date(o.createdAt)));
+    body.append(summary);
+  }else body.append(hero);
   const notice=el('p','dko-note'); notice.setAttribute('role','status');
   const print=$('.dko-print'); print.hidden=trackMode; print.onclick=trackMode?null:()=>window.dkOrderInvoice.open(o,itemList(o),root.dataset.logo,stateLabel(o),'preview',notice);
   if(trackMode){
