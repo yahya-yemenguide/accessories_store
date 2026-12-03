@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#291910"><title>دار الكردي | الإدارة</title>
+<link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
+<style>{!! file_get_contents(resource_path('css/admin/shell.css')) !!}</style>
+</head>
+<body class="dk-admin">
+<div class="da-overlay" data-close-menu hidden></div>
+@include('admin.components.sidebar')
+<div class="da-shell" id="daShell">
+@include('admin.components.header')
+<main class="da-main" id="daMain">@yield('content')</main>
+</div>
+<script>{!! file_get_contents(resource_path('js/admin/shell.js')) !!}</script>
+</body></html>

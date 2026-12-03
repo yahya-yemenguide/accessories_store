@@ -30,6 +30,9 @@
         @foreach ([['featuredProducts','bi-stars','المضاف حديثًا'],['akBestSellers','bi-award','الأكثر مبيعًا'],['akOffers','bi-tag','العروض والخصومات'],['darContact','bi-envelope-paper-heart','تواصل معنا']] as $item)
           <a class="sidebar-link dk-royal-drawer__link" href="{{ url('/') }}#{{ $item[0] }}"><span class="sidebar-item-icon"><i class="bi {{ $item[1] }}" aria-hidden="true"></i></span><span>{{ $item[2] }}</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
         @endforeach
+        @if(app()->environment('local'))
+          <a class="sidebar-link dk-royal-drawer__link" href="{{ route('admin.preview', ['section'=>'dashboard']) }}"><span class="sidebar-item-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></span><span>الدخول للإدارة</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
+        @endif
       </nav>
       <div class="dk-royal-drawer__signature" aria-hidden="true"><span>✧</span> DAR AL-KURDI <span>✧</span></div>
     </div>

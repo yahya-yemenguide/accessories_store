@@ -10,6 +10,9 @@
             <span class="kurdi-brand__type"><strong>دار الكردي</strong><small>للإكسسوارات</small></span>
         </a>
         <nav class="mobile-actions" aria-label="روابط الحساب والتسوق">
+            @if(app()->environment('local'))
+            <a class="header-icon-btn" href="{{ route('admin.preview', ['section'=>'dashboard']) }}" aria-label="الدخول للإدارة" title="الدخول للإدارة"><i class="bi bi-shield-lock" aria-hidden="true"></i></a>
+            @endif
             <a class="header-icon-btn cart-btn" href="{{ route('front.cart') }}" aria-label="حقيبة التسوق" title="حقيبة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>
             <a class="header-icon-btn dk-profile-orb" href="{{ route('front.customer.panel') }}" aria-label="حسابي" title="حسابي" data-dk-avatar><i class="bi bi-person" aria-hidden="true"></i></a>
             <button type="button" class="header-icon-btn dkn-trigger" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="dknQuick"><i class="bi bi-bell" aria-hidden="true"></i><span class="dkn-count" hidden></span></button>
@@ -36,6 +39,9 @@
         @guest
         <a class="desktop-nav-link dk-account-cta" href="{{ route('front.account') }}" data-nav-section="account"><i class="bi bi-person-circle dk-account-emblem" aria-hidden="true"></i><span>تسجيل الدخول</span><i class="bi bi-stars dk-account-spark" aria-hidden="true"></i></a>
         @endguest
+        @if(app()->environment('local'))
+        <a class="desktop-nav-link" href="{{ route('admin.preview', ['section'=>'dashboard']) }}"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>الدخول للإدارة</span></a>
+        @endif
     </nav>
     <span class="royal-center-jewel" aria-hidden="true">✦</span>
 </header>
