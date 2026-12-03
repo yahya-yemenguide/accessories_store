@@ -1,16 +1,39 @@
-@php($adminSections = ['dashboard'=>['grid-1x2-fill','لوحة القيادة'],'store'=>['gem','إدارة المتجر'],'sales'=>['bag-check','المبيعات والطلبات'],'customers'=>['people','إدارة العميلات'],'marketing'=>['megaphone','التسويق والمحتوى'],'system'=>['shield-check','إدارة النظام'],'settings'=>['gear','الإعدادات'],'profile'=>['person-circle','الملف الشخصي']])
-<aside class="da-sidebar" id="daSidebar" aria-label="قائمة الإدارة">
-  <svg class="da-jewelry" viewBox="0 0 300 780" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="daRibbon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6e3712"/><stop offset=".28" stop-color="#e5a74a"/><stop offset=".42" stop-color="#fff0bd"/><stop offset=".55" stop-color="#ba7728"/><stop offset=".78" stop-color="#f4c66e"/><stop offset="1" stop-color="#75400d"/></linearGradient><linearGradient id="daRibbonFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffc46b" stop-opacity=".38"/><stop offset="1" stop-color="#8d450a" stop-opacity=".03"/></linearGradient><linearGradient id="daRubyRibbon" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#40030e"/><stop offset=".23" stop-color="#9b1226"/><stop offset=".42" stop-color="#ff7270"/><stop offset=".52" stop-color="#e22b3d"/><stop offset=".72" stop-color="#81091c"/><stop offset="1" stop-color="#38030a"/></linearGradient></defs><path d="M0 110Q15 18 89 0H54Q8 23 0 69Z" fill="url(#daRibbonFill)"/><path d="M0 110Q15 18 89 0M0 69Q8 23 54 0" fill="none" stroke="url(#daRibbon)" stroke-width="2"/><path d="M0 722C100 709 124 810 300 720V780H0Z" fill="url(#daRibbonFill)"/><path d="M0 722C100 709 124 810 300 720M0 749C110 723 150 817 300 743M0 766C120 742 180 804 300 755" fill="none" stroke="url(#daRibbon)" stroke-width="2"/><path d="M0 57Q16 12 42 0" fill="none" stroke="url(#daRubyRibbon)" stroke-width="5" opacity=".7"/><path d="M0 57Q16 12 42 0" fill="none" stroke="#ff6870" stroke-width=".8" opacity=".8"/><path d="M0 739C100 686 169 820 300 736" fill="none" stroke="url(#daRubyRibbon)" stroke-width="7" opacity=".86"/><path d="M0 735C100 682 169 816 300 732" fill="none" stroke="url(#daRubyRibbon)" stroke-width="1.5"/><path d="M0 771C118 735 184 823 300 762" fill="none" stroke="url(#daRubyRibbon)" stroke-width="4" opacity=".62"/></svg>
-  <div class="da-brand"><div class="da-mark"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt=""></div><div class="da-brand-type"><strong>دار الكردي</strong><small>للإكسسوارات</small></div></div>
-  <button class="da-drawer-close" id="daDrawerClose" type="button" aria-label="إغلاق القائمة"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-  <div class="da-ornament" aria-hidden="true"><span></span><b class="da-ruby"></b><span></span></div>
-  <nav class="da-nav" aria-label="الأقسام الرئيسية">
-    @foreach($adminSections as $key=>$item)
-      <a class="da-link {{ $section === $key ? 'is-active' : '' }}" href="{{ url('/admin/'.$key) }}" title="{{ $item[1] }}" @if($section === $key) aria-current="page" @endif><span class="da-link-icon"><i class="bi bi-{{ $item[0] }}" aria-hidden="true"></i></span><span class="da-link-label">{{ $item[1] }}</span>@if($section === $key)<b class="da-ruby da-active-ruby" aria-hidden="true"></b>@endif</a>
-    @endforeach
-  </nav>
-
-  <div class="da-sidebar-bottom"><div class="da-ornament da-bottom-rule" aria-hidden="true"><span></span><b class="da-ruby"></b><span></span></div><button type="button" class="da-link da-logout" id="daLogout" title="تسجيل الخروج"><span class="da-link-icon"><i class="bi bi-box-arrow-left"></i></span><span class="da-link-label">تسجيل الخروج</span></button></div>
+{{-- Dar Al-Kurdi — mobile navigation. --}}
+<aside class="mobile-sidebar dk-royal-drawer" id="mobileSidebar" aria-hidden="true" inert>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <div class="sidebar-panel dk-royal-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="sidebarTitle" tabindex="-1">
+    <div class="dk-royal-drawer__glow" aria-hidden="true"></div>
+    <div class="dk-royal-drawer__inner">
+      <div class="sidebar-top dk-royal-drawer__top">
+        <div class="dk-royal-drawer__identity">
+          <img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="" width="54" height="54">
+          <span><strong>دار الكردي</strong><small>للإكسسوارات</small></span>
+        </div>
+        <h2 id="sidebarTitle" class="visually-hidden">القائمة الرئيسية - دار الكردي</h2>
+        <button type="button" class="sidebar-close dk-royal-drawer__close" id="sidebarCloseBtn" aria-label="إغلاق القائمة"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </div>
+      <div class="dk-royal-drawer__seal" aria-hidden="true"><span></span><b>✦</b><span></span></div>
+      <nav class="sidebar-nav dk-royal-drawer__nav" aria-label="روابط المتجر">
+        <a class="sidebar-link dk-royal-drawer__link dk-account-cta dk-account-drawer" href="{{ route('front.account') }}" data-nav-section="account"><span class="sidebar-item-icon"><i class="bi bi-person-circle" aria-hidden="true"></i></span><span>تسجيل الدخول<small>عالم أناقتكِ يبدأ هنا</small></span><i class="bi bi-stars dk-royal-drawer__arrow" aria-hidden="true"></i></a>
+        <a class="sidebar-link dk-royal-drawer__link" href="{{ url('/') }}"><span class="sidebar-item-icon"><i class="bi bi-house-door-fill" aria-hidden="true"></i></span><span>الرئيسية</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
+        <div class="dk-sidebar-categories dk-royal-drawer__categories" id="dkSidebarCategories">
+          <button class="sidebar-link dk-sidebar-categories__toggle dk-royal-drawer__link dk-royal-drawer__toggle" type="button" aria-expanded="false" aria-controls="dkSidebarCategoryMenu"><span class="sidebar-item-icon"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i></span><span>الأقسام</span><i class="bi bi-chevron-down dk-royal-drawer__arrow" aria-hidden="true"></i></button>
+          <div class="dk-sidebar-categories__list dk-royal-drawer__subnav" id="dkSidebarCategoryMenu" hidden>
+            <a class="dk-sidebar-subnav" href="{{ url('/') }}#luxuryCategories"><i class="bi bi-grid" aria-hidden="true"></i>كل الأقسام</a>
+            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryPlated"><i class="bi bi-stars" aria-hidden="true"></i>المطليات</a>
+            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategorySilver"><i class="bi bi-gem" aria-hidden="true"></i>الفضيات</a>
+            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryWatches"><i class="bi bi-watch" aria-hidden="true"></i>الساعات</a>
+            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryZircon"><i class="bi bi-diamond" aria-hidden="true"></i>الزركونات</a>
+            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryRings"><i class="bi bi-circle" aria-hidden="true"></i>الخواتم</a>
+          </div>
+        </div>
+        @foreach ([['featuredProducts','bi-stars','المضاف حديثًا'],['akBestSellers','bi-award','الأكثر مبيعًا'],['akOffers','bi-tag','العروض والخصومات'],['darContact','bi-envelope-paper-heart','تواصل معنا']] as $item)
+          <a class="sidebar-link dk-royal-drawer__link" href="{{ url('/') }}#{{ $item[0] }}"><span class="sidebar-item-icon"><i class="bi {{ $item[1] }}" aria-hidden="true"></i></span><span>{{ $item[2] }}</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
+        @endforeach
+          <a class="sidebar-link dk-royal-drawer__link" href="{{ url('/admin/dashboard') }}"><span class="sidebar-item-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></span><span>الدخول للإدارة</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow" aria-hidden="true"></i></a>
+      </nav>
+      <div class="dk-royal-drawer__signature" aria-hidden="true"><span>✧</span> DAR AL-KURDI <span>✧</span></div>
+    </div>
+  </div>
 </aside>
-
-<button class="da-collapse" id="daCollapse" type="button" aria-controls="daSidebar" aria-expanded="true" aria-label="طي القائمة"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+<style data-dk-royal-drawer>{!! file_get_contents(resource_path('css/front/components/sidebar-royal-v2.css')) !!}</style>

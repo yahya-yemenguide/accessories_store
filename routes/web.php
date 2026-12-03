@@ -19,9 +19,8 @@ Route::get('/products/{id}', function (int $id) {
     abort_unless($id >= 1 && $id <= 7, 404);
     return view('front.catalog.details', ['id' => $id]);
 })->whereNumber('id')->name('front.product.details');
-// Temporary local-only design preview; no authentication or database logic yet.
+// Temporary public design preview only; remove before implementing real admin access.
 Route::get('/admin/{section?}', function ($section = 'dashboard') {
-    abort_unless(app()->environment('local'), 404);
     $sections = ['dashboard'=>'لوحة القيادة','store'=>'إدارة المتجر','sales'=>'المبيعات والطلبات','customers'=>'إدارة العميلات','marketing'=>'التسويق والمحتوى','system'=>'إدارة النظام','settings'=>'الإعدادات','profile'=>'الملف الشخصي'];
     abort_unless(isset($sections[$section]), 404);
     return view('admin.dashboard.index', ['section'=>$section,'title'=>$sections[$section]]);
