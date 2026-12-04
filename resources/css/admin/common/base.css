@@ -7,3 +7,13 @@
 .dk-admin.is-dark{color-scheme:dark;--ink:#fff0d4;--muted:#dcc2a2;--paper:#17110e;--header:#392319;--line:#93673d;--gold-dark:#f2cd88;--surface:#40291c;--surface-raised:#563824;--shadow:#0008;background:radial-gradient(ellipse at 85% 0%,#79533230,transparent 54%),var(--paper)}
 @media(max-width:1024px){.dk-admin,.dk-admin.is-collapsed{--sidebar:min(310px,82vw);--head-height:76px}.da-shell{margin-inline-start:0}.da-main{padding:16px}.is-menu-open{overflow:hidden}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Admin placement only. All jewel, track, thumb, and animation styles are
+   inherited from front/common/royal-scrollbar.css. Physical LEFT is intentional
+   in this RTL interface: the sidebar lives on the RIGHT. */
+@media (min-width:768px) and (hover:hover) and (pointer:fine){
+  .dk-admin .dak-rail{left:0;right:auto;top:calc(var(--head-height,90px) + 5px)!important;bottom:0;z-index:30;filter:drop-shadow(3px 3px 8px rgba(43,17,8,.22))}
+  .dk-admin .dak-rail .dak-rail__bed{border-radius:0 10px 0 0;border-left:0;border-right:1px solid rgba(241,199,125,.74);box-shadow:inset -2px 0 2px rgba(255,235,181,.33),inset 0 0 9px rgba(33,11,4,.3),3px 0 9px rgba(57,25,12,.14)}
+  html.dak-rail-ready .dk-admin .da-main{margin-left:24px}
+  html.dak-rail-ready .dk-admin.is-menu-open .dak-rail{opacity:0;pointer-events:none;visibility:hidden}
+}

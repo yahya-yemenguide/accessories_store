@@ -8,15 +8,19 @@
 @foreach (['common/base.css','components/header.css','components/sidebar.css'] as $file)
 <style>{!! file_get_contents(resource_path('css/admin/'.$file)) !!}</style>
 @endforeach
+{{-- Reuse the existing storefront royal scrollbar, not a second visual design. --}}
+<style data-dk-shared-scrollbar>{!! file_get_contents(resource_path('css/front/common/royal-scrollbar.css')) !!}</style>
 </head>
 <body class="dk-admin" data-store-url="{{ url('/') }}">
+<script>{!! file_get_contents(resource_path('js/admin/components/sidebar.js')) !!}</script>
 <div class="da-overlay" data-close-menu hidden></div>
 @include('admin.components.sidebar')
 <div class="da-shell" id="daShell">
 @include('admin.components.header')
 <main class="da-main" id="daMain">@yield('content')</main>
 </div>
-@foreach (['components/header.js','components/sidebar.js'] as $file)
+@foreach (['components/header.js'] as $file)
 <script>{!! file_get_contents(resource_path('js/admin/'.$file)) !!}</script>
 @endforeach
+<script data-dk-shared-scrollbar>{!! file_get_contents(resource_path('js/front/common/royal-scrollbar.js')) !!}</script>
 </body></html>
