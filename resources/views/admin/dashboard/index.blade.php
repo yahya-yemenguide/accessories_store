@@ -33,6 +33,18 @@
 </div>
 <script src="{{ asset('assets/vendor/echarts/echarts.min.js') }}"></script>
 <script>{!! file_get_contents(resource_path('js/admin/dashboard/dashboard.js')) !!}</script>
+@elseif($section === 'store')
+@include('admin.store.index')
+@elseif($section === 'sales')
+@include('admin.sales.index')
+@elseif($section === 'marketing')
+@include('admin.marketing.index')
+@elseif($section === 'customers')
+@include('admin.customers.index')
+@elseif($section === 'engagement')
+@include('admin.engagement.index')
+@elseif($section === 'system')
+@include('admin.system.index')
 @else
 {{-- Other administrative sections will be designed separately. --}}
 @endif

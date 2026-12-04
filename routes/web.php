@@ -21,7 +21,8 @@ Route::get('/products/{id}', function (int $id) {
 })->whereNumber('id')->name('front.product.details');
 // Temporary public design preview only; remove before implementing real admin access.
 Route::get('/admin/{section?}', function ($section = 'dashboard') {
-    $sections = ['dashboard'=>'لوحة القيادة','store'=>'إدارة المتجر','sales'=>'المبيعات والطلبات','customers'=>'إدارة العميلات','marketing'=>'التسويق والمحتوى','system'=>'إدارة النظام','settings'=>'الإعدادات','profile'=>'الملف الشخصي'];
+    if ($section === 'settings') return redirect()->route('admin.preview', ['section' => 'system']);
+    $sections = ['dashboard'=>'لوحة القيادة','store'=>'إدارة المتجر','sales'=>'المبيعات والطلبات','customers'=>'إدارة المستخدمين','marketing'=>'التسويق والمحتوى','engagement'=>'تفاعل العميلات','system'=>'إدارة النظام','profile'=>'الملف الشخصي'];
     abort_unless(isset($sections[$section]), 404);
     return view('admin.dashboard.index', ['section'=>$section,'title'=>$sections[$section]]);
 })->name('admin.preview');
