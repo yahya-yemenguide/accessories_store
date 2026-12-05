@@ -86,3 +86,88 @@
 
 /* Unified report cards: same horizontal rail and royal modal as the other sales tabs. */
 .dk-sales.sl-reports-mode #slReports{margin-bottom:17px;gap:6px}.sl-reports-mode #slReports .sl-report-filter{padding:8px 10px}.sl-reports-mode #slReports .sl-report-note{font-size:.69rem;margin:0 4px}.sl-reports-mode .sl-metrics{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px}.sl-reports-mode .sl-metric{flex:1 0 170px}.sl-reports-mode .sl-metric-icon{width:30px;height:30px;flex-basis:30px;font-size:14px}.dk-sales .sl-report-track{display:flex;flex-wrap:nowrap;align-items:stretch;gap:16px;overflow-x:auto;overflow-y:hidden;min-width:0;max-width:100%;padding:8px 5px 21px;scroll-snap-type:x proximity;scroll-padding-inline:5px;scrollbar-width:none;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}.sl-report-track::-webkit-scrollbar{display:none}.dk-sales .sl-report-card{flex:0 0 clamp(250px,31%,315px);width:clamp(250px,31%,315px);display:grid;grid-template-rows:50px 100px 60px 50px;gap:10px;padding:14px;border-radius:24px;overflow:hidden;scroll-snap-align:start;box-shadow:0 5px 0 #ba8b4b66,0 13px 24px var(--sl-shadow),inset 0 1px #fff8}.sl-report-card::after{content:'';position:absolute;inset:4px;border:1px solid #d7b77c55;border-radius:20px;pointer-events:none;z-index:-1}.sl-report-head{display:flex;align-items:center;gap:10px;min-width:0}.sl-report-head h3{font-size:.94rem;margin:0;line-height:1.4}.sl-report-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #bd9559;border-radius:16px;padding:12px;background:linear-gradient(135deg,#fff4d5,#e8c58c,#f8e5bd);color:#58321e;display:grid;align-content:center;gap:7px;box-shadow:inset 0 1px #fff8,0 3px 0 #b88a4d44}.sl-report-hero span{font-size:.75rem}.sl-report-hero strong{font-size:clamp(18px,5cqw,23px);line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.sl-report-hero>i{position:absolute;z-index:-1;left:8px;bottom:-14px;font-size:78px;color:#a6733030;transform:rotate(-12deg)}.sl-report-secondary{min-width:0;display:grid;align-content:center;gap:4px;padding:8px 10px;border:1px solid var(--sl-edge);border-radius:12px;background:var(--sl-bg)}.sl-report-secondary b{font-size:.84rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.sl-report-card .sl-card-foot{padding-top:7px;gap:9px}.sl-report-card .sl-card-foot .sl-secondary{flex:1;min-width:0}.sl-report-detail{display:grid;gap:12px;min-width:0}.sl-report-detail .sl-report-range{margin:0;color:var(--sl-muted);font-size:.75rem;text-align:center}.sl-report-print-btn{width:100%}.sl-reports-mode #slOrderNav:not([hidden]){display:flex!important}.sl-reports-mode #slOrderNav[hidden]{display:none!important}@container(max-width:780px){.dk-sales .sl-report-card{flex-basis:clamp(230px,84%,300px);width:clamp(230px,84%,300px);padding:11px;gap:8px}.dk-sales .sl-report-track{gap:12px;padding-inline:4px}.sl-reports-mode .sl-metric{flex:0 0 170px}}@container(max-width:290px){.dk-sales .sl-report-card{flex-basis:100%;width:100%;padding:9px}}@media(prefers-reduced-motion:reduce){.sl-report-card{animation:none!important;transition:none!important}}
+
+
+/* Reports refinement: remove extra helper text and improve mobile elegance */
+.sl-reports-mode #slReports{margin-bottom:14px}
+.sl-reports-mode .sl-heading{margin-top:4px}
+.sl-reports-mode .sl-note,.sl-reports-mode .sl-report-note{display:none!important}
+.sl-reports-mode #slCards{align-items:stretch}
+.sl-reports-mode .sl-report-track{padding-block:10px 22px;padding-inline:4px 1px;scroll-padding-inline:6px}
+.sl-reports-mode .sl-report-card{min-height:278px;grid-template-rows:auto 102px 62px 50px}
+.sl-reports-mode .sl-report-head{align-items:center}
+.sl-reports-mode .sl-report-head h3{font-size:1rem;font-weight:800}
+.sl-reports-mode .sl-report-secondary{min-height:62px}
+.sl-reports-mode .sl-report-secondary small{font-size:.72rem;color:var(--sl-muted)}
+.sl-reports-mode .sl-report-secondary b{font-size:.85rem;line-height:1.55}
+.sl-reports-mode .sl-card-foot .sl-secondary{font-weight:800}
+.sl-reports-mode .sl-card-foot .sl-more{width:46px;height:46px}
+@container(max-width:780px){
+  .sl-reports-mode .sl-metrics{gap:9px}
+  .sl-reports-mode .sl-report-track{gap:12px;padding-block:8px 18px}
+  .sl-reports-mode .sl-report-card{flex:0 0 min(90vw,320px);width:min(90vw,320px);min-height:264px;padding:12px;gap:9px;border-radius:22px;grid-template-rows:auto 98px 58px 48px}
+  .sl-reports-mode .sl-report-hero{padding:11px;border-radius:14px}
+  .sl-reports-mode .sl-report-hero strong{font-size:1.15rem}
+  .sl-reports-mode .sl-report-detail .sl-report-panel{padding:13px}
+}
+@container(max-width:480px){
+  .sl-reports-mode #slReports .sl-report-filter{padding:10px;border-radius:17px}
+  .sl-reports-mode #slReports .sl-period{padding-bottom:4px}
+  .sl-reports-mode #slCards{margin-inline:-2px}
+  .sl-reports-mode .sl-report-card{flex-basis:min(92vw,308px);width:min(92vw,308px)}
+}
+
+/* Keep the report layout inside the available inline size (RTL included). */
+.dk-sales.sl-reports-mode,.dk-sales.sl-reports-mode .sl-body{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.dk-sales.sl-reports-mode #slReports{grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;min-width:0}
+.dk-sales.sl-reports-mode #slReports .sl-report-filter{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.dk-sales.sl-reports-mode #slReports .sl-period{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.dk-sales.sl-reports-mode #slReports .sl-report-range{min-width:0;overflow-wrap:anywhere}
+.dk-sales.sl-reports-mode .sl-metrics,.dk-sales.sl-reports-mode #slCards{width:100%;max-width:100%;min-width:0;margin-inline:0;box-sizing:border-box;overflow-x:auto;overscroll-behavior-inline:contain}
+.dk-sales.sl-reports-mode .sl-heading,.dk-sales.sl-reports-mode .sl-heading>div{min-width:0;max-width:100%}
+.dk-sales.sl-reports-mode #slOrderNav{width:100%;min-width:0;box-sizing:border-box}
+.dk-sales.sl-reports-mode .sl-order-rail{min-width:0}
+@container(max-width:600px){
+ .dk-sales.sl-reports-mode .sl-body{padding-inline:4px}
+ .dk-sales.sl-reports-mode .sl-metrics{padding:4px 3px 12px;gap:9px;margin-bottom:12px;scroll-snap-type:x proximity}
+ .dk-sales.sl-reports-mode .sl-metric{flex:0 0 150px;min-width:0;padding:11px 9px;scroll-snap-align:start}
+ .dk-sales.sl-reports-mode .sl-metric-copy strong{font-size:19px}
+ .dk-sales.sl-reports-mode #slReports .sl-report-filter{padding:9px;border-radius:17px}
+ .dk-sales.sl-reports-mode #slReports .sl-period{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0;overflow:visible}
+ .dk-sales.sl-reports-mode #slReports .sl-period button{min-width:0;width:100%;white-space:normal;padding:7px 3px;min-height:40px;font-size:12px;line-height:1.35}
+ .dk-sales.sl-reports-mode #slReports #slCustom{grid-column:span 2}
+ .dk-sales.sl-reports-mode #slReports .sl-report-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+ .dk-sales.sl-reports-mode #slReports .sl-report-dates label{min-width:0}
+ .dk-sales.sl-reports-mode #slReports .sl-report-dates button{grid-column:1/-1}
+ .dk-sales.sl-reports-mode #slCards{padding:7px 3px 17px;gap:12px;scroll-snap-type:x mandatory;scroll-padding-inline:3px}
+ .dk-sales.sl-reports-mode #slCards .sl-report-card{flex:0 0 min(100%,300px);width:min(100%,300px);max-width:100%;min-width:0;grid-template-rows:50px 94px 60px 48px;min-height:0;padding:11px;gap:8px;scroll-snap-align:start}
+ .dk-sales.sl-reports-mode .sl-report-head h3{font-size:.9rem;overflow-wrap:anywhere}
+ .dk-sales.sl-reports-mode .sl-report-hero strong{font-size:1.1rem}
+ .dk-sales.sl-reports-mode .sl-report-secondary{min-height:0}
+}
+
+
+
+/* Shared royal metrics — scoped to the two management sections. */
+.dk-sales .sl-metrics{display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:12px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:8px 4px 15px;margin:0 0 14px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#c49a57 transparent;overscroll-behavior-inline:contain;direction:rtl}
+.dk-sales .sl-metrics::-webkit-scrollbar{height:4px;display:block}
+.dk-sales .sl-metrics::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#a06c30,#e9c783,#a06c30);border-radius:20px}
+.dk-sales .sl-metric{position:relative;isolation:isolate;display:flex;flex:1 0 192px;align-items:center;justify-content:flex-start;gap:10px;min-width:192px;min-height:108px;padding:12px;border-radius:20px;overflow:hidden;scroll-snap-align:start;background:linear-gradient(145deg,#fffefa,#f8ead4 48%,#eddbbc);border:1px solid #d8b57e;box-shadow:inset 0 1px 0 #fff,inset 0 -4px 10px #c79a3420,0 4px 0 #c29b5b55,0 8px 12px #80502118;color:#53301e;transform:none}
+.dk-sales .sl-metric::before{content:'';position:absolute;inset:4px;border:1px solid #d8b57e45;border-radius:16px;pointer-events:none;z-index:-1;background:none}
+.dk-sales .sl-metric::after{content:'';position:absolute;inset:-45% auto -45% -45%;width:30%;height:auto;border:0;box-shadow:none;background:linear-gradient(90deg,transparent,#fff9e4b0,transparent);transform:skewX(-22deg);pointer-events:none;z-index:-1;animation:dkMetricSweep 7s ease-in-out infinite}
+.dk-sales .sl-metric .sl-metric-icon{position:relative;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;min-width:38px;border-radius:12px;padding:0;margin:0;background:radial-gradient(circle at 25% 15%,#fff8de,#e5bd76 48%,#b47b34);border:1px solid #b98a49;box-shadow:inset 0 1px #fff8df,0 3px 0 #a7753b,0 5px 9px #92612530;color:#891d38;overflow:visible;grid-column:auto;grid-row:auto}
+.dk-sales .sl-metric .sl-metric-icon i{display:block;position:static;width:auto;height:auto;min-width:0;padding:0;margin:0;background:none;border:0;box-shadow:none;border-radius:0;font-size:18px;line-height:1;color:#891d38;text-shadow:none;grid-column:auto;grid-row:auto;animation:dkMetricBob 3.5s ease-in-out infinite}
+.dk-sales .sl-metric .sl-metric-copy{position:relative;z-index:1;display:flex;flex:1 1 0;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;overflow:visible;text-align:right}
+.dk-sales .sl-metric .sl-metric-copy > span{position:static;display:block;grid-column:auto;grid-row:auto;font-size:12px;line-height:1.4;font-weight:750;color:#795736;overflow-wrap:normal}
+.dk-sales .sl-metric .sl-metric-copy > strong{position:static;display:block;grid-column:auto;grid-row:auto;font-size:clamp(18px,2.1vw,28px);font-weight:850;line-height:1.2;color:#50301e;text-shadow:none;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dk-sales .sl-metric .sl-metric-copy > small{position:static;display:block;font-size:10px;line-height:1.3;color:#86643d;overflow-wrap:anywhere}
+.is-dark .dk-sales .sl-metric,[data-theme=dark] .dk-sales .sl-metric{background:linear-gradient(145deg,#4c382c,#2d2019);border-color:#a77d4c;box-shadow:inset 0 1px #8a694b55,0 4px 0 #0005,0 8px 15px #0004;color:#ffebcc}
+.is-dark .dk-sales .sl-metric .sl-metric-copy > span,[data-theme=dark] .dk-sales .sl-metric .sl-metric-copy > span,.is-dark .dk-sales .sl-metric .sl-metric-copy > small,[data-theme=dark] .dk-sales .sl-metric .sl-metric-copy > small{color:#dfc298}
+.is-dark .dk-sales .sl-metric .sl-metric-copy > strong,[data-theme=dark] .dk-sales .sl-metric .sl-metric-copy > strong{color:#fff0d0}
+@container(max-width:760px){.dk-sales .sl-metrics{gap:10px;padding-inline:3px}.dk-sales .sl-metric{flex:0 0 176px;min-width:176px;min-height:100px;padding:11px;gap:9px}.dk-sales .sl-metric .sl-metric-copy > strong{font-size:22px}}
+@media(max-width:640px){.dk-sales .sl-metric{flex:0 0 170px;min-width:170px}.dk-sales .sl-metric .sl-metric-icon{width:34px;height:34px;min-width:34px;flex-basis:34px}.dk-sales .sl-metric .sl-metric-icon i{font-size:17px}}
+@keyframes dkMetricSweep{0%,65%{left:-45%}90%,100%{left:120%}}
+@keyframes dkMetricBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.dk-sales .sl-metric,.dk-sales .sl-metric::after,.dk-sales .sl-metric .sl-metric-icon i{animation:none!important;transition:none!important}}
+
+.dk-sales .sl-heading>div,.dk-sales .sl-report-note,.dk-sales .sl-note{display:none!important}.dk-sales .sl-heading{justify-content:flex-end;margin:4px 0 12px}.dk-sales .sl-heading:has(#slAdd[hidden]):has(#slPrint[hidden]){display:none!important}

@@ -129,3 +129,29 @@ body.ds-editor-open{overflow:hidden}.ds-dialog{position:fixed;inset:0;margin:aut
 .dk-store .ds-stock-card__head h3{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
 .dk-store .ds-stock-card__head .ds-more-product{width:44px;height:44px;flex:none;justify-self:end;margin:0}
 @container(max-width:360px){.dk-store .ds-stock-card{grid-template-columns:75px minmax(0,1fr);gap:8px}.dk-store .ds-stock-card__head{gap:5px}}
+
+
+
+/* Shared royal metrics — scoped to the two management sections. */
+.dk-store .ds-metrics{display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:12px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:8px 4px 15px;margin:0 0 14px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#c49a57 transparent;overscroll-behavior-inline:contain;direction:rtl}
+.dk-store .ds-metrics::-webkit-scrollbar{height:4px;display:block}
+.dk-store .ds-metrics::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#a06c30,#e9c783,#a06c30);border-radius:20px}
+.dk-store .ds-metric{position:relative;isolation:isolate;display:flex;flex:1 0 192px;align-items:center;justify-content:flex-start;gap:10px;min-width:192px;min-height:108px;padding:12px;border-radius:20px;overflow:hidden;scroll-snap-align:start;background:linear-gradient(145deg,#fffefa,#f8ead4 48%,#eddbbc);border:1px solid #d8b57e;box-shadow:inset 0 1px 0 #fff,inset 0 -4px 10px #c79a3420,0 4px 0 #c29b5b55,0 8px 12px #80502118;color:#53301e;transform:none}
+.dk-store .ds-metric::before{content:'';position:absolute;inset:4px;border:1px solid #d8b57e45;border-radius:16px;pointer-events:none;z-index:-1;background:none}
+.dk-store .ds-metric::after{content:'';position:absolute;inset:-45% auto -45% -45%;width:30%;height:auto;border:0;box-shadow:none;background:linear-gradient(90deg,transparent,#fff9e4b0,transparent);transform:skewX(-22deg);pointer-events:none;z-index:-1;animation:dkMetricSweep 7s ease-in-out infinite}
+.dk-store .ds-metric .ds-metric__orb{position:relative;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;min-width:38px;border-radius:12px;padding:0;margin:0;background:radial-gradient(circle at 25% 15%,#fff8de,#e5bd76 48%,#b47b34);border:1px solid #b98a49;box-shadow:inset 0 1px #fff8df,0 3px 0 #a7753b,0 5px 9px #92612530;color:#891d38;overflow:visible;grid-column:auto;grid-row:auto}
+.dk-store .ds-metric .ds-metric__orb i{display:block;position:static;width:auto;height:auto;min-width:0;padding:0;margin:0;background:none;border:0;box-shadow:none;border-radius:0;font-size:18px;line-height:1;color:#891d38;text-shadow:none;grid-column:auto;grid-row:auto;animation:dkMetricBob 3.5s ease-in-out infinite}
+.dk-store .ds-metric .ds-metric__content{position:relative;z-index:1;display:flex;flex:1 1 0;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;overflow:visible;text-align:right}
+.dk-store .ds-metric .ds-metric__label{position:static;display:block;grid-column:auto;grid-row:auto;font-size:12px;line-height:1.4;font-weight:750;color:#795736;overflow-wrap:normal}
+.dk-store .ds-metric .ds-metric__value{position:static;display:block;grid-column:auto;grid-row:auto;font-size:clamp(18px,2.1vw,28px);font-weight:850;line-height:1.2;color:#50301e;text-shadow:none;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dk-store .ds-metric .ds-metric__sub{position:static;display:block;font-size:10px;line-height:1.3;color:#86643d;overflow-wrap:anywhere}
+.is-dark .dk-store .ds-metric,[data-theme=dark] .dk-store .ds-metric{background:linear-gradient(145deg,#4c382c,#2d2019);border-color:#a77d4c;box-shadow:inset 0 1px #8a694b55,0 4px 0 #0005,0 8px 15px #0004;color:#ffebcc}
+.is-dark .dk-store .ds-metric .ds-metric__label,[data-theme=dark] .dk-store .ds-metric .ds-metric__label,.is-dark .dk-store .ds-metric .ds-metric__sub,[data-theme=dark] .dk-store .ds-metric .ds-metric__sub{color:#dfc298}
+.is-dark .dk-store .ds-metric .ds-metric__value,[data-theme=dark] .dk-store .ds-metric .ds-metric__value{color:#fff0d0}
+@container(max-width:760px){.dk-store .ds-metrics{gap:10px;padding-inline:3px}.dk-store .ds-metric{flex:0 0 176px;min-width:176px;min-height:100px;padding:11px;gap:9px}.dk-store .ds-metric .ds-metric__value{font-size:22px}}
+@media(max-width:640px){.dk-store .ds-metric{flex:0 0 170px;min-width:170px}.dk-store .ds-metric .ds-metric__orb{width:34px;height:34px;min-width:34px;flex-basis:34px}.dk-store .ds-metric .ds-metric__orb i{font-size:17px}}
+@keyframes dkMetricSweep{0%,65%{left:-45%}90%,100%{left:120%}}
+@keyframes dkMetricBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.dk-store .ds-metric,.dk-store .ds-metric::after,.dk-store .ds-metric .ds-metric__orb i{animation:none!important;transition:none!important}}
+
+.dk-store .ds-metric__shine{display:none!important}.dk-store .ds-heading h2{display:none!important}.dk-store .ds-heading{justify-content:flex-end;margin:4px 0 12px}.dk-store .ds-heading:has(#dsAdd[hidden]){display:none!important}
