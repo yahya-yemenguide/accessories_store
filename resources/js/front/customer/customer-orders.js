@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const root=document.getElementById('dkOrders'); if(!root) return;
-const $=s=>root.querySelector(s);
+const $=s=>root.querySelector(s), S=window.dkOrderState;
 const el=(tag,cls,text)=>{const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e;};
 const icon=name=>el('i','bi bi-'+name);
 const money=n=>Number(n).toLocaleString('ar-YE')+' ر.ي';
@@ -20,14 +20,13 @@ const deliveryLabel=o=>o.deliveryMethod==='pickup'?'الاستلام من الم
 const feeLabel=o=>o.deliveryFee===0?'مجانًا':Number.isFinite(o.deliveryFee)?money(o.deliveryFee):'بانتظار التحديد';
 const totalLabel=o=>Number.isFinite(o.deliveryFee)?'الإجمالي':'الإجمالي قبل التوصيل';
 const statusIndex=o=>o.cancelled?5:({review:1,confirmed:2,preparing:2,ready:2,shipping:3,delivered:4}[o.demoStatus]||1);
-const stateLabel=o=>o.cancelled?'ملغي':({review:'بانتظار التأكيد',confirmed:'تم تأكيد الطلب',preparing:'قيد التجهيز',ready:o.deliveryMethod==='pickup'?'جاهز للاستلام':'جاهز للشحن',shipping:o.deliveryMethod==='pickup'?'جاهز للاستلام':'قيد التوصيل',delivered:'تم التسليم'}[o.demoStatus]||'بانتظار التأكيد');
-const canCancel=o=>statusIndex(o)===1;
+const stateLabel=S.state;const canCancel=o=>statusIndex(o)===1;
 
 const itemList=o=>Array.isArray(o.items)?o.items.filter(p=>Number.isInteger(p.id)&&p.id>=1&&p.id<=7&&Number.isFinite(p.price)&&Number.isInteger(p.quantity)&&p.quantity>0):[];
 function image(p){const img=el('img'); img.src=root.dataset.images+'/featured-'+p.id+'.webp'; img.alt=p.name||'منتج'; img.loading='lazy'; return img;}
 function button(text,ico,fn,gold=false){const b=el('button',gold?'dko-gold':''); b.type='button'; b.append(icon(ico),document.createTextNode(' '+text)); b.onclick=fn; return b;}
 function medal(ico){const m=el('span','dko-medal'); m.append(icon(ico)); return m;}
-function save(){try{sessionStorage.setItem('dkc-demo-orders',JSON.stringify(orders)); return true;}catch{return false;}}
+function save(){const keys=['dkc-demo-orders','dkc-order-samples'];let previous;try{previous=keys.map(k=>sessionStorage.getItem(k));sessionStorage.setItem(keys[0],JSON.stringify(orders.filter(o=>!o.previewSample)));sessionStorage.setItem(keys[1],JSON.stringify(orders.filter(o=>o.previewSample)));return true;}catch{if(previous)try{keys.forEach((k,i)=>previous[i]===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,previous[i]));}catch{}return false;}}
 const dialog=$('.dko-dialog');
 $('.dko-close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const rect=dialog.getBoundingClientRect(); if(e.clientY<rect.top||e.clientY>rect.bottom||e.clientX<rect.left||e.clientX>rect.right) dialog.close();});
@@ -76,10 +75,9 @@ function buildDelivery(o){
     buildLine('الهاتف',o.phone),
     buildLine('الهاتف البديل',o.phoneAlt||'—'),
     buildLine('طريقة الاستلام',deliveryLabel(o)),
-    buildLine('العنوان',o.address||'غير مكتمل'),
-    buildLine('الموعد المفضل',o.appointment||'غير محدد'),
-    buildLine('ملاحظات الطلب',o.notes||'لا توجد'),
-    buildLine('حالة الدفع',o.paymentStatus==='pending_review'?'بانتظار مراجعة إثبات الدفع — تجربة':'غير مدفوع — تجربة محلية')
+    buildLine('العنوان',S.address(o)),
+    buildLine('الموعد المفضل',o.appointment||'غير محدد'),buildLine('الموعد المؤكد',S.appointment(o)),
+    buildLine('ملاحظات الطلب',o.notes||'لا توجد')
   );
   box.append(detail); return box;
 }
@@ -120,9 +118,9 @@ function cancelOrder(o){
   const actions=el('div','dko-sheet-buttons');
   actions.append(button('الاحتفاظ بالطلب','arrow-return-right',()=>sheet.close(),true),button('تأكيد الإلغاء','x-circle',()=>{
     if(!canCancel(o))return;
-    o.cancelled=true;
-    if(!save()){o.cancelled=false;msg.textContent='تعذر حفظ الإلغاء. حاولي مرة أخرى.';return;}
-    sheet.close();if(dialog.open)dialog.close();render();
+    const oldPayment=o.paymentStatus;o.cancelled=true;if(['paid','partially_refunded'].includes(oldPayment))o.paymentStatus='refund_pending';
+    if(!save()){o.cancelled=false;o.paymentStatus=oldPayment;msg.textContent='تعذر حفظ الإلغاء. حاولي مرة أخرى.';return;}
+    S.notice(o,'cancel');sheet.close();if(dialog.open)dialog.close();render();
   }));content.append(actions,msg);sheet.showModal();
 }
 function reviewOrder(o){
@@ -169,7 +167,7 @@ function buildActions(o,notice){
   if(statusIndex(o)===4 && itemList(o).length){
     actions.append(button('تقييم المنتجات','star',()=>reviewOrder(o),true));
   }
-  if(itemList(o).length){
+  if(itemList(o).length&&!o.previewSample){
     actions.append(button('إعادة القطع للسلة','bag-plus',()=>{
       try{
         let bag=JSON.parse(localStorage.getItem('dkc-bag')||'{}');
@@ -186,13 +184,18 @@ function buildActions(o,notice){
   }
   stack.append(summary,actions,notice); side.append(stack); return side;
 }
+function buildAppointment(o){const box=buildPanel('موعد الاستلام','calendar-check');box.classList.add('dko-royal-extra');const lines=el('div','dko-detail');lines.append(buildLine('الموعد المفضل',o.appointment||'أقرب موعد متاح'),buildLine('الموعد المؤكد',S.appointment(o)),buildLine(o.deliveryMethod==='pickup'?'نقطة الاستلام':'عنوان التوصيل',S.address(o)));box.append(lines);return box;}
+function buildPayment(o){const box=buildPanel('متابعة الدفع','wallet2');box.classList.add('dko-royal-extra');const chip=el('span','dko-pay-chip');chip.dataset.status=o.paymentStatus||'unpaid';chip.textContent=S.payment(o);box.append(chip);const lines=el('div','dko-detail');lines.append(buildLine('طريقة الدفع',o.wallet));if(o.paymentMethod==='wallet'){lines.append(buildLine('مرجع الحوالة',o.transferReference),buildLine('إشعار التحويل',o.proofName||'غير مرفق'));}if(o.paymentStatus==='rejected')lines.append(buildLine('سبب الرفض',o.rejectionReason||'يرجى مراجعة بيانات التحويل'));if(o.paymentStatus==='refund_pending')lines.append(buildLine('الاسترداد','بانتظار معالجة المبلغ من الإدارة'));box.append(lines);if(o.paymentStatus==='rejected'&&!o.cancelled&&o.paymentMethod==='wallet'){const actions=el('div','dko-actions');actions.append(button('إعادة إرفاق إشعار التحويل','cloud-arrow-up',()=>replaceProof(o),true));box.append(actions)}return box;}
+function replaceProof(o){const {sheet,content}=actionSheet('إعادة إرفاق التحويل','cloud-arrow-up');const form=el('form','dko-proof-form'),ref=el('input'),file=el('input'),preview=el('img','dko-proof-image'),msg=el('p','dko-sheet-status');ref.required=true;ref.maxLength=80;ref.value=o.transferReference||'';file.type='file';file.accept='image/jpeg,image/png,image/webp';file.required=true;preview.hidden=true;preview.alt='معاينة إشعار التحويل';let url='',valid=false,version=0;const label=(t,input)=>{const l=el('label');l.append(el('span','',t),input);return l};file.onchange=()=>{const v=++version;valid=false;preview.hidden=true;if(url)URL.revokeObjectURL(url);const f=file.files[0];if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||!f.size||f.size>5*1024*1024){msg.textContent='اختاري صورة صحيحة لا تتجاوز 5 ميجابايت.';return;}url=URL.createObjectURL(f);preview.onload=()=>{if(v===version){valid=true;preview.hidden=false;msg.textContent='تم اختيار الصورة للمعاينة.'}};preview.onerror=()=>{if(v===version)msg.textContent='تعذر فتح الصورة.'};preview.src=url;};const submit=el('button','dko-gold','إرسال الإثبات التجريبي');submit.type='submit';form.append(label('رقم مرجع الحوالة',ref),label('صورة إشعار التحويل',file),preview,el('small','','معاينة محلية؛ يُحفظ اسم المرفق فقط ولا تُرسل الصورة أو الأموال.'),submit,msg);content.append(form);form.onsubmit=e=>{e.preventDefault();if(!valid||!ref.value.trim()||o.cancelled||o.paymentStatus!=='rejected'){msg.textContent='تحققي من المرجع والصورة.';return}const old={...o};o.transferReference=ref.value.trim();o.proofName=file.files[0].name;o.paymentStatus='pending_review';delete o.rejectionReason;if(!save()){Object.assign(o,old);msg.textContent='تعذر الحفظ.';return}S.notify(o,'proof-'+Date.now(),'إعادة إرفاق إثبات التحويل','بانتظار مراجعة الإثبات — معاينة');sheet.close();render();details(o,false);};sheet.addEventListener('close',()=>{version++;if(url)URL.revokeObjectURL(url)},{once:true});sheet.showModal();}
+function buildReturns(o){if(!Array.isArray(o.returnCases)||!o.returnCases.length)return null;const box=buildPanel('الاستبدال والاسترجاع','arrow-left-right');box.classList.add('dko-royal-extra');const names={review:'قيد المراجعة',accepted:'مقبول — بانتظار استلام القطعة',received:'تم استلام القطعة',completed:'تم الإجراء',rejected:'مرفوض'};for(const c of o.returnCases){const entry=el('article','dko-return-card');entry.append(el('strong','',c.type==='exchange'?'استبدال':'استرجاع'),el('span','dko-return-status',names[c.status]||'قيد المراجعة'));const rows=el('div','dko-detail');rows.append(buildLine('القطعة',c.product),buildLine('الكمية',String(c.quantity||1)),buildLine('السبب',c.reason));if(c.replacement)rows.append(buildLine('البديل',c.replacement));if(c.refundedAmount>0)rows.append(buildLine('المبلغ المسترد',money(c.refundedAmount)));if(c.note)rows.append(buildLine('ملاحظة المتجر',c.note));entry.append(rows);box.append(entry)}return box;}
+function setupSamples(){const toggle=$('#dkoPreviewToggle'),hint=$('#dkoPreviewHint');try{const old=JSON.parse(sessionStorage.getItem('dkc-order-samples')||'[]');if(Array.isArray(old))orders.push(...old.filter(o=>o&&o.previewSample&&typeof o.reference==='string'&&Number.isFinite(o.total)&&!orders.some(x=>x.reference===o.reference))); }catch{}const update=()=>{const active=orders.some(o=>o.previewSample);toggle.lastChild.textContent=active?' إخفاء عينات المعاينة':' معاينة حالات الطلبات';toggle.setAttribute('aria-pressed',String(active));hint.textContent=active?'العينات مميزة ولا تمثل طلبات حقيقية':'عينات منفصلة عن طلباتكِ التجريبية';};toggle.onclick=()=>{if(orders.some(o=>o.previewSample)){try{sessionStorage.setItem('dkc-order-samples-hidden','1')}catch{}orders=orders.filter(o=>!o.previewSample);save();S.clearSamples();update();render();return;}try{sessionStorage.removeItem('dkc-order-samples-hidden')}catch{}const list=[['review','pending_review','delivery','جيب'],['review','rejected','delivery','جوالي'],['confirmed','paid','delivery','ون كاش'],['preparing','unpaid','pickup','الدفع عند الاستلام'],['ready','paid','pickup','جيب'],['shipping','paid','delivery','جوالي'],['delivered','partially_refunded','delivery','جيب'],['delivered','paid','pickup','ون كاش'],['review','refund_pending','delivery','جيب'],['review','refunded','delivery','جوالي']];list.forEach(([demoStatus,paymentStatus,deliveryMethod,wallet],i)=>{const id=i%7+1,products=[['أقراط فيونكة كريستال',12500,12500],['عقد زهرة اللؤلؤ',12000,15000],['ساعة ذهبية أنيقة',25600,32000],['سوار الوردة الذهبية',18500,18500],['أقراط زركون براقة',12000,16000],['خاتم حجر لامع',19600,28000],['قلادة قطرة الزركون',16500,16500]],p=products[id-1],fee=deliveryMethod==='pickup'?0:500,quantity=i===6?2:1,total=p[1]*quantity+fee;const o={previewSample:true,reference:'SAMPLE-DK-'+(101+i),createdAt:new Date(Date.now()-i*3600000).toISOString(),count:quantity,total,subtotal:p[1]*quantity,discount:(p[2]-p[1])*quantity,deliveryFee:fee,deliveryMethod,appointment:'أقرب موعد متاح',confirmedAppointment:demoStatus==='review'?null:'موعد تجريبي — '+date(new Date(Date.now()+(demoStatus==='delivered'?-86400000:86400000)).toISOString()),pickupLocation:deliveryMethod==='pickup'?'فرع المتجر — موقع تجريبي':null,recipient:'عميلة تجريبية',phone:'غير مسجل',address:'عنوان تجريبي',notes:'معاينة تصميم',wallet,paymentMethod:wallet==='الدفع عند الاستلام'?'cash':'wallet',transferReference:wallet==='الدفع عند الاستلام'?'':'DEMO-REF-'+i,proofName:wallet==='الدفع عند الاستلام'?'':'sample-proof.webp',demoStatus,paymentStatus,items:[{id,name:p[0],price:p[1],quantity,lineKey:String(id)}],returnCases:[],cancelled:i>=8,refundedAmount:i===9?total:i===6?p[1]:0};if(i===1)o.rejectionReason='الرقم المرجعي لا يطابق الإشعار التجريبي.';if(i===6)o.returnCases=[{type:'return',status:'completed',product:p[0],quantity:1,reason:'طلب إرجاع قطعة',refundedAmount:p[1]}];if(i===7)o.returnCases=[{type:'exchange',status:'accepted',product:p[0],quantity:1,reason:'المقاس غير مناسب',replacement:'المقاس البديل'}];orders.push(o);if([1,4,6,7,8].includes(i))S.notify(o,'sample','معاينة تحديث الطلب',S.state(o)+' — '+S.payment(o)+(o.returnCases.length?' — تحديث الاستبدال أو الاسترجاع':''));});save();update();render();};update();try{if(!orders.length&&!sessionStorage.getItem('dkc-order-samples-hidden'))toggle.click();}catch{}}
 function details(o,trackMode){
   dialog.dataset.mode=trackMode?'track':'details';
   $('.dko-dialog-top h2').textContent=trackMode?'رحلة طلبكِ':'تفاصيل الطلب';
   const body=$('.dko-dialog-body'); body.replaceChildren();
   const hero=el('section','dko-signature');
   const text=el('div','dko-signature-text');
-  text.append(el('small','','دار الكردي  ✦  طلب تجريبي'),el('h3','',o.reference),el('p','',date(o.createdAt)),el('span','dko-state',stateLabel(o)));
+  text.append(el('small','',o.previewSample?'دار الكردي  ✦  عينة تصميم':'دار الكردي  ✦  طلب تجريبي'),el('h3','',o.reference),el('p','',date(o.createdAt)),el('span','dko-state',stateLabel(o)));
   if(!trackMode && (o.paymentMethod==='wallet'||o.transferReference)){
     const row=el('p','dko-transfer-reference');
     const ref=el('b','',o.transferReference||'غير مسجل');
@@ -209,15 +212,15 @@ function details(o,trackMode){
   const notice=el('p','dko-note'); notice.setAttribute('role','status');
   const print=$('.dko-print'); print.hidden=trackMode; print.onclick=trackMode?null:()=>window.dkOrderInvoice.open(o,itemList(o),root.dataset.logo,stateLabel(o),'preview',notice);
   if(trackMode){
-    body.append(buildTrack(o));
+    body.append(buildTrack(o),buildAppointment(o));
     const row=el('div','dko-actions');row.append(button('عرض تفاصيل الطلب','receipt',()=>details(o,false),true));body.append(row);
   }else{
     const grid=el('div','dko-modal-grid'), main=el('div','dko-modal-main'), side=el('aside','dko-modal-side');
-    main.append(buildProducts(o),buildDelivery(o));
+    main.append(buildProducts(o),buildDelivery(o));const returns=buildReturns(o);if(returns)main.append(returns);
     const total=buildPanel('ملخص الحساب','wallet2');
-    const lines=el('div','dko-detail');lines.append(buildLine('طريقة الدفع',o.wallet),buildLine('حالة الدفع',o.paymentStatus==='pending_review'?'بانتظار مراجعة إثبات الدفع — تجربة':'لم يتم الدفع — تجربة'),buildLine('رسوم التوصيل',feeLabel(o)));
+    const lines=el('div','dko-detail');lines.append(buildLine('قبل خصومات العروض',S.originalLabel(o)),buildLine('توفير العروض',S.discountLabel(o)),buildLine('قيمة المنتجات بعد الخصم',money(S.subtotal(o))),buildLine('رسوم التوصيل',feeLabel(o)));if(S.refund(o)>0)lines.append(buildLine('المبلغ المسترد',money(S.refund(o))));
     const amount=el('div','dko-total');amount.append(el('small','',totalLabel(o)),el('strong','',money(o.total)));total.append(lines,amount);
-    side.append(total,buildActions(o,notice));grid.append(main,side);body.append(grid);
+    side.append(total,buildPayment(o),buildActions(o,notice));grid.append(main,side);body.append(grid);
     const row=el('div','dko-actions');row.append(button('تتبع الطلب','truck',()=>details(o,true),true));body.append(row);
   }
   if(!dialog.open)dialog.showModal();body.scrollTop=0;
@@ -238,7 +241,7 @@ function render(){
   }
   visible.forEach(o=>{
     const card=el('article','dko-card'),head=el('div','dko-card-head'),info=el('div','dko-card-id');
-    info.append(el('strong','',o.reference),el('small','',date(o.createdAt)));
+    info.append(el('strong','',o.reference),el('small','',date(o.createdAt)));if(o.previewSample)info.append(el('small','dko-sample-tag','عينة معاينة'));
     head.append(medal('box-seam'),info,el('span','dko-state',stateLabel(o)));
     const images=el('div','dko-images'), pieces=el('div','dko-thumbs');
     const products=itemList(o);
@@ -249,7 +252,7 @@ function render(){
     caption.append(el('strong','',products.length===1?(products[0].name||'منتج'):(o.count||0)+' قطعة'),el('small','',products.length===1?(o.count||0)+' قطعة':(products[0]?.name||'المنتجات')));
     images.append(pieces,caption);
     const summary=el('div','dko-summary'),payment=el('div','dko-payment-mini'),amount=el('div','dko-amount-mini');
-    payment.append(icon('wallet2'),el('span','',o.wallet||'غير محدد'));
+    const payText=el('span','dko-mini-pay-text');payText.append(el('span','',o.wallet||'غير محدد'),el('small','dko-mini-state',S.payment(o)));payment.append(icon('wallet2'),payText);
     amount.append(el('small','',totalLabel(o)),el('strong','',money(o.total)));
     summary.append(payment,amount);
     card.dataset.state=String(statusIndex(o));
@@ -265,8 +268,8 @@ $('select').addEventListener('change',render);
 // Explicit opt-in preview, using copies of existing order data, without claiming delivery.
 if(new URLSearchParams(location.search).get('demo_review')==='1'){
   const sample=orders.find(o=>!o.cancelled&&itemList(o).length);
-  if(sample){const copy={...sample,reference:'DEMO-REVIEW-'+sample.reference, demoStatus:'delivered'};if(!orders.some(o=>o.reference===copy.reference))orders.unshift(copy);}
+  if(sample){const copy={...sample,previewSample:true,reference:'DEMO-REVIEW-'+sample.reference, demoStatus:'delivered'};if(!orders.some(o=>o.reference===copy.reference))orders.unshift(copy);}
 }
-render();
-const ref=new URLSearchParams(location.search).get('order'),match=orders.find(o=>o.reference===ref); if(match) details(match,true);
+setupSamples();render();
+const ref=new URLSearchParams(location.search).get('order'),match=orders.find(o=>o.reference===ref); if(match) details(match,new URLSearchParams(location.search).get('order_view')!=='details');
 })();
