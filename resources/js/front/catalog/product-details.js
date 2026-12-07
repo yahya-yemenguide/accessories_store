@@ -77,45 +77,4 @@ function render(){const rs=items.filter(x=>!x.parent),avg=rs.length?rs.reduce((s
         }, true);
     }
 
-    const key = 'dk-product-questions-' + root.dataset.id;
-    const form = root.querySelector('[data-question-form]');
-    const list = root.querySelector('[data-questions]');
-    const status = root.querySelector('[data-question-status]');
-    const input = form.querySelector('textarea');
-    function readQuestions() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(key));
-            return Array.isArray(saved) ? saved.filter(text => typeof text === 'string') : [];
-        } catch { return []; }
-    }
-    function render() {
-        list.replaceChildren();
-        for (const text of readQuestions()) {
-            const row = document.createElement('article');
-            const question = document.createElement('p');
-            const badge = document.createElement('small');
-            question.textContent = text;
-            badge.textContent = 'بانتظار الردّ';
-            row.append(question, badge);
-            list.append(row);
-        }
-    }
-    input.addEventListener('input', () => input.setCustomValidity(''));
-    form.addEventListener('submit', event => {
-        event.preventDefault();
-        const text = input.value.trim();
-        if (!text) {
-            input.setCustomValidity('اكتبي سؤالكِ أولًا');
-            input.reportValidity();
-            return;
-        }
-        try {
-            localStorage.setItem(key, JSON.stringify([text, ...readQuestions()]));
-            input.value = '';
-            render();
-            status.textContent = 'حُفظ سؤالكِ في هذه المعاينة.';
-        } catch { status.textContent = 'تعذّر حفظ السؤال في هذا المتصفح.'; }
-    });
-    window.addEventListener('storage', event => { if (event.key === key) render(); });
-    render();
 })();
