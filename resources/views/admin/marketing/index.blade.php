@@ -1,10 +1,6 @@
-@include('admin.components.section-portal', [
-    'portalTitle' => 'التسويق والمحتوى',
-    'portalSubtitle' => 'أبرزي أناقة دار الكردي واصنعي تجربة تسوّق مميزة',
-    'portalIcon' => 'megaphone-fill',
-    'portalItems' => [
-        ['tags-fill', 'العروض والخصومات', 'تنظيم التخفيضات والمنتجات المشمولة بها ومدد العروض.'],
-        ['megaphone-fill', 'الإعلانات', 'إدارة البنرات والسلايدر والشريط الإعلاني.'],
-        ['file-earmark-richtext-fill', 'إدارة المحتوى', 'إدارة النصوص والصفحات التعريفية والسياسات والأسئلة الشائعة.'],
-    ],
-])
+<div id="dkMarketing" dir="rtl" data-products="{{ asset('assets/images/front/products') }}" data-categories="{{ asset('assets/images/front/categories') }}" data-mark="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}">
+@include('admin.components.section-portal', ['portalTitle'=>'التسويق والمحتوى','portalIcon'=>'megaphone-fill','portalItems'=>[['tags-fill','العروض والخصومات'],['megaphone-fill','الإعلانات'],['file-earmark-richtext-fill','إدارة المحتوى']]])
+@include('admin.offers.index')
+@include('admin.advertisements.index')
+@include('admin.content.index')
+</div>
