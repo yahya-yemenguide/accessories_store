@@ -45,6 +45,8 @@
 @include('admin.engagement.index')
 @elseif($section === 'system')
 @include('admin.system.index')
+@elseif($section === 'profile')
+@include('admin.profile.index')
 @else
 {{-- Other administrative sections will be designed separately. --}}
 @endif
