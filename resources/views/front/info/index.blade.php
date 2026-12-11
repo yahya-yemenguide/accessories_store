@@ -9,7 +9,7 @@
 <a href="{{ route('front.info',['section'=>$key]) }}" @if($section===$key) aria-current="page" @endif><i class="bi bi-{{ $item[0] }}" aria-hidden="true"></i><span>{{ $item[1] }}</span></a>
 @endforeach
 </nav>
-<article class="dki-content"><header><span class="dki-medal"><i class="bi bi-{{ $sections[$section][0] }}"></i></span><h2>{{ $sections[$section][1] }}</h2></header>
+<article class="dki-content" data-store-page="{{ $section }}"><header><span class="dki-medal"><i class="bi bi-{{ $sections[$section][0] }}"></i></span><h2>{{ $sections[$section][1] }}</h2></header>
 @switch($section)
 @case('about')
 <p>دار الكردي للإكسسوارات، وجهتك لاختيار القطع الأنيقة التي تعكس ذوقك وتكمّل إطلالتك.</p><div class="dki-values"><div><i class="bi bi-gem"></i><h3>أناقة التفاصيل</h3><p>تشكيلات متنوعة لكل إطلالة.</p></div><div><i class="bi bi-heart"></i><h3>اختيارك الخاص</h3><p>احتفظي بقطعك المفضلة واكتشفي الجديد.</p></div><div><i class="bi bi-bag-heart"></i><h3>تجربة تسوق</h3><p>تصفحي المنتجات وتفاصيلها في مكان واحد.</p></div></div><a class="dki-cta" href="{{ route('front.products') }}">استكشفي التشكيلة <i class="bi bi-arrow-left"></i></a>
@@ -83,4 +83,8 @@
 @push('scripts')
 <script>{!! file_get_contents(resource_path('js/front/home/footer.js')) !!}</script>
 <script>{!! file_get_contents(resource_path('js/front/info/store-info.js')) !!}</script>
+@endpush
+
+@push('scripts')
+<script>{!! file_get_contents(resource_path('js/front/info/pages-preview.js')) !!}</script>
 @endpush

@@ -13,6 +13,7 @@
 </div></div><footer class="ds-footer"><span id="dsStatus" role="status"></span><button class="ds-gold" type="submit"><i class="bi bi-check2-circle"></i> حفظ التعديلات</button></footer>
 </form></details>
 @include('admin.content.index')
+@include('admin.system.pages')
 </section>
 @include('admin.system.financial')
 @include('admin.system.notifications')

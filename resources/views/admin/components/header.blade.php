@@ -4,10 +4,10 @@
   <svg class="da-royal-edge" viewBox="0 0 1200 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="daPearlEdge"><stop class="da-edge-start" offset="0"/><stop class="da-edge-middle" offset=".5"/><stop class="da-edge-end" offset="1"/></linearGradient><linearGradient id="daGoldEdge"><stop stop-color="#ecc58c"/><stop offset=".5" stop-color="#bd8234"/><stop offset="1" stop-color="#ecc58c"/></linearGradient></defs><path d="M0 0H1200V5C1010 23 826 13 650 13C621 13 615 25 600 30C585 25 579 13 550 13C374 13 190 23 0 5Z" fill="url(#daPearlEdge)"/><path d="M0 5C190 23 374 13 550 13C579 13 585 25 600 30C615 25 621 13 650 13C826 13 1010 23 1200 5" fill="none" stroke="url(#daGoldEdge)" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>
   <span class="da-royal-jewel" aria-hidden="true">✦</span>
   <div class="da-header-start"><button type="button" class="da-icon da-menu" id="daMenu" aria-controls="daSidebar" aria-expanded="false" aria-label="فتح القائمة الجانبية"><span class="da-menu-glyph" aria-hidden="true"><span></span><span></span><span></span><b></b></span></button></div>
-  <form class="da-search" role="search" id="daSearch" aria-label="البحث في الإدارة">
-    <input type="search" name="q" placeholder="ابحث في المتجر..." aria-label="البحث في الإدارة" autocomplete="off">
+  <form class="da-search" role="search" id="daSearch" data-base="{{ url('/admin') }}" aria-label="البحث في الإدارة">
+    <input type="search" name="q" placeholder="ابحث في المتجر..." aria-label="البحث في الإدارة" autocomplete="off" aria-controls="dasResults" aria-expanded="false">
     <button type="submit" aria-label="بحث"><i class="bi bi-search" aria-hidden="true"></i></button>
-    <span class="da-search-status" role="status" hidden></span>
+    <div id="dasResults" class="das-results" hidden aria-label="نتائج البحث"><div class="das-top"><strong>نتائج البحث</strong><button type="button" id="dasClose" aria-label="إغلاق البحث"><i class="bi bi-x-lg"></i></button></div><div id="dasList" class="das-list"></div><p id="dasStatus" role="status" aria-live="polite"></p></div>
   </form>
   <div class="da-header-actions">
 
@@ -27,3 +27,5 @@
 
 <style>{!! file_get_contents(resource_path('css/admin/notifications/notifications.css')) !!}</style>
 <script>{!! file_get_contents(resource_path('js/admin/notifications/notifications.js')) !!}</script>
+
+<style>{!! file_get_contents(resource_path('css/admin/components/search.css')) !!}</style>
