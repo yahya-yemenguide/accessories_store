@@ -12,7 +12,18 @@
   <div class="da-header-actions">
 
     <button class="da-icon" id="daTheme" type="button" aria-label="تبديل المظهر" title="تبديل المظهر" aria-pressed="false"><i class="bi bi-moon-stars"></i></button>
-    <div class="da-notification"><button type="button" class="da-icon da-bell" id="daBell" aria-label="الإشعارات" aria-expanded="false" aria-controls="daNoticePanel"><i class="bi bi-bell" aria-hidden="true"></i></button><div class="da-notice-panel" id="daNoticePanel" hidden><div class="da-notice-title"><i class="bi bi-bell" aria-hidden="true"></i><strong>الإشعارات</strong></div><div class="da-notice-empty"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>لا توجد إشعارات جديدة</span></div></div></div>
+    <div class="da-notification" id="danMini" data-base="{{ url('/admin') }}">
+      <button type="button" class="da-icon da-bell" id="daBell" aria-label="الإشعارات" aria-expanded="false" aria-controls="daNoticePanel"><i class="bi bi-bell" aria-hidden="true"></i><span class="dan-badge" data-dan-total hidden></span></button>
+      <dialog class="da-notice-panel dan-mini" id="daNoticePanel" aria-labelledby="danMiniTitle" hidden>
+        <header class="dan-head"><span class="dan-medal"><i class="bi bi-bell-fill"></i></span><strong id="danMiniTitle">الإشعارات</strong><span class="dan-count" data-dan-label></span><button class="dan-close" type="button" aria-label="إغلاق الإشعارات"><i class="bi bi-x-lg"></i></button></header>
+        <div class="dan-toolbar"><button type="button" class="dan-mark" data-dan-mark><i class="bi bi-check2-all"></i> قراءة الكل</button></div>
+        <div class="dan-list" data-dan-list></div>
+        <footer class="dan-footer"><a class="dan-gold" href="{{ route('admin.notifications') }}">عرض جميع الإشعارات <i class="bi bi-chevron-left"></i></a></footer>
+      </dialog>
+    </div>
     <div class="da-account"><a class="da-profile" href="{{ url('/admin/profile') }}" aria-label="الملف الشخصي"><span class="da-avatar"><i class="bi bi-person-fill"></i></span><span class="da-profile-text"><strong>الإدارة</strong></span></a></div>
   </div>
 </header>
+
+<style>{!! file_get_contents(resource_path('css/admin/notifications/notifications.css')) !!}</style>
+<script>{!! file_get_contents(resource_path('js/admin/notifications/notifications.js')) !!}</script>
