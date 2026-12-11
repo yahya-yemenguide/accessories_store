@@ -1,8 +1,7 @@
 <h3 class="dks-label">لغة المتجر</h3>
 <div class="dks-languages" role="radiogroup" aria-label="لغة المتجر">
-@foreach(['ar'=>['ع','العربية'],'en'=>['A','English']] as $key=>$lang)
-<label class="dks-language"><input type="radio" name="dkLanguage" data-pref="language" value="{{ $key }}"><span class="dks-language-emblem" aria-hidden="true">{{ $lang[0] }}</span><strong lang="{{ $key }}">{{ $lang[1] }}</strong><i class="bi bi-check-circle-fill dks-language-check" aria-hidden="true"></i></label>
-@endforeach
+<label class="dks-language"><input type="radio" name="dkLanguage" value="ar" checked><span class="dks-language-emblem" aria-hidden="true">ع</span><strong lang="ar">العربية</strong><i class="bi bi-check-circle-fill dks-language-check" aria-hidden="true"></i></label>
+<label class="dks-language" style="opacity:.65;cursor:not-allowed"><input type="radio" name="dkLanguage" value="en" disabled><span class="dks-language-emblem" aria-hidden="true">A</span><strong lang="en">English <small lang="ar">(لاحقًا)</small></strong></label>
 </div>
 <h3 class="dks-label">عملة العرض</h3>
 <div class="dks-currencies" role="radiogroup" aria-label="عملة العرض">

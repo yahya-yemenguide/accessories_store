@@ -1,6 +1,6 @@
 <style>{!! file_get_contents(resource_path('css/admin/system/system.css')) !!}</style>
 <div id="dkSystem" dir="rtl" data-assets="{{ asset('assets/images/front') }}">
-@include('admin.components.section-portal',['portalTitle'=>'إدارة النظام','portalIcon'=>'shield-check','portalItems'=>[['gear','المنصة'],['wallet2','المالية'],['bell','الإشعارات'],['database','النسخ والاستعادة']]])
+@include('admin.components.section-portal',['portalTitle'=>'إدارة النظام','portalIcon'=>'shield-check','portalItems'=>[['gear','المنصة'],['wallet2','المالية'],['truck','التوصيل والاستلام'],['bell','الإشعارات'],['database','النسخ والاستعادة']]])
 <section data-system-panel="0" class="ds-platform">
 <details class="ds-identity-fold">
 <summary><span class="ds-identity-medal"><i class="bi bi-gem"></i></span><strong>هوية المنصة</strong><i class="bi bi-chevron-down ds-identity-arrow" aria-hidden="true"></i></summary>
@@ -16,6 +16,7 @@
 @include('admin.system.pages')
 </section>
 @include('admin.system.financial')
+@include('admin.system.delivery')
 @include('admin.system.notifications')
 @include('admin.system.backup')
 </div>

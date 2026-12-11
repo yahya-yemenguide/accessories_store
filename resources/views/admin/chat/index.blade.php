@@ -1,6 +1,8 @@
 <style>{!! file_get_contents(resource_path('css/admin/chat/chat.css')) !!}</style>
 <section id="rvChat" hidden data-assets="{{ asset('assets/images/front') }}" dir="rtl">
-<div class="ac-shell" id="acShell">
+<style>{!! file_get_contents(resource_path('css/admin/chat/contact-messages.css')) !!}</style>
+<nav class="dkm-switch" aria-label="قنوات التواصل"><button type="button" data-dkm-view="chat" aria-pressed="true"><i class="bi bi-chat-dots"></i> المحادثات</button><button type="button" data-dkm-view="messages" aria-pressed="false"><i class="bi bi-envelope-heart"></i> رسائل التواصل <span id="dkmNew" hidden></span></button></nav>
+<div id="dkmChatPane"><div class="ac-shell" id="acShell">
 <aside class="ac-inbox"><header class="ac-inbox-head"><span class="ac-medal"><i class="bi bi-chat-dots-fill"></i></span><div><h2>المحادثات</h2><small id="acUnread"></small></div><button type="button" id="acSettings" title="الأسئلة السريعة والردود الجاهزة" aria-label="إعدادات المحادثات"><i class="bi bi-gear"></i></button></header>
 <label class="ac-search"><i class="bi bi-search"></i><input id="acSearch" type="search" placeholder="بحث في المحادثات"></label><div id="acFilters" class="ac-filters"></div><div id="acList" class="ac-list"></div></aside>
 <div class="ac-room" id="acRoom"><div class="ac-empty" id="acEmpty"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="دار الكردي"><strong>اختاري محادثة</strong></div><div class="ac-conversation" id="acConversation" hidden>
@@ -12,6 +14,10 @@
 <dialog id="acDialog" class="ac-dialog"><header><h3 id="acDialogTitle"></h3><button type="button" id="acDialogClose" aria-label="إغلاق">×</button></header><div id="acDialogBody"></div></dialog>
 <dialog id="acConfirm" class="ac-dialog"><header><h3>تأكيد الحذف</h3></header><p id="acConfirmText"></p><footer><button type="button" id="acNo">إلغاء</button><button type="button" id="acYes" class="ac-danger">حذف</button></footer></dialog>
 <dialog id="acPhoto" class="ac-dialog ac-photo"><button type="button" aria-label="إغلاق">×</button><img alt="الصورة المرفقة"></dialog>
+</div>
+@include('admin.chat.contact-messages')
 </section>
 <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
 <script>{!! file_get_contents(resource_path('js/admin/chat/chat.js')) !!}</script>
+
+<script>{!! file_get_contents(resource_path('js/admin/chat/contact-messages.js')) !!}</script>
