@@ -2,11 +2,11 @@
 @php
     $featured = [
         ['name' => 'أقراط فيونكة كريستال', 'price' => '١٢٬٥٠٠', 'image' => 'featured-1.webp', 'tag' => 'وصل حديثًا'],
-        ['name' => 'عقد زهرة اللؤلؤ', 'price' => '١٥٬٠٠٠', 'image' => 'featured-2.webp', 'tag' => 'وصل حديثًا'],
-        ['name' => 'ساعة ذهبية أنيقة', 'price' => '٣٢٬٠٠٠', 'image' => 'featured-3.webp', 'tag' => 'وصل حديثًا'],
+        ['name' => 'عقد زهرة اللؤلؤ', 'price' => '١٢٬٠٠٠', 'image' => 'featured-2.webp', 'tag' => 'وصل حديثًا'],
+        ['name' => 'ساعة ذهبية أنيقة', 'price' => '٢٥٬٦٠٠', 'image' => 'featured-3.webp', 'tag' => 'وصل حديثًا'],
         ['name' => 'سوار الوردة الذهبية', 'price' => '١٨٬٥٠٠', 'image' => 'featured-4.webp', 'tag' => 'وصل حديثًا'],
-        ['name' => 'أقراط زركون براقة', 'price' => '١٤٬٠٠٠', 'image' => 'featured-5.webp', 'tag' => 'وصل حديثًا'],
-        ['name' => 'خاتم حجر لامع', 'price' => '٢٢٬٠٠٠', 'image' => 'featured-6.webp', 'tag' => 'وصل حديثًا'],
+        ['name' => 'أقراط زركون براقة', 'price' => '١٢٬٠٠٠', 'image' => 'featured-5.webp', 'tag' => 'وصل حديثًا'],
+        ['name' => 'خاتم حجر لامع', 'price' => '١٩٬٦٠٠', 'image' => 'featured-6.webp', 'tag' => 'وصل حديثًا'],
         ['name' => 'قلادة قطرة الزركون', 'price' => '١٦٬٥٠٠', 'image' => 'featured-7.webp', 'tag' => 'وصل حديثًا'],
     ];
 @endphp

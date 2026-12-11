@@ -155,3 +155,26 @@ body.ds-editor-open{overflow:hidden}.ds-dialog{position:fixed;inset:0;margin:aut
 @media(prefers-reduced-motion:reduce){.dk-store .ds-metric,.dk-store .ds-metric::after,.dk-store .ds-metric .ds-metric__orb i{animation:none!important;transition:none!important}}
 
 .dk-store .ds-metric__shine{display:none!important}.dk-store .ds-heading h2{display:none!important}.dk-store .ds-heading{justify-content:flex-end;margin:4px 0 12px}.dk-store .ds-heading:has(#dsAdd[hidden]){display:none!important}
+
+/* Stage 1: scoped to existing royal product dialog; no global theme changes. */
+#dkStore .ds-stage-check{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--ds-line);border-radius:12px;background:var(--ds-bg)}
+#dkStore .ds-stage-check input{width:21px;min-height:21px;accent-color:#a67432;flex:none}
+#dkStore .ds-stage-check small{display:block;font-weight:400;margin-top:4px;line-height:1.6}
+#dkStore .ds-stage-variant-image{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:5px}
+#dkStore .ds-stage-upload{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ds-line);border-radius:9px;padding:8px;cursor:pointer;position:relative;font-size:12px}
+#dkStore .ds-stage-upload input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}
+#dkStore .ds-stage-variant-image img,#dkStore .ds-stage-thumbs img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid #c5a16a}
+#dkStore .ds-stage-gold{position:absolute;top:10px;inset-inline-end:10px;background:linear-gradient(135deg,#7c3e1c,#ba8b40,#5b2715);color:#fff3cd;border:1px solid #e0bc73;border-radius:20px;padding:5px 9px;font-size:11px;box-shadow:0 3px 12px #0005;z-index:2}
+#dkStore .ds-stage-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+#dkStore .ds-stage-photo{position:relative;grid-column:1;grid-row:1;overflow:hidden;border-radius:16px;border:1px solid var(--ds-line);background:var(--ds-bg);aspect-ratio:4/5}
+#dkStore .ds-stage-photo img{width:100%;height:100%;object-fit:cover}
+#dkStore .ds-stage-thumbs{grid-column:1;display:flex;gap:6px;overflow:auto}
+#dkStore .ds-stage-thumbs button{border:0;padding:0;background:transparent;cursor:pointer;flex:none}
+#dkStore .ds-stage-copy{grid-column:2;grid-row:1/span 2;min-width:0;overflow-wrap:anywhere;display:grid;gap:10px;line-height:1.65}
+#dkStore .ds-stage-copy h3,#dkStore .ds-stage-copy p{margin:0}#dkStore .ds-stage-copy>small{color:var(--ds-gold)}
+#dkStore .ds-stage-price{font-size:20px;font-weight:800;color:var(--ds-gold)}
+#dkStore .ds-stage-preview-note{padding:9px;border-radius:10px;border:1px solid var(--ds-line);font-size:12px}
+#dkStore .ds-save[hidden]{display:none!important}
+@media(max-width:600px){#dkStore .ds-stage-preview{grid-template-columns:1fr}#dkStore .ds-stage-copy{grid-column:1;grid-row:auto}#dkStore .ds-stage-photo{max-height:260px;aspect-ratio:4/3}#dkStore .ds-stage-photo img{object-fit:contain}}
+
+#dkStore .dk-product__media>.ds-stage-gold{top:auto;bottom:10px;inset-inline-end:10px}

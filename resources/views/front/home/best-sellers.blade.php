@@ -1,11 +1,11 @@
 {{-- دار الكردي | منتجات العرض الحالية؛ تُربط بيانات المبيعات لاحقاً. --}}
 @php
     $royalBestSellers = [
-        ['name'=>'ساعة ذهبية أنيقة','price'=>'٣٢٬٠٠٠','image'=>'featured-3.webp','kind'=>'الساعات'],
-        ['name'=>'عقد زهرة اللؤلؤ','price'=>'١٥٬٠٠٠','image'=>'featured-2.webp','kind'=>'الفضيات'],
+        ['name'=>'ساعة ذهبية أنيقة','price'=>'٢٥٬٦٠٠','image'=>'featured-3.webp','kind'=>'الساعات'],
+        ['name'=>'عقد زهرة اللؤلؤ','price'=>'١٢٬٠٠٠','image'=>'featured-2.webp','kind'=>'الفضيات'],
         ['name'=>'سوار الوردة الذهبية','price'=>'١٨٬٥٠٠','image'=>'featured-4.webp','kind'=>'المطليات'],
-        ['name'=>'خاتم حجر لامع','price'=>'٢٢٬٠٠٠','image'=>'featured-6.webp','kind'=>'الخواتم'],
-        ['name'=>'أقراط زركون براقة','price'=>'١٤٬٠٠٠','image'=>'featured-5.webp','kind'=>'الزركونات'],
+        ['name'=>'خاتم حجر لامع','price'=>'١٩٬٦٠٠','image'=>'featured-6.webp','kind'=>'الخواتم'],
+        ['name'=>'أقراط زركون براقة','price'=>'١٢٬٠٠٠','image'=>'featured-5.webp','kind'=>'الزركونات'],
         ['name'=>'قلادة قطرة الزركون','price'=>'١٦٬٥٠٠','image'=>'featured-7.webp','kind'=>'الزركونات'],
         ['name'=>'أقراط فيونكة كريستال','price'=>'١٢٬٥٠٠','image'=>'featured-1.webp','kind'=>'المطليات'],
     ];
