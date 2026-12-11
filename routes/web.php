@@ -23,7 +23,7 @@ Route::get('/products/{id}', function (int $id) {
 Route::view('/admin/notifications', 'admin.notifications.index', ['section'=>'notifications','title'=>'الإشعارات'])->name('admin.notifications');
 Route::get('/admin/{section?}', function ($section = 'dashboard') {
     if ($section === 'settings') return redirect()->route('admin.preview', ['section' => 'system']);
-    $sections = ['dashboard'=>'لوحة القيادة','store'=>'إدارة المتجر','sales'=>'المبيعات والطلبات','customers'=>'إدارة المستخدمين','marketing'=>'التسويق والمحتوى','engagement'=>'تفاعل العميلات','system'=>'إدارة النظام','profile'=>'الملف الشخصي'];
+    $sections = ['dashboard'=>'لوحة القيادة','store'=>'إدارة المتجر','sales'=>'المبيعات والطلبات','customers'=>'إدارة المستخدمين','marketing'=>'التسويق','engagement'=>'تفاعل العميلات','system'=>'إدارة النظام','profile'=>'الملف الشخصي'];
     abort_unless(isset($sections[$section]), 404);
     return view('admin.dashboard.index', ['section'=>$section,'title'=>$sections[$section]]);
 })->name('admin.preview');
