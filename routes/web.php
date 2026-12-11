@@ -47,20 +47,3 @@ Route::get('/dk-offline-fonts', function () {
     }
     return response()->json(array_values(array_unique($files)));
 });
-
-
-
-
-
-
-Route::get('/test-404', function () {
-    return response()->view('errors.404', [], 404);
-});
-
-Route::get('/test-403', function () {
-    return response()->view('errors.403', [], 403);
-});
-
-Route::get('/test-500', function () {
-    return response()->view('errors.500', [], 500);
-});
