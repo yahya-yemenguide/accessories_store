@@ -5,6 +5,11 @@
   const feedback = root.querySelector('#dkcFeedback');
   const notify = (message) => { if (feedback) { feedback.textContent = message; feedback.dataset.status = 'notice'; } };
   const form = root.querySelector('#dkcMessageForm');
+  const hours=root.querySelector('.dkc__hours-text'),days=root.querySelector('.dkc__contact-card--hours .dkc__card-note');
+  const originalHours=hours?.textContent||'',originalDays=days?.textContent||'';
+  const keyHours='dk-stage2-fulfillment-preview-v1',dayNames=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  function paintHours(){if(!hours||!days)return;let s;try{s=JSON.parse(localStorage.getItem(keyHours)||'null')}catch{};const ok=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);if(!s||!ok(s.open)||!ok(s.close)||s.open>=s.close||!Array.isArray(s.days)){hours.textContent=originalHours;days.textContent=originalDays;return}const enabled=[6,0,1,2,3,4,5].filter(d=>s.days.includes(d));hours.textContent='من '+s.open+' إلى '+s.close+' (بتوقيت اليمن)';days.textContent=enabled.length===7?'يوميًا':enabled.map(d=>dayNames[d]).join('، ')||'المواعيد بانتظار التأكيد';}
+  paintHours();window.addEventListener('pageshow',paintHours);window.addEventListener('storage',e=>{if(e.key===keyHours||e.key===null)paintHours()});
   // Local preview using a fictional sender. Never retain the visitor's name, phone, email or actual message.
   if(form){
     const submitLabel=form.querySelector('button[type="submit"] span:not([aria-hidden])');if(submitLabel)submitLabel.textContent='إرسال تجربة محلية';
