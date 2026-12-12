@@ -8,7 +8,7 @@ const icon=name=>el('i','bi bi-'+name);
 const money=n=>Number(n).toLocaleString('ar-YE')+' ر.ي';
 const date=v=>Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'غير متاح';
 const filters=['الكل','بانتظار التأكيد','قيد التجهيز','قيد التوصيل','المكتملة','الملغاة'];
-let active=0,orders=[];
+const ui=window.DKClient?.state;const storedFilter=ui?.get('orders','filter',0);let active=Number.isInteger(storedFilter)&&storedFilter>=0&&storedFilter<filters.length?storedFilter:0,orders=[];const savedSort=ui?.get('orders','sort','');if([...$('select').options].some(o=>o.value===savedSort))$('select').value=savedSort;
 try{
   const arr=JSON.parse(sessionStorage.getItem('dkc-demo-orders')||'[]');
   const last=JSON.parse(sessionStorage.getItem('dkc-demo-order')||'null');
@@ -226,6 +226,7 @@ function details(o,trackMode){
   if(!dialog.open)dialog.showModal();body.scrollTop=0;
 }
 function render(){
+  ui?.set('orders','filter',active);ui?.set('orders','sort',$('select').value);
   const list=$('.dko-list'),q=$('input').value.trim().toLowerCase(),sort=$('select').value;
   list.replaceChildren();
   const visible=orders

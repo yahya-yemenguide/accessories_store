@@ -1,0 +1,10 @@
+/* Keep the existing gold, ribbon and logo artwork; shorten only the exit. */
+html.dkri-exit .dkri,html.dkri-exit .dkri-center{transition-duration:.18s}
+.dkri-center{animation-duration:.22s}.dkri-medal img{animation-duration:.28s}
+.dkri-track span{width:46%;animation:dkci-progress 1s ease-in-out infinite alternate;transform-origin:center}
+@keyframes dkci-progress{from{transform:translateX(-15%)}to{transform:translateX(135%)}}
+.dkci-pending{cursor:progress!important}.dkci-spinner{display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;vertical-align:-.12em;animation:dkci-spin .7s linear infinite;flex:none}
+@keyframes dkci-spin{to{transform:rotate(360deg)}}
+.dkci-toast{position:fixed;z-index:2147482000;inset-inline:16px;bottom:max(18px,env(safe-area-inset-bottom));margin-inline:auto;width:max-content;max-width:min(430px,calc(100vw - 32px));padding:12px 16px;display:flex;align-items:center;gap:10px;border:1px solid #d2a45d;border-radius:15px;background:linear-gradient(145deg,#4e3220,#26170f);color:#fff0cf;box-shadow:0 6px 20px #24140c45;font:600 14px/1.6 Tajawal,Arial,sans-serif;overflow-wrap:anywhere;direction:rtl}.dkci-toast[hidden]{display:none!important}.dkci-toast[data-kind=error]{border-color:#d48291}.dkci-toast i{color:#f0ce90}.dkci-toast[data-kind=error] i{color:#ffc1ca}
+.dki-tabs a.dkci-pending{position:relative}.dki-tabs a.dkci-pending::after{content:'';display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:dkci-spin .7s linear infinite;vertical-align:middle;margin-inline-start:5px}
+@media(prefers-reduced-motion:reduce){html.dkri-exit .dkri,html.dkri-exit .dkri-center{transition:none}.dkci-spinner,.dki-tabs a.dkci-pending::after,.dkri-track span{animation:none!important}}
