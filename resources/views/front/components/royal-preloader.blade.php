@@ -14,4 +14,6 @@
 </div>
 {{-- Shared storefront interactions: available before each existing section script. --}}
 <style>{!! file_get_contents(resource_path('css/front/common/client-interactions.css')) !!}</style>
+<script>window.DKDraftOwner = "{{ hash('sha256', session()->getId().'|'.(auth()->id() ?? 'guest')) }}";</script>
 <script>{!! file_get_contents(resource_path('js/front/common/client-interactions.js')) !!}</script>
+<script>{!! file_get_contents(resource_path('js/front/common/client-drafts.js')) !!}</script>

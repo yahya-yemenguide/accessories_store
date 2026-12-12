@@ -8,7 +8,7 @@ const icon=name=>el('i','bi bi-'+name);
 const money=n=>Number(n).toLocaleString('ar-YE')+' ر.ي';
 const date=v=>Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'غير متاح';
 const filters=['الكل','بانتظار التأكيد','قيد التجهيز','قيد التوصيل','المكتملة','الملغاة'];
-const ui=window.DKClient?.state;const storedFilter=ui?.get('orders','filter',0);let active=Number.isInteger(storedFilter)&&storedFilter>=0&&storedFilter<filters.length?storedFilter:0,orders=[];const savedSort=ui?.get('orders','sort','');if([...$('select').options].some(o=>o.value===savedSort))$('select').value=savedSort;
+const ui=window.DKClient?.state,D=window.DKDraft;const orderQuery=ui?.get('orders','search','');if(typeof orderQuery==='string')$('input').value=orderQuery;const storedFilter=ui?.get('orders','filter',0);let active=Number.isInteger(storedFilter)&&storedFilter>=0&&storedFilter<filters.length?storedFilter:0,orders=[];const savedSort=ui?.get('orders','sort','');if([...$('select').options].some(o=>o.value===savedSort))$('select').value=savedSort;
 try{
   const arr=JSON.parse(sessionStorage.getItem('dkc-demo-orders')||'[]');
   const last=JSON.parse(sessionStorage.getItem('dkc-demo-order')||'null');
@@ -28,7 +28,7 @@ function button(text,ico,fn,gold=false){const b=el('button',gold?'dko-gold':'');
 function medal(ico){const m=el('span','dko-medal'); m.append(icon(ico)); return m;}
 function save(){const keys=['dkc-demo-orders','dkc-order-samples'];let previous;try{previous=keys.map(k=>sessionStorage.getItem(k));sessionStorage.setItem(keys[0],JSON.stringify(orders.filter(o=>!o.previewSample)));sessionStorage.setItem(keys[1],JSON.stringify(orders.filter(o=>o.previewSample)));return true;}catch{if(previous)try{keys.forEach((k,i)=>previous[i]===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,previous[i]));}catch{}return false;}}
 const dialog=$('.dko-dialog');
-$('.dko-close').onclick=()=>dialog.close();
+$('.dko-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>ui?.set('orders','dialog',null));
 dialog.addEventListener('click',e=>{const rect=dialog.getBoundingClientRect(); if(e.clientY<rect.top||e.clientY>rect.bottom||e.clientX<rect.left||e.clientX>rect.right) dialog.close();});
 
 function orderProgress(o){
@@ -127,16 +127,16 @@ function reviewOrder(o){
   if(statusIndex(o)!==4)return;
   const {sheet,content}=actionSheet('تقييم المنتجات','star');
   content.append(el('p','dko-sheet-reference',o.reference));
-  const draft=new Map();const previous=o.demoReviews&&typeof o.demoReviews==='object'?o.demoReviews:{};
+  const draft=new Map();const previous=o.demoReviews&&typeof o.demoReviews==='object'?o.demoReviews:{};const draftName='order-review:'+o.reference,remembered=D?.get(draftName,{});const remember=()=>D?.set(draftName,Object.fromEntries(draft));D?.set('order-review-open',o.reference);sheet.addEventListener('close',()=>D?.clear('order-review-open'),{once:true});
   const msg=el('p','dko-sheet-status');msg.setAttribute('role','status');
   const unique=[...new Map(itemList(o).map(p=>[p.id,p])).values()];
   unique.forEach(p=>{
     const block=el('section','dko-review-piece'),top=el('div','dko-review-top');top.append(image(p),el('strong','',p.name||'منتج'));block.append(top);
-    const old=previous[p.id]||{};const state={rating:Number.isInteger(old.rating)&&old.rating>=1&&old.rating<=5?old.rating:0,comment:typeof old.comment==='string'?old.comment.slice(0,500):''};draft.set(p.id,state);
+    const old=remembered?.[p.id]||previous[p.id]||{};const state={rating:Number.isInteger(old.rating)&&old.rating>=1&&old.rating<=5?old.rating:0,comment:typeof old.comment==='string'?old.comment.slice(0,500):''};draft.set(p.id,state);
     const stars=el('div','dko-review-stars');stars.setAttribute('role','group');stars.setAttribute('aria-label','تقييم '+(p.name||'المنتج'));
     const sync=()=>[...stars.children].forEach((b,i)=>{b.classList.toggle('is-lit',i<state.rating);b.setAttribute('aria-pressed',String(i+1===state.rating));b.firstChild.className='bi bi-star'+(i<state.rating?'-fill':'');});
-    for(let i=1;i<=5;i++){const b=button('','star',()=>{state.rating=i;sync();});b.setAttribute('aria-label',i+' من 5');stars.append(b);}sync();
-    const input=el('textarea');input.maxLength=500;input.rows=2;input.placeholder='اكتبي رأيكِ (اختياري)';input.setAttribute('aria-label','تعليق عن '+(p.name||'المنتج'));input.value=state.comment;input.oninput=()=>state.comment=input.value;
+    for(let i=1;i<=5;i++){const b=button('','star',()=>{state.rating=i;sync();remember();});b.setAttribute('aria-label',i+' من 5');stars.append(b);}sync();
+    const input=el('textarea');input.maxLength=500;input.rows=2;input.placeholder='اكتبي رأيكِ (اختياري)';input.setAttribute('aria-label','تعليق عن '+(p.name||'المنتج'));input.value=state.comment;input.oninput=()=>{state.comment=input.value;remember()};
     block.append(stars,input);content.append(block);
   });
   const actions=el('div','dko-sheet-buttons');actions.append(button('حفظ التقييم','check2',()=>{
@@ -144,7 +144,7 @@ function reviewOrder(o){
     if(![...draft.values()].some(v=>v.rating)){msg.textContent='اختاري عدد النجوم لمنتج واحد على الأقل.';return;}
     const old=o.demoReviews;const next={...previous};draft.forEach((v,id)=>{if(v.rating)next[id]={rating:v.rating,comment:v.comment.trim()};});o.demoReviews=next;
     if(!save()){o.demoReviews=old;msg.textContent='تعذر حفظ التقييم.';return;}
-    msg.textContent='تم حفظ التقييم التجريبي في هذه الجلسة.';
+    D?.clear(draftName);msg.textContent='تم حفظ التقييم التجريبي في هذه الجلسة.';
   },true));content.append(actions,msg);sheet.showModal();
 }
 function buildActions(o,notice){
@@ -190,6 +190,7 @@ function replaceProof(o){const {sheet,content}=actionSheet('إعادة إرفا�
 function buildReturns(o){if(!Array.isArray(o.returnCases)||!o.returnCases.length)return null;const box=buildPanel('الاستبدال والاسترجاع','arrow-left-right');box.classList.add('dko-royal-extra');const names={review:'قيد المراجعة',accepted:'مقبول — بانتظار استلام القطعة',received:'تم استلام القطعة',completed:'تم الإجراء',rejected:'مرفوض'};for(const c of o.returnCases){const entry=el('article','dko-return-card');entry.append(el('strong','',c.type==='exchange'?'استبدال':'استرجاع'),el('span','dko-return-status',names[c.status]||'قيد المراجعة'));const rows=el('div','dko-detail');rows.append(buildLine('القطعة',c.product),buildLine('الكمية',String(c.quantity||1)),buildLine('السبب',c.reason));if(c.replacement)rows.append(buildLine('البديل',c.replacement));if(c.refundedAmount>0)rows.append(buildLine('المبلغ المسترد',money(c.refundedAmount)));if(c.note)rows.append(buildLine('ملاحظة المتجر',c.note));entry.append(rows);box.append(entry)}return box;}
 function setupSamples(){const toggle=$('#dkoPreviewToggle'),hint=$('#dkoPreviewHint');try{const old=JSON.parse(sessionStorage.getItem('dkc-order-samples')||'[]');if(Array.isArray(old))orders.push(...old.filter(o=>o&&o.previewSample&&typeof o.reference==='string'&&Number.isFinite(o.total)&&!orders.some(x=>x.reference===o.reference))); }catch{}const update=()=>{const active=orders.some(o=>o.previewSample);toggle.lastChild.textContent=active?' إخفاء عينات المعاينة':' معاينة حالات الطلبات';toggle.setAttribute('aria-pressed',String(active));hint.textContent=active?'العينات مميزة ولا تمثل طلبات حقيقية':'عينات منفصلة عن طلباتكِ التجريبية';};toggle.onclick=()=>{if(orders.some(o=>o.previewSample)){try{sessionStorage.setItem('dkc-order-samples-hidden','1')}catch{}orders=orders.filter(o=>!o.previewSample);save();S.clearSamples();update();render();return;}try{sessionStorage.removeItem('dkc-order-samples-hidden')}catch{}const list=[['review','pending_review','delivery','جيب'],['review','rejected','delivery','جوالي'],['confirmed','paid','delivery','ون كاش'],['preparing','unpaid','pickup','الدفع عند الاستلام'],['ready','paid','pickup','جيب'],['shipping','paid','delivery','جوالي'],['delivered','partially_refunded','delivery','جيب'],['delivered','paid','pickup','ون كاش'],['review','refund_pending','delivery','جيب'],['review','refunded','delivery','جوالي']];list.forEach(([demoStatus,paymentStatus,deliveryMethod,wallet],i)=>{const id=i%7+1,products=[['أقراط فيونكة كريستال',12500,12500],['عقد زهرة اللؤلؤ',12000,15000],['ساعة ذهبية أنيقة',25600,32000],['سوار الوردة الذهبية',18500,18500],['أقراط زركون براقة',12000,16000],['خاتم حجر لامع',19600,28000],['قلادة قطرة الزركون',16500,16500]],p=products[id-1],fee=deliveryMethod==='pickup'?0:500,quantity=i===6?2:1,total=p[1]*quantity+fee;const o={previewSample:true,reference:'SAMPLE-DK-'+(101+i),createdAt:new Date(Date.now()-i*3600000).toISOString(),count:quantity,total,subtotal:p[1]*quantity,discount:(p[2]-p[1])*quantity,deliveryFee:fee,deliveryMethod,appointment:'أقرب موعد متاح',confirmedAppointment:demoStatus==='review'?null:'موعد تجريبي — '+date(new Date(Date.now()+(demoStatus==='delivered'?-86400000:86400000)).toISOString()),pickupLocation:deliveryMethod==='pickup'?'فرع المتجر — موقع تجريبي':null,recipient:'عميلة تجريبية',phone:'غير مسجل',address:'عنوان تجريبي',notes:'معاينة تصميم',wallet,paymentMethod:wallet==='الدفع عند الاستلام'?'cash':'wallet',transferReference:wallet==='الدفع عند الاستلام'?'':'DEMO-REF-'+i,proofName:wallet==='الدفع عند الاستلام'?'':'sample-proof.webp',demoStatus,paymentStatus,items:[{id,name:p[0],price:p[1],quantity,lineKey:String(id)}],returnCases:[],cancelled:i>=8,refundedAmount:i===9?total:i===6?p[1]:0};if(i===1)o.rejectionReason='الرقم المرجعي لا يطابق الإشعار التجريبي.';if(i===6)o.returnCases=[{type:'return',status:'completed',product:p[0],quantity:1,reason:'طلب إرجاع قطعة',refundedAmount:p[1]}];if(i===7)o.returnCases=[{type:'exchange',status:'accepted',product:p[0],quantity:1,reason:'المقاس غير مناسب',replacement:'المقاس البديل'}];orders.push(o);if([1,4,6,7,8].includes(i))S.notify(o,'sample','معاينة تحديث الطلب',S.state(o)+' — '+S.payment(o)+(o.returnCases.length?' — تحديث الاستبدال أو الاسترجاع':''));});save();update();render();};update();try{if(!orders.length&&!sessionStorage.getItem('dkc-order-samples-hidden'))toggle.click();}catch{}}
 function details(o,trackMode){
+  ui?.set('orders','dialog',{ref:o.reference,track:!!trackMode});
   dialog.dataset.mode=trackMode?'track':'details';
   $('.dko-dialog-top h2').textContent=trackMode?'رحلة طلبكِ':'تفاصيل الطلب';
   const body=$('.dko-dialog-body'); body.replaceChildren();
@@ -226,7 +227,7 @@ function details(o,trackMode){
   if(!dialog.open)dialog.showModal();body.scrollTop=0;
 }
 function render(){
-  ui?.set('orders','filter',active);ui?.set('orders','sort',$('select').value);
+  ui?.set('orders','filter',active);ui?.set('orders','sort',$('select').value);ui?.set('orders','search',$('input').value);
   const list=$('.dko-list'),q=$('input').value.trim().toLowerCase(),sort=$('select').value;
   list.replaceChildren();
   const visible=orders
@@ -272,5 +273,5 @@ if(new URLSearchParams(location.search).get('demo_review')==='1'){
   if(sample){const copy={...sample,previewSample:true,reference:'DEMO-REVIEW-'+sample.reference, demoStatus:'delivered'};if(!orders.some(o=>o.reference===copy.reference))orders.unshift(copy);}
 }
 setupSamples();render();
-const ref=new URLSearchParams(location.search).get('order'),match=orders.find(o=>o.reference===ref); if(match) details(match,new URLSearchParams(location.search).get('order_view')!=='details');
+const params=new URLSearchParams(location.search),savedDialog=ui?.get('orders','dialog'),ref=params.get('order')||savedDialog?.ref,match=orders.find(o=>o.reference===ref);if(match)details(match,params.has('order')?params.get('order_view')!=='details':savedDialog.track);const pendingReview=D?.get('order-review-open');if(pendingReview){const order=orders.find(o=>o.reference===pendingReview);if(order&&statusIndex(order)===4)reviewOrder(order);}
 })();

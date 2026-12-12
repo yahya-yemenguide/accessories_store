@@ -1,0 +1,213 @@
+{
+  "resources/js/front/checkout/checkout.js": [
+    {
+      "old": "const draftKey='dkc-checkout-draft-v13';const fingerprint=JSON.stringify(orderItems.map(p=>[p.lineKey,p.quantity]));const draft=readJSON(draftKey,null);",
+      "new": "const draftKey='dkc-checkout-draft-v13',D=window.DKDraft;const fingerprint=JSON.stringify(orderItems.map(p=>[p.lineKey,p.quantity,p.price]));const draft=D?.get('checkout');const sameDraft=!!(draft&&draft.fingerprint===fingerprint&&draft.values);let restoringPayment=false;",
+      "count": 1
+    },
+    {
+      "old": "sessionStorage.setItem(draftKey,JSON.stringify({fingerprint,step,values}));",
+      "new": "D?.set('checkout',{fingerprint,step,unlocked,values});",
+      "count": 1
+    },
+    {
+      "old": "if(draft&&draft.fingerprint===fingerprint&&draft.values){",
+      "new": "if(sameDraft){",
+      "count": 1
+    },
+    {
+      "old": "/* Restart at first step after refresh to revalidate all decisions. */",
+      "new": "/* Restore the last still-valid stage after payment proof is checked. */",
+      "count": 1
+    },
+    {
+      "old": "let unlocked=0;let busy=false;",
+      "new": "let unlocked=0;let busy=false;const targetStep=sameDraft&&Number.isInteger(draft.step)?Math.max(0,Math.min(5,draft.step)):0;",
+      "count": 1
+    },
+    {
+      "old": "function resetProof(){proofVersion++;",
+      "new": "function resetProof(){proofVersion++;if(!restoringPayment)D?.vault.drop('checkout-proof');",
+      "count": 1
+    },
+    {
+      "old": "$('#coProofPreview').hidden=false;};img.onerror",
+      "new": "$('#coProofPreview').hidden=false;if(!restoringPayment&&D){D.fileData(file).then(record=>{if(version===proofVersion&&proofValid)D.vault.save('checkout-proof',{signature:paymentSignature(),record})}).catch(D.warn);}};img.onerror",
+      "count": 1
+    },
+    {
+      "old": "function saveDraft(){",
+      "new": "const paymentSignature=()=>JSON.stringify([fingerprint,grandTotal(),val('deliveryMethod'),val('wallet'),val('payMode')]);\nfunction savePayment(){if(restoringPayment||!D)return;if(isTransfer())D.vault.save('checkout-payment',{signature:paymentSignature(),reference:field('transferReference').value,confirmed:field('transferConfirmed').checked});else D.vault.drop('checkout-payment');}\nfunction saveDraft(){",
+      "count": 1
+    },
+    {
+      "old": "form.addEventListener('change',e=>{syncTotals();syncPayment();syncSchedule();saveDraft()});",
+      "new": "form.addEventListener('change',e=>{syncTotals();syncPayment();syncSchedule();saveDraft();savePayment()});form.addEventListener('input',e=>{saveDraft();if(e.target.name==='transferReference')savePayment()});",
+      "count": 1
+    },
+    {
+      "old": "sessionStorage.removeItem(draftKey);",
+      "new": "sessionStorage.removeItem(draftKey);D?.clear('checkout');D?.vault.drop('checkout-proof');D?.vault.drop('checkout-payment');",
+      "count": 1
+    },
+    {
+      "old": "}});show();})();",
+      "new": "}});\nasync function resume(){step=targetStep;show();if(!sameDraft||!count){if(!sameDraft){D?.clear('checkout');D?.vault.drop('checkout-proof');D?.vault.drop('checkout-payment');}return;}restoringPayment=true;busy=true;root.inert=true;next.disabled=true;try{if(isTransfer()&&D){const [payment,savedProof]=await Promise.all([D.vault.load('checkout-payment'),D.vault.load('checkout-proof')]);if(payment?.signature===paymentSignature()){field('transferReference').value=String(payment.reference||'').slice(0,80);field('transferConfirmed').checked=payment.confirmed===true;}if(savedProof?.signature===paymentSignature()&&D.restoreFile(savedProof.record,proof,['image/jpeg','image/png','image/webp'],5*1024*1024)){proof.dispatchEvent(new Event('change'));try{await Promise.race([$('#coProofImage').decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('image timeout')),1800))])}catch{}if($('#coProofImage').complete&&$('#coProofImage').naturalWidth>0){proofValid=true;proof.setCustomValidity('');$('#coProofName').textContent=proof.files[0].name;$('#coProofPreview').hidden=false;}}}let reached=0;for(let i=0;i<targetStep;i++){step=i;show();if(!validateStep())break;reached=i+1;}step=reached;unlocked=reached;show();if(reached<targetStep)status.textContent='استعدنا مسودتكِ؛ راجعي هذه الخطوة لأن أحد الاختيارات يحتاج تحققًا من جديد.';saveDraft();window.dispatchEvent(new Event('dk:state-restored'));}finally{restoringPayment=false;busy=false;root.inert=false;next.disabled=false;}}\nresume().catch(()=>{restoringPayment=false;busy=false;root.inert=false;next.disabled=false;show();status.textContent='تعذر استعادة جزء من المسودة. راجعي البيانات قبل المتابعة.';});})();",
+      "count": 1
+    }
+  ],
+  "resources/js/front/customer/customer-chat.js": [
+    {
+      "old": "const clearImage=()=>{attachment=null;",
+      "new": "const clearImage=()=>{attachment=null;window.DKDraft?.vault.drop('chat-image');",
+      "count": 1
+    },
+    {
+      "old": "attachment=reader.result;preview.querySelector('img').src=attachment;",
+      "new": "attachment=reader.result;window.DKDraft?.vault.save('chat-image',{data:attachment});preview.querySelector('img').src=attachment;",
+      "count": 1
+    },
+    {
+      "old": "const returnURL=new URL(location.href), returnRef=returnURL.searchParams.get('return_order');",
+      "new": "const D=window.DKDraft,remembered=D?.get('chat');if(remembered){const replyTarget=messages.find(m=>m.id===remembered.reply&&!m.deleted),editTarget=messages.find(m=>m.id===remembered.edit&&allowed(m,600000)&&m.text);if(editTarget){editing=editTarget;editBox.hidden=false;q('.dkc-chat-send').setAttribute('aria-label','حفظ التعديل');q('.dkc-chat-send i').className='bi bi-check-lg';}else if(replyTarget){reply=replyTarget;replyBox.hidden=false;replyBox.querySelector('span').textContent=reply.text||'صورة';}input.value=String(remembered.text||'').slice(0,2000);}let imageTouched=false;file.addEventListener('change',()=>{imageTouched=true});root.addEventListener('click',e=>{if(e.target.closest('[data-chat-remove], [data-edit-cancel]'))imageTouched=true;});if(D&&!editing)D.vault.load('chat-image').then(v=>{if(!imageTouched&&!attachment&&!editing&&v&&typeof v.data==='string'&&/^data:image\\/(jpeg|png|webp|gif);base64,/.test(v.data)){attachment=v.data;preview.querySelector('img').src=attachment;preview.hidden=false;}});const remember=()=>{const text=input.value;if(!text&&!reply&&!editing)D?.clear('chat');else D?.set('chat',{text,reply:reply?.id||null,edit:editing?.id||null});};input.addEventListener('input',remember);root.addEventListener('click',()=>queueMicrotask(remember));form.addEventListener('submit',()=>queueMicrotask(remember));window.addEventListener('pagehide',remember);\nconst returnURL=new URL(location.href), returnRef=returnURL.searchParams.get('return_order');",
+      "count": 1
+    },
+    {
+      "old": "  returnURL.searchParams.delete('return_order');",
+      "new": "  remember();returnURL.searchParams.delete('return_order');",
+      "count": 1
+    },
+    {
+      "old": "sessionStorage.setItem(key,JSON.stringify(messages))}catch{status.textContent='تعذر حفظ المعاينة في هذه الجلسة.'}",
+      "new": "sessionStorage.setItem(key,JSON.stringify(messages));return true}catch{status.textContent='تعذر حفظ المعاينة في هذه الجلسة.';return false}",
+      "count": 1
+    },
+    {
+      "old": "editing.text=text;editing.edited=true;cancelEdit();clearImage();save();render(false);return",
+      "new": "const oldText=editing.text,oldEdited=editing.edited;editing.text=text;editing.edited=true;if(!save()){editing.text=oldText;editing.edited=oldEdited;return;}cancelEdit();clearImage();render(false);return",
+      "count": 1
+    },
+    {
+      "old": "input.value='';clearReply();clearImage();emoji.hidden=true;toggle.setAttribute('aria-expanded','false');save();render()",
+      "new": "if(!save()){messages.pop();return;}input.value='';clearReply();clearImage();emoji.hidden=true;toggle.setAttribute('aria-expanded','false');render()",
+      "count": 1
+    }
+  ],
+  "resources/js/front/customer/customer-profile.js": [
+    {
+      "old": "paint();personal.addEventListener('submit'",
+      "new": "paint();const D=window.DKDraft,personalNames=['name','email','phone','phoneAlt'];const pd=D?.get('profile-personal');if(pd){for(const k of ['name','email'])if(typeof pd[k]==='string')personal.elements[k].value=pd[k];for(const k of ['phone','phoneAlt'])if(typeof pd[k]==='string')setPhone(personal,k,pd[k]);}function rememberPersonal(){D?.set('profile-personal',{name:personal.elements.name.value,email:personal.elements.email.value,phone:getPhone(personal,'phone'),phoneAlt:getPhone(personal,'phoneAlt')});}personal.addEventListener('input',rememberPersonal);personal.addEventListener('change',rememberPersonal);personal.addEventListener('submit'",
+      "count": 1
+    },
+    {
+      "old": "status.textContent=persist(next)?'تم الحفظ':'تعذر الحفظ';paint()",
+      "new": "const ok=persist(next);status.textContent=ok?'تم الحفظ':'تعذر الحفظ';if(ok)D?.clear('profile-personal');paint()",
+      "count": 1
+    },
+    {
+      "old": "if(commit(next))dialog.close();else",
+      "new": "if(commit(next)){D?.clear('profile-address');dialog.close();}else",
+      "count": 1
+    },
+    {
+      "old": "wrap.append(card)})}render();})();",
+      "new": "wrap.append(card)})}render();const ad=D?.get('profile-address');const addressFingerprint=()=>JSON.stringify(addresses);const names=[...fields,'default'];if(ad&&ad.fingerprint===addressFingerprint()&&Number.isInteger(ad.index)&&ad.index>=-1&&ad.index<addresses.length){open(ad.index);D.apply(form,ad.values,names);}function rememberAddress(){if(dialog.open)D?.set('profile-address',{index:editing,fingerprint:addressFingerprint(),values:D.fields(form,names)});}form.addEventListener('input',rememberAddress);form.addEventListener('change',rememberAddress);root.addEventListener('click',()=>queueMicrotask(rememberAddress));dialog.addEventListener('close',()=>D?.clear('profile-address'));window.addEventListener('pagehide',rememberAddress);})();",
+      "count": 1
+    }
+  ],
+  "resources/js/front/home/contact.js": [
+    {
+      "old": "const form = root.querySelector('#dkcMessageForm');",
+      "new": "const form = root.querySelector('#dkcMessageForm');\n  const draft=window.DKDraft?.bindForm(form,'contact',['name','phone','email','subject','message']);",
+      "count": 1
+    },
+    {
+      "old": "دون حفظ بياناتكِ أو نص رسالتكِ.",
+      "new": "دون إرسال بياناتكِ أو نص رسالتكِ؛ تحفظ المسودة مؤقتًا في هذه الجلسة فقط.",
+      "count": 1
+    }
+  ],
+  "resources/js/front/customer/customer-account.js": [
+    {
+      "old": "try{sessionStorage.removeItem(key)}catch{}location.href=document.body.dataset.dkAuth",
+      "new": "window.DKDraft?.clearAll();try{sessionStorage.removeItem(key)}catch{}location.href=document.body.dataset.dkAuth",
+      "count": 1
+    }
+  ],
+  "resources/js/front/catalog/product-details.js": [
+    {
+      "old": "let qty=1,timer;",
+      "new": "const D=window.DKDraft;const selectedDraft=D?.get('product-options');let qty=Number.isInteger(selectedDraft?.qty)?Math.max(1,Math.min(99,selectedDraft.qty)):1,timer;",
+      "count": 1
+    },
+    {
+      "old": "function render(){qtyEl.textContent=qty;",
+      "new": "function rememberOptions(){D?.set('product-options',{qty,size:root.querySelector('[data-sizes] input:checked')?.value||'',zoom:lightbox.open});}function render(){qtyEl.textContent=qty;",
+      "count": 1
+    },
+    {
+      "old": "window.addEventListener('storage',render);render();})();",
+      "new": "window.addEventListener('storage',render);if(selectedDraft?.size){const selected=[...root.querySelectorAll('[data-sizes] input')].find(i=>i.value===selectedDraft.size&&window.dkProductOptions?.readLine(id+':'+i.value));if(selected)selected.checked=true;}if(selectedDraft?.zoom)try{lightbox.showModal()}catch{}root.addEventListener('click',()=>queueMicrotask(rememberOptions));root.addEventListener('change',rememberOptions);lightbox.addEventListener('close',rememberOptions);window.addEventListener('pagehide',rememberOptions);render();})();",
+      "count": 1
+    },
+    {
+      "old": "reader.onload=()=>{photo=reader.result;preview()}",
+      "new": "reader.onload=()=>{photo=reader.result;window.DKDraft?.vault.save('review-photo',{data:photo});preview()}",
+      "count": 1
+    },
+    {
+      "old": "()=>{photo='';preview()}",
+      "new": "()=>{photo='';window.DKDraft?.vault.drop('review-photo');preview()}",
+      "count": 1
+    },
+    {
+      "old": "q('[data-cancel]').onclick=()=>prepare();",
+      "new": "q('[data-cancel]').onclick=()=>{prepare();window.DKDraft?.vault.drop('review-photo');};",
+      "count": 1
+    },
+    {
+      "old": "items=edit?items.map(x=>x.id===entry.id?entry:x):[entry,...items];",
+      "new": "const previousItems=items;items=edit?items.map(x=>x.id===entry.id?entry:x):[entry,...items];",
+      "count": 1
+    },
+    {
+      "old": "save();q('[data-error]').textContent='';filter='all';",
+      "new": "if(!save()){items=previousItems;return;}window.DKDraft?.clear('product-review');window.DKDraft?.vault.drop('review-photo');q('[data-error]').textContent='';filter='all';",
+      "count": 1
+    },
+    {
+      "old": "mobile.addEventListener('change',()=>{if(!panel.hidden)toggle(false)});render()})();",
+      "new": "mobile.addEventListener('change',()=>{if(!panel.hidden)toggle(false)});const D=window.DKDraft,rd=D?.get('product-review');if(rd){const editTarget=items.find(x=>x.id===rd.edit&&x.own),parentTarget=items.find(x=>x.id===rd.parent);prepare(parentTarget||null,editTarget||null);input.value=String(rd.text||'').slice(0,input.maxLength>0?input.maxLength:4000);setRating(Number.isInteger(rd.rating)?Math.max(0,Math.min(5,rd.rating)):0);if([...panel.querySelectorAll('[data-filter]')].some(b=>b.dataset.filter===rd.filter)){filter=rd.filter;panel.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===filter));}if(Array.isArray(rd.expanded))expanded=new Set(rd.expanded.filter(id=>items.some(x=>x.id===id)));if(rd.open)toggle(true);}let photoTouched=false;q('[data-file]').addEventListener('change',()=>{photoTouched=true});panel.addEventListener('click',e=>{if(e.target.closest('[data-cancel],[data-preview] button,[data-publish]'))photoTouched=true;});D?.vault.load('review-photo').then(v=>{if(!photoTouched&&v&&typeof v.data==='string'&&/^data:image\\/(jpeg|png|webp);base64,/.test(v.data)){photo=v.data;preview();}});function rememberReview(){D?.set('product-review',{text:input.value,rating,parent:parent?.id||null,edit:edit?.id||null,filter,expanded:[...expanded],open:!panel.hidden});}input.addEventListener('input',rememberReview);panel.addEventListener('click',()=>queueMicrotask(rememberReview));root.querySelector('[data-toggle]').addEventListener('click',()=>queueMicrotask(rememberReview));window.addEventListener('pagehide',rememberReview);render()})();",
+      "count": 1
+    }
+  ],
+  "resources/js/front/components/sidebar.js": [
+    {
+      "old": "const isOpen = () => root.classList.contains('is-open');",
+      "new": "const isOpen = () => root.classList.contains('is-open');\n  const D=window.DKDraft;",
+      "count": 1
+    },
+    {
+      "old": "root.classList.remove('is-open');",
+      "new": "root.classList.remove('is-open');D?.set('drawer',false);",
+      "count": 1
+    },
+    {
+      "old": "root.classList.add('is-open');",
+      "new": "root.classList.add('is-open');D?.set('drawer',true);",
+      "count": 1
+    },
+    {
+      "old": "window.matchMedia('(min-width: 1100px)').addEventListener",
+      "new": "if(D?.get('drawer')===true&&!matchMedia('(min-width: 1100px)').matches&&performance.getEntriesByType('navigation')[0]?.type==='reload')open();\n  window.matchMedia('(min-width: 1100px)').addEventListener",
+      "count": 1
+    }
+  ],
+  "resources/js/front/catalog/catalog-links.js": [
+    {
+      "old": "if(form)form.action=base;",
+      "new": "if(form){form.action=base;window.DKDraft?.bindForm(form,'header-search',['q']);}",
+      "count": 1
+    }
+  ]
+}
