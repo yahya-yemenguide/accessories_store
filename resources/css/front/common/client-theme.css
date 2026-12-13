@@ -39,3 +39,26 @@ html[data-dk-theme="dark"] .dks-mini-dark{background:#2e190f!important;color:#f2
 html[data-dk-theme="dark"] dialog{color:var(--dk-night-ink);background-color:var(--dk-night-panel);border-color:var(--dk-night-line)}
 html[data-dk-theme="dark"] dialog::backdrop{background-color:#110b08b8}
 }
+
+/* Night finish: the original scalloped SVG trim contains baked-in day colors.
+   Only its palette changes; geometry and responsive dimensions remain original. */
+@media screen{
+html[data-dk-theme="dark"] #siteHeader.front-header::after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22p%22%3E%3Cstop%20stop-color%3D%22%23231610%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2340291c%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a1a12%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%23ad804b%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23e8c17c%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ad804b%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%200H1200V10%20C1010%2038%20826%2018%20650%2020%20C621%2020%20615%2032%20600%2036%20C585%2032%20579%2020%20550%2020%20C374%2018%20190%2038%200%2010Z%22%20fill%3D%22url%28%23p%29%22%2F%3E%3Cpath%20d%3D%22M0%2010%20C190%2038%20374%2018%20550%2020%20C579%2020%20585%2032%20600%2036%20C615%2032%20621%2020%20650%2020%20C826%2018%201010%2038%201200%2010%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%222.8%22%2F%3E%3Cpath%20d%3D%22M0%206%20C190%2034%20374%2014%20550%2016%20C579%2016%20585%2028%20600%2032%20C615%2028%20621%2016%20650%2016%20C826%2014%201010%2034%201200%206%22%20fill%3D%22none%22%20stroke%3D%22%23b48752%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E")!important;filter:drop-shadow(0 4px 4px #110b0860)}
+html[data-dk-theme="dark"] #siteHeader .royal-center-jewel{color:#e8c17c}
+/* Native scrollbars, including dialogs, review sheets and chat lists.
+   Do not change sizes, direction, overflow or the custom royal page rail. */
+html[data-dk-theme="dark"],
+html[data-dk-theme="dark"] :where(body.front-body,body.dk-auth-page),
+html[data-dk-theme="dark"] :where(body.front-body,body.dk-auth-page) *,
+html[data-dk-theme="dark"] .smart-reviews-panel .reviews-scroll-area{
+  scrollbar-color:#b78a52 #261a14!important;
+}
+html[data-dk-theme="dark"] :where(body.front-body,body.dk-auth-page) *::-webkit-scrollbar-track,
+html[data-dk-theme="dark"] :where(body.front-body,body.dk-auth-page) *::-webkit-scrollbar-corner,
+html[data-dk-theme="dark"] .smart-reviews-panel .reviews-scroll-area::-webkit-scrollbar-track{background:#261a14!important;border-color:#5b3e28!important}
+html[data-dk-theme="dark"] :where(body.front-body,body.dk-auth-page) *::-webkit-scrollbar-thumb,
+html[data-dk-theme="dark"] .smart-reviews-panel .reviews-scroll-area::-webkit-scrollbar-thumb{background:#b78a52!important;border-color:#261a14!important}
+html[data-dk-theme="dark"] :where(body.front-body,body.dk-auth-page) *::-webkit-scrollbar-button{background-color:#302018!important;border-color:#5b3e28!important;color:#e8c17c!important}
+/* Bootstrap's native components and input widgets use these inherited colors. */
+html[data-dk-theme="dark"]{--bs-body-bg:#17110e;--bs-body-color:#fff0d4;--bs-secondary-bg:#302018;--bs-tertiary-bg:#40291c;--bs-border-color:#93673d;--bs-emphasis-color:#fff0d4;--bs-secondary-color:#dcc2a2;--bs-link-color:#e8c17c;--bs-link-hover-color:#ffe5b1}
+}

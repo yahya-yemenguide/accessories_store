@@ -4,7 +4,7 @@ if(window.DKTheme)return;
 const doc=document, html=doc.documentElement, key='dkc-settings-v1', modes=['light','dark','system'];
 const system=matchMedia('(prefers-color-scheme: dark)');
 const read=()=>{try{const v=JSON.parse(localStorage.getItem(key)||'{}');return modes.includes(v?.theme)?v.theme:'light'}catch{return 'light'}};
-let mode=read(),ready=false,compiled=false,frame=0,originalMeta=doc.querySelector('meta[name="theme-color"]')?.content;
+let mode=read(),ready=false,compiled=false,frame=0,originalMeta=html.dataset.dkThemeOriginalMeta??doc.querySelector('meta[name="theme-color"]')?.content;
 const scope='html[data-dk-theme="dark"]';
 const excluded=/(?:\.dkri(?:\b|[-_])|#dkRoyalIntro\b|\.dak-rail(?:\b|[-_])|\.dks-mini(?:\b|[-_])|\.dk-theme-(?:toggle|drawer|auth)\b)/i;
 const accent=/(?:[-_](?:gold|jewel|medal|medallion|emblem|seal|badge|avatar|orb|gem|crown|discount|selected|pill|symbol|stars?|coin|spark|check|cart|add|price-tag)(?:\b|[-_])|\.dk-account-cta\b|\[aria-(?:pressed|current|selected)\s*=\s*["']?(?:true|page)|\.is-active\b|\.active\b|:checked)/i;
@@ -64,7 +64,7 @@ function compileRule(rule){if(rule.type===1&&rule.style&&rule.selectorText){cons
  if(p.startsWith('--')){if(p.startsWith('--dk-night-')||(!colors(v).length&&!v.includes('var(')))continue;for(const r of ['bg','text','border','shadow'])declarations.push('--dk-night-'+r+'-'+p.slice(2)+':'+aliases(transform(v,r,sel),r)+priority+';');
  // Web-component palettes are consumed by the shadow DOM, not by these rules.
  const r=varRole(p);if(/emoji-picker|\.iti\b/.test(sel)&&r)declarations.push(p+':'+transform(v,r,sel)+priority+';');continue;}
- const r=role(p);if(!r)continue;const next=(r==='bg'&&keepBg)||(r==='text'&&keepText)?v:aliases(transform(v,r,sel),r);declarations.push(p+':'+next+priority+';');}
+ if(p==='scrollbar-color'){if(v.trim()!=='auto')declarations.push(p+':#b78a52 #261a14'+priority+';');continue;}const r=role(p);if(!r)continue;const next=(r==='bg'&&keepBg)||(r==='text'&&keepText)?v:aliases(transform(v,r,sel),r);declarations.push(p+':'+next+priority+';');}
  if(declarations.length)result.push(prefix+'{'+declarations.join('')+'}');}return result.join('\n');}
  // Preserve responsive and feature queries, never alter keyframes or font files.
  if((rule.type===4||rule.type===12)&&rule.cssRules){const pre=rule.cssText.slice(0,rule.cssText.indexOf('{'));const inner=[...rule.cssRules].map(compileRule).filter(Boolean).join('\n');return inner?pre+'{'+inner+'}':'';}return '';}
@@ -81,10 +81,15 @@ function init(){if(ready)return;ready=true;
  // Auth has no storefront header: insert a matching control by each return link.
  if(doc.body.classList.contains('dk-auth-page'))doc.querySelectorAll('.dk-auth-home').forEach(a=>a.after(button('dk-theme-auth',true)));
  doc.addEventListener('click',e=>{const b=e.target.closest?.('[data-dk-theme-toggle]');if(b){e.preventDefault();toggle();}});
- apply();
+ // Compile every parsed page stylesheet before showing the storefront.
+ try{apply();}finally{delete html.dataset.dkThemePending;}
  // Page-specific CSS is normally inline; only refresh if a genuinely new style is added.
  if(window.MutationObserver){const observer=new MutationObserver(records=>{const changed=records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&n.tagName==='STYLE'&&!n.hasAttribute('data-dk-theme-style')&&n.id!=='dkDarkCompiled'));if(!changed)return;compiled=false;if(html.dataset.dkTheme==='dark'){cancelAnimationFrame(frame);frame=requestAnimationFrame(build);}});observer.observe(doc.documentElement,{childList:true,subtree:true});}
 }
 apply();system.addEventListener?.('change',()=>{if(mode==='system')apply()});window.addEventListener('storage',e=>{if(e.key===key||e.key===null){mode=read();apply();}});window.addEventListener('pageshow',()=>{mode=read();apply();});
-if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});else init();
+if(doc.readyState==='loading'){
+ // The DOM is complete at interactive; do not wait for external deferred modules.
+ doc.addEventListener('readystatechange',()=>{if(doc.readyState!=='loading')init()});
+ doc.addEventListener('DOMContentLoaded',init,{once:true});
+}else init();
 })();

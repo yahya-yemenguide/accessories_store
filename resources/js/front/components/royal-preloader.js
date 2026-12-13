@@ -1,3 +1,33 @@
+/* Apply the storefront preference in the HEAD, before the first paint.
+   The original royal preloader below is unchanged. */
+(function () {
+    'use strict';
+    var root = document.documentElement;
+    var mode = 'light';
+    try {
+        var saved = JSON.parse(localStorage.getItem('dkc-settings-v1') || '{}');
+        if (saved && ['light', 'dark', 'system'].indexOf(saved.theme) !== -1) mode = saved.theme;
+    } catch (_) {}
+    var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.dkTheme = dark ? 'dark' : 'light';
+    root.dataset.dkThemeMode = mode;
+    if (!dark) return;
+    root.dataset.dkThemePending = '1';
+    var style = document.createElement('style');
+    style.setAttribute('data-dk-theme-style', 'bootstrap');
+    // Keep layout measurable while the final dark stylesheet is compiled.
+    // Do not conceal or delay the original royal intro.
+    style.textContent = '@media screen{html[data-dk-theme="dark"]{background-color:#17110e;color-scheme:dark}html[data-dk-theme="dark"][data-dk-theme-pending] body{background:#17110e!important;color:#fff0d4!important}html[data-dk-theme="dark"][data-dk-theme-pending] body > :not(#dkRoyalIntro){opacity:0!important;pointer-events:none!important;transition:none!important}}';
+    document.head.appendChild(style);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) root.dataset.dkThemeOriginalMeta = meta.content;
+    if (meta) meta.content = '#17110e';
+    // Fail open if the theme module is missing; never leave a blank screen.
+    document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(function () { delete root.dataset.dkThemePending; }, 0);
+    }, {once:true});
+}());
+
 /* Original royal opening: five visible seconds, then 750ms fade. */
 (function () {
     'use strict';
