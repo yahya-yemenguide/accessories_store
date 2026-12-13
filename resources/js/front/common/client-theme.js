@@ -93,3 +93,27 @@ if(doc.readyState==='loading'){
  doc.addEventListener('DOMContentLoaded',init,{once:true});
 }else init();
 })();
+
+/* Storefront royal back-to-top: independent of theme, AJAX and draft storage. */
+(()=>{'use strict';
+ const doc=document;
+ function initRoyalTop(){
+  if(!doc.body?.classList.contains('front-body')||doc.getElementById('dkRoyalTop'))return;
+  const button=doc.createElement('button');button.type='button';button.id='dkRoyalTop';button.className='dk-royal-top';
+  button.setAttribute('aria-label','العودة إلى أعلى الصفحة');button.title='العودة إلى أعلى الصفحة';button.tabIndex=-1;button.setAttribute('aria-hidden','true');
+  button.innerHTML='<svg class="dk-royal-top__ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dk-royal-top__track" cx="28" cy="28" r="25"/><circle class="dk-royal-top__progress" cx="28" cy="28" r="25" pathLength="100"/></svg><svg class="dk-royal-top__arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7M8 5l4-4 4 4M12 5v16"/></svg><span class="dk-royal-top__gem" aria-hidden="true"></span>';
+  doc.body.append(button);const progress=button.querySelector('.dk-royal-top__progress');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let frame=0,lastVisible=false,lastClearance=-1,lastPercent=-1;
+  function paint(){frame=0;const scrolling=doc.scrollingElement||doc.documentElement;const y=Math.max(0,scrolling.scrollTop);const max=Math.max(0,scrolling.scrollHeight-scrolling.clientHeight);const visible=y>Math.max(260,Math.min(420,innerHeight*.45))&&max>0;
+   if(visible!==lastVisible){lastVisible=visible;button.classList.toggle('is-visible',visible);button.tabIndex=visible?0:-1;button.setAttribute('aria-hidden',String(!visible));if(!visible&&doc.activeElement===button)button.blur();}
+   const pct=max?Math.max(0,Math.min(100,Math.round(y/max*100))):0;if(pct!==lastPercent){lastPercent=pct;progress.style.strokeDashoffset=String(100-pct);}
+   // Clear fixed account navigation and the cart checkout bar, if actually visible.
+   let clearance=0;for(const el of doc.querySelectorAll('.dka-dock,.dc-summary .dc-total,.dc-summary .dc-checkout')){const cs=getComputedStyle(el);if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden'||!el.getClientRects().length)continue;const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&r.bottom>=innerHeight-50)clearance=Math.max(clearance,Math.ceil(innerHeight-r.top));}
+   if(clearance!==lastClearance){lastClearance=clearance;button.style.setProperty('--dk-top-clearance',clearance+'px');}
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(paint);}
+  button.addEventListener('click',()=>{window.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'});});
+  window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});window.addEventListener('pageshow',schedule);window.addEventListener('load',schedule,{once:true});window.addEventListener('dk:royal-ready',schedule);schedule();
+ }
+ if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',initRoyalTop,{once:true});else initRoyalTop();
+})();

@@ -62,3 +62,92 @@ html[data-dk-theme="dark"] :where(body.front-body,body.dk-auth-page) *::-webkit-
 /* Bootstrap's native components and input widgets use these inherited colors. */
 html[data-dk-theme="dark"]{--bs-body-bg:#17110e;--bs-body-color:#fff0d4;--bs-secondary-bg:#302018;--bs-tertiary-bg:#40291c;--bs-border-color:#93673d;--bs-emphasis-color:#fff0d4;--bs-secondary-color:#dcc2a2;--bs-link-color:#e8c17c;--bs-link-hover-color:#ffe5b1}
 }
+
+/* Footer: use the exact night masthead palette, without changing the day theme. */
+@media screen {
+  html[data-dk-theme="dark"] #darFooter.akf {
+    --ak-gold:#e8c17c;
+    --ak-light:#f3dbb5;
+    --ak-ink:#fff0d4;
+    --ak-line:#93673d66;
+    background:linear-gradient(115deg,#231610,#40291c 48%,#2a1a12)!important;
+    color:var(--ak-ink)!important;
+  }
+  html[data-dk-theme="dark"] #darFooter.akf::before {
+    background:repeating-linear-gradient(113deg,transparent 0,transparent 173px,#e8c17c0c 174px,transparent 176px,transparent 280px),radial-gradient(ellipse at 50% 32%,#b58a5010,transparent 57%)!important;
+  }
+  html[data-dk-theme="dark"] #darFooter .akf__wave path[fill="#35180f"] {fill:#302018!important}
+  html[data-dk-theme="dark"] #darFooter .akf__brand {
+    background:radial-gradient(circle at 50% 20%,#533723,#291910 74%)!important;
+    border-color:#c99d60!important;
+  }
+  html[data-dk-theme="dark"] #darFooter .akf__heading,
+  html[data-dk-theme="dark"] #darFooter .akf__fold>.akf__toggle {
+    background:linear-gradient(145deg,#533723,#291910)!important;
+    border-color:#93673d!important;
+    color:#fff0d4!important;
+    box-shadow:inset 0 1px 2px #d9a46d44,0 5px 12px #0005!important;
+  }
+  html[data-dk-theme="dark"] #darFooter .akf__credit,
+  html[data-dk-theme="dark"] #darFooter .akf__payment-title,
+  html[data-dk-theme="dark"] #darFooter .akf__wallets>span,
+  html[data-dk-theme="dark"] #darFooter .akf__fold.akf--open>.akf__links {
+    background:linear-gradient(145deg,#352319,#251912)!important;
+    border-color:#93673d!important;
+  }
+  html[data-dk-theme="dark"] #darFooter :is(.akf__about p,.akf__links>a,.akf__links>span,.akf__credit span,.akf__base p) {color:#dcc2a2!important}
+  html[data-dk-theme="dark"] #darFooter :is(.akf__links i,.akf__heading i,.akf__tagline span,.akf__divider,.akf__credit i,.akf__brand small) {color:#e8c17c!important}
+  html[data-dk-theme="dark"] #darFooter .akf__links a:hover {color:#ffe5b1!important}
+}
+
+/* Royal reviews: SVG paint is independent of CSS background conversion.
+   Keep the ornamental gold frame and its original geometry in both themes. */
+@media screen {
+  html[data-dk-theme="dark"] #darReviews .dk-review__frame linearGradient[id^="dkrInside"] stop:nth-child(1),
+  html[data-dk-theme="dark"] .dk-review__crown-frame linearGradient[id="dkr10Pearl"] stop:nth-child(1) {stop-color:#40291c!important}
+  html[data-dk-theme="dark"] #darReviews .dk-review__frame linearGradient[id^="dkrInside"] stop:nth-child(2),
+  html[data-dk-theme="dark"] .dk-review__crown-frame linearGradient[id="dkr10Pearl"] stop:nth-child(2) {stop-color:#302018!important}
+  html[data-dk-theme="dark"] #darReviews .dk-review__frame linearGradient[id^="dkrInside"] stop:nth-child(3),
+  html[data-dk-theme="dark"] .dk-review__crown-frame linearGradient[id="dkr10Pearl"] stop:nth-child(3) {stop-color:#231610!important}
+  html[data-dk-theme="dark"] #darReviews .dk-review__frame path[fill^="url(#dkrInside"] {stroke:#d5ac70!important}
+  html[data-dk-theme="dark"] .dk-review__crown-frame path:nth-of-type(2) {stroke:#d5ac70!important}
+  html[data-dk-theme="dark"] #darReviews :is(.dk-review__copy,.dk-review__card-top strong,.dk-review__store-name) {color:#fff0d4!important;text-shadow:none!important}
+  html[data-dk-theme="dark"] #darReviews :is(.dk-review__buyer,.dk-review__store-name small) {color:#dcc2a2!important;text-shadow:none!important}
+  html[data-dk-theme="dark"] #darReviews :is(.dk-review__stars,.dk-review__quote) {color:#e8c17c!important}
+  html[data-dk-theme="dark"] #darReviews .dk-review__star-dim {color:#8a7664!important}
+  html[data-dk-theme="dark"] #darReviews .dk-review__jewel-halo {background:radial-gradient(circle,#e8c17c28, #a7773f1a 48%,transparent 70%)!important}
+  html[data-dk-theme="dark"] .dk-review__dialog--crown :is(.dk-review__dialog-brand-type,h3,legend,.dk-review__form>label) {color:#fff0d4!important;text-shadow:none!important}
+  html[data-dk-theme="dark"] .dk-review__dialog--crown :is(.dk-review__dialog-brand-type small,.dk-review__dialog-hint,.dk-review__form output) {color:#dcc2a2!important;text-shadow:none!important}
+  html[data-dk-theme="dark"] .dk-review__dialog--crown .dk-review__form textarea {background:#251912!important;color:#fff0d4!important;border-color:#93673d!important;box-shadow:inset 0 1px 4px #0005!important}
+  html[data-dk-theme="dark"] .dk-review__dialog--crown .dk-review__form textarea::placeholder {color:#dcc2a2!important}
+}
+
+/* Royal ascent button. Physical left keeps clear of the existing right rail. */
+.dk-royal-top{
+  --dk-top-size:60px;
+  position:fixed;left:max(19px,env(safe-area-inset-left,0px));bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + var(--dk-top-clearance,0px));
+  z-index:48;display:grid;place-items:center;width:var(--dk-top-size);height:var(--dk-top-size);padding:0;
+  border:1px solid #f4d79d;border-radius:50%;isolation:isolate;cursor:pointer;touch-action:manipulation;
+  color:#4a2816;background:radial-gradient(circle at 30% 17%,#fff2ca 0%,#e8c17c 39%,#b67d36 75%,#70441e 100%);
+  box-shadow:0 4px 0 #70421d,0 8px 18px #24120c66,inset 0 1px 2px #fff5d8;
+  opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px) scale(.9);
+  transition:opacity .2s,visibility .2s,transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.dk-royal-top.is-visible{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.dk-royal-top::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px solid #fff1c8a8;background:linear-gradient(145deg,#ffe8ab,#c38b43 65%,#f4d99b);box-shadow:inset 0 1px 2px #fff5d8,inset 0 -2px 3px #83502044;z-index:-1}
+.dk-royal-top__ring{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;transform:rotate(-90deg)}
+.dk-royal-top__track{stroke:#65401f50;fill:none;stroke-width:2}
+.dk-royal-top__progress{stroke:#fff5ce;fill:none;stroke-width:2.7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 2px #fff0b8)}
+.dk-royal-top__arrow{width:24px;height:24px;filter:drop-shadow(0 1px 0 #fff1b8);pointer-events:none}
+.dk-royal-top__gem{position:absolute;top:-3px;width:9px;height:9px;transform:rotate(45deg);background:linear-gradient(145deg,#f9acb2,#901d36 52%,#450b18);border:1px solid #f2cd88;box-shadow:0 1px 4px #2b100a66;pointer-events:none}
+.dk-royal-top:focus-visible{outline:2px solid #e8c17c;outline-offset:5px}
+@media(hover:hover){.dk-royal-top.is-visible:hover{transform:translateY(-4px);box-shadow:0 5px 0 #70421d,0 12px 24px #24120c77,inset 0 1px 2px #fff5d8}}
+.dk-royal-top.is-visible:active{transform:translateY(2px) scale(.96)}
+html[data-dk-theme="dark"] .dk-royal-top{border-color:#f1cf8a;box-shadow:0 4px 0 #5e3518,0 9px 25px #0009,0 0 16px #e8c17c26,inset 0 1px 2px #fff5d8}
+/* Never overlay a drawer, loading screen, form dialog or the review sheet. */
+html.dkri-loading .dk-royal-top,html[data-dk-theme-pending] .dk-royal-top,
+body:has(.mobile-sidebar.is-open,dialog[open],[data-dkr-modal]:not([hidden]),.modal.show) .dk-royal-top{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+@media(max-width:767.98px){.dk-royal-top{--dk-top-size:54px;left:max(13px,env(safe-area-inset-left,0px));bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + var(--dk-top-clearance,0px))}.dk-royal-top__arrow{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){.dk-royal-top{transition:none!important}}
+@media print{.dk-royal-top{display:none!important}}
