@@ -1,0 +1,6 @@
+/* Only the small administrative operation indicator; original designs unchanged. */
+#dkAdminToast{position:fixed;inset-inline-end:18px;bottom:18px;z-index:2147482990;max-width:min(420px,calc(100vw - 36px));background:#382014;color:#fff0cd;border:1px solid #c5984e;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px #0005;font:inherit;display:flex;align-items:center;gap:9px;direction:rtl}
+#dkAdminToast[hidden]{display:none}#dkAdminToast[data-kind="error"]{border-color:#f28787}.dka-ajax-spinner{display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:dka-ajax-spin .7s linear infinite;vertical-align:middle;margin-inline-start:8px}@keyframes dka-ajax-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.dka-ajax-spinner{animation:none}}
+
+/* A native modal is above the fixed overlay; conceal restored modal chrome only during the original intro. */
+html.dkri-loading dialog[open]{visibility:hidden!important}html.dkri-loading dialog[open]::backdrop{background:transparent!important;visibility:hidden!important}
