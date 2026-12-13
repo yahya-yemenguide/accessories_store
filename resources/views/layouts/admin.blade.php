@@ -1,4 +1,3 @@
-@php($dkStage2Scripts = require resource_path('views/admin/components/stage2-scripts.php'))
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -19,15 +18,14 @@
 </head>
 <body class="dk-admin" data-store-url="{{ url('/') }}">
 @include('admin.components.royal-preloader')
-<script>{!! $dkStage2Scripts->source('js/admin/components/sidebar.js') !!}</script>
+<script><?php echo (require resource_path('views/admin/components/stage2-scripts.php'))->source('js/admin/components/sidebar.js'); ?></script>
 <div class="da-overlay" data-close-menu hidden></div>
 @include('admin.components.sidebar')
 <div class="da-shell" id="daShell">
-@php ob_start(); @endphp
+<?php ob_start(); ?>
 @include('admin.components.header')
-@php $dkStage2Header = ob_get_clean(); @endphp
-{!! $dkStage2Scripts->html($dkStage2Header) !!}
-<main class="da-main" id="daMain">{!! $dkStage2Scripts->html($__env->yieldContent('content')) !!}</main>
+<?php echo (require resource_path('views/admin/components/stage2-scripts.php'))->html(ob_get_clean()); ?>
+<main class="da-main" id="daMain"><?php echo (require resource_path('views/admin/components/stage2-scripts.php'))->html($__env->yieldContent('content')); ?></main>
 </div>
 @foreach (['components/header.js'] as $file)
 <script>{!! file_get_contents(resource_path('js/admin/'.$file)) !!}</script>
