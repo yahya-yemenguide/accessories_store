@@ -1,3 +1,8 @@
+{{-- Storefront theme only: no dependency on admin files or loading timing. --}}
+@if(is_file(resource_path('css/front/common/client-theme.css')) && is_file(resource_path('js/front/common/client-theme.js')))
+<style data-dk-theme-style>{!! file_get_contents(resource_path('css/front/common/client-theme.css')) !!}</style>
+<script>{!! file_get_contents(resource_path('js/front/common/client-theme.js')) !!}</script>
+@endif
 <div id="dkRoyalIntro" class="dkri" role="status" aria-label="جاري تحميل دار الكردي" aria-hidden="true">
     <div class="dkri-aura" aria-hidden="true"></div>
     <div class="dkri-ribbon dkri-ribbon--a" aria-hidden="true"></div><div class="dkri-ribbon dkri-ribbon--b" aria-hidden="true"></div>

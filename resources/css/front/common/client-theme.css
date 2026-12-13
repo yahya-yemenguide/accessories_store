@@ -1,0 +1,41 @@
+/* Storefront-only colors. No changes to the royal loader, images or animation timing. */
+.dk-theme-toggle,.dk-theme-drawer,.dk-theme-auth{font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;border:1px solid #c99d60;border-radius:999px;background:linear-gradient(145deg,#fff5dc,#dcb578);color:#4b2818;box-shadow:0 3px 0 #a7773f,0 5px 10px #42200d24,inset 0 1px #fff7dd;transition:transform .2s,box-shadow .2s;white-space:nowrap;}
+.dk-theme-toggle:focus-visible,.dk-theme-drawer:focus-visible,.dk-theme-auth:focus-visible{outline:2px solid #e3b567;outline-offset:3px}
+.dk-theme-toggle:hover,.dk-theme-drawer:hover,.dk-theme-auth:hover{transform:translateY(-1px)}
+#siteHeader .search-shell:has(.dk-theme-toggle){display:flex!important;align-items:center;gap:8px}
+#siteHeader .search-shell:has(.dk-theme-toggle) .search-bar-form{flex:1 1 auto;width:auto!important;min-width:0}
+#siteHeader .dk-theme-toggle{width:43px;height:43px;flex:0 0 43px;padding:0;font-size:19px}
+.dk-theme-drawer{width:100%;min-height:45px;padding:10px 14px;font-weight:700;margin-block:6px;justify-content:flex-start;border-radius:13px}
+.dk-theme-drawer i{font-size:1.15rem}
+.dk-theme-auth{margin:10px auto 0;padding:8px 16px;min-height:37px;font-size:.84rem;display:flex;width:max-content;max-width:100%}
+@media(min-width:600px){#siteHeader .dk-theme-toggle{width:48px;height:48px;flex-basis:48px;font-size:21px}}
+@media(max-width:359px){#siteHeader .search-shell:has(.dk-theme-toggle){gap:5px}#siteHeader .dk-theme-toggle{width:39px;height:39px;flex-basis:39px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){.dk-theme-toggle,.dk-theme-drawer,.dk-theme-auth{transition:none}}
+@media screen{
+html[data-dk-theme="dark"]{color-scheme:dark;--dk-night-bg:#17110e;--dk-night-panel:#302018;--dk-night-raised:#40291c;--dk-night-input:#251912;--dk-night-ink:#fff0d4;--dk-night-muted:#dcc2a2;--dk-night-line:#93673d;--dk-night-gold:#e8c17c;--dk-night-ruby:#c15c70;--dk-night-shadow:0 12px 28px #0005;}
+html[data-dk-theme="dark"] body.front-body,html[data-dk-theme="dark"] body.dk-auth-page{background:radial-gradient(ellipse at 85% 0%,#79533230,transparent 54%),var(--dk-night-bg);color:var(--dk-night-ink)}
+html[data-dk-theme="dark"] .dk-theme-toggle,html[data-dk-theme="dark"] .dk-theme-drawer,html[data-dk-theme="dark"] .dk-theme-auth{background:linear-gradient(145deg,#e6c68c,#b47e3c);color:#2f170d;border-color:#e4b76a;box-shadow:0 3px 0 #76502c,0 5px 12px #0006,inset 0 1px #f7dba0}
+html[data-dk-theme="dark"] #siteHeader.front-header{background:linear-gradient(115deg,#231610,#40291c 48%,#2a1a12)!important;border-color:#93673d!important;box-shadow:0 7px 22px #0006!important}
+html[data-dk-theme="dark"] #siteHeader .kurdi-brand__type{color:#fff0d4!important}
+html[data-dk-theme="dark"] #siteHeader .kurdi-brand__type strong{text-shadow:0 1px 2px #0008!important}
+html[data-dk-theme="dark"] #siteHeader .kurdi-brand__type small{color:#e8c17c!important}
+html[data-dk-theme="dark"] #siteHeader .mobile-actions>.header-icon-btn,html[data-dk-theme="dark"] #siteHeader .menu-toggle-btn{color:#f5d69c!important;background:linear-gradient(145deg,#533723,#291910)!important;border-color:#93673d!important;box-shadow:0 3px 0 #1d120c,0 5px 12px #0005,inset 0 1px 2px #d9a46d44!important}
+html[data-dk-theme="dark"] #siteHeader .menu-lines span{background:#f2cd88!important}
+html[data-dk-theme="dark"] #siteHeader .search-bar-form{background:linear-gradient(145deg,#2a1b13,#352319)!important;border-color:#93673d!important;box-shadow:inset 0 1px 2px #0007,0 4px 12px #0005!important}
+html[data-dk-theme="dark"] #siteHeader .search-input,html[data-dk-theme="dark"] #siteHeader .search-btn{color:#fff0d4!important}
+html[data-dk-theme="dark"] #siteHeader .search-input::placeholder{color:#ccb49a!important}
+html[data-dk-theme="dark"] #siteHeader .desktop-nav-link:not(.active):not(.dk-account-cta){color:#f3dbb5!important}
+html[data-dk-theme="dark"] #siteHeader .dk-nav-dropdown__panel{background:linear-gradient(145deg,#40291c,#251912)!important;border-color:#93673d!important}
+html[data-dk-theme="dark"] #siteHeader .dk-nav-dropdown__panel>a{color:#fff0d4!important}
+html[data-dk-theme="dark"] #siteHeader .dk-nav-dropdown__panel>a:hover,html[data-dk-theme="dark"] #siteHeader .dk-nav-dropdown__panel>a[aria-current]{background:#573923!important;color:#fff0d4!important}
+html[data-dk-theme="dark"] .front-main input::placeholder,html[data-dk-theme="dark"] .front-main textarea::placeholder,html[data-dk-theme="dark"] .dka-main input::placeholder,html[data-dk-theme="dark"] .dka-main textarea::placeholder{color:#bfa58e!important;opacity:1}
+html[data-dk-theme="dark"] :is(.front-main,.dka-main,.dk-auth-form,dialog) :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]){caret-color:#f2cd88}
+html[data-dk-theme="dark"] :is(.front-main,.dka-main,.dk-auth-form,dialog) select option{background:#302018;color:#fff0d4}
+html[data-dk-theme="dark"] .dks{--ink:#fff0d4;--muted:#dcc2a2;--surface:#40291c;--wash:#251912;--line:#93673d}
+/* Keep the miniature theme samples faithful to their intended previews. */
+html[data-dk-theme="dark"] .dks-mini-light{background:#f4e5cf!important;color:#55301a!important;color-scheme:light}
+html[data-dk-theme="dark"] .dks-mini-dark{background:#2e190f!important;color:#f2cd88!important;color-scheme:dark}
+/* Native fallback surfaces and document backdrop; specific page rules retain their 3-D accents. */
+html[data-dk-theme="dark"] dialog{color:var(--dk-night-ink);background-color:var(--dk-night-panel);border-color:var(--dk-night-line)}
+html[data-dk-theme="dark"] dialog::backdrop{background-color:#110b08b8}
+}
