@@ -4,18 +4,17 @@ namespace App\Models;
 
 use App\Models\Base\Category as BaseCategory;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class Category extends BaseCategory
 {
-	protected $fillable = [
-		'parent_id',
-		'name',
-		'slug',
-		'description',
-		'cover_image',
-		'icon',
-		'sort_order',
-		'is_visible',
-		'status_id',
-		'created_by'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    public function createdByUser()
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
+    }
 }

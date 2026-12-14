@@ -4,21 +4,17 @@ namespace App\Models;
 
 use App\Models\Base\SupportTicket as BaseSupportTicket;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class SupportTicket extends BaseSupportTicket
 {
-	protected $fillable = [
-		'ticket_number',
-		'user_id',
-		'order_id',
-		'sender_name',
-		'sender_phone',
-		'sender_email',
-		'ticket_type',
-		'subject',
-		'message',
-		'status_id',
-		'priority',
-		'assigned_to',
-		'closed_at'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    public function assignedToUser()
+    {
+        return $this->belongsTo(User::class, 'assigned_to', 'id');
+    }
 }

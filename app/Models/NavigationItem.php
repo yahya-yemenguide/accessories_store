@@ -4,24 +4,12 @@ namespace App\Models;
 
 use App\Models\Base\NavigationItem as BaseNavigationItem;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class NavigationItem extends BaseNavigationItem
 {
-	protected $fillable = [
-		'menu_id',
-		'parent_id',
-		'label',
-		'icon',
-		'target_type',
-		'route_key',
-		'page_id',
-		'category_id',
-		'product_id',
-		'offer_id',
-		'section_id',
-		'external_url',
-		'permission_id',
-		'sort_order',
-		'open_in_new_tab',
-		'is_visible'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }

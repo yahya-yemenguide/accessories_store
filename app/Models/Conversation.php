@@ -4,15 +4,17 @@ namespace App\Models;
 
 use App\Models\Base\Conversation as BaseConversation;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class Conversation extends BaseConversation
 {
-	protected $fillable = [
-		'customer_id',
-		'order_id',
-		'subject',
-		'status_id',
-		'assigned_to',
-		'last_message_at',
-		'closed_at'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    public function assignedToUser()
+    {
+        return $this->belongsTo(User::class, 'assigned_to', 'id');
+    }
 }

@@ -4,14 +4,12 @@ namespace App\Models;
 
 use App\Models\Base\Size as BaseSize;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class Size extends BaseSize
 {
-	protected $fillable = [
-		'name',
-		'code',
-		'size_type',
-		'sort_order',
-		'is_active',
-		'is_system'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }

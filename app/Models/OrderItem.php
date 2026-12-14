@@ -4,21 +4,26 @@ namespace App\Models;
 
 use App\Models\Base\OrderItem as BaseOrderItem;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class OrderItem extends BaseOrderItem
 {
-	protected $fillable = [
-		'order_id',
-		'variant_id',
-		'product_name',
-		'sku_snapshot',
-		'color_name',
-		'size_name',
-		'image_path_snapshot',
-		'quantity',
-		'unit_cost',
-		'unit_price',
-		'discount_amount',
-		'line_total',
-		'is_gift'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    protected $hidden = [
+        'unit_cost',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'unit_cost' => 'decimal:2',
+            'unit_price' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
+            'line_total' => 'decimal:2',
+        ];
+    }
 }

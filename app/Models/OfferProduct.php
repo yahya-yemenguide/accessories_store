@@ -4,12 +4,12 @@ namespace App\Models;
 
 use App\Models\Base\OfferProduct as BaseOfferProduct;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class OfferProduct extends BaseOfferProduct
 {
-	protected $fillable = [
-		'offer_id',
-		'product_id',
-		'target_role',
-		'required_quantity'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }

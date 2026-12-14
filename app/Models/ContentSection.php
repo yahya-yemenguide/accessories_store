@@ -4,19 +4,24 @@ namespace App\Models;
 
 use App\Models\Base\ContentSection as BaseContentSection;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class ContentSection extends BaseContentSection
 {
-	protected $fillable = [
-		'section_key',
-		'page_id',
-		'component_type',
-		'title',
-		'subtitle',
-		'description',
-		'content_data',
-		'sort_order',
-		'is_visible',
-		'schema_version',
-		'updated_by'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    protected function casts(): array
+    {
+        return [
+            'content_data' => 'array',
+        ];
+    }
+
+    public function updatedByUser()
+    {
+        return $this->belongsTo(User::class, 'updated_by', 'id');
+    }
 }

@@ -4,18 +4,12 @@ namespace App\Models;
 
 use App\Models\Base\InventoryReservation as BaseInventoryReservation;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class InventoryReservation extends BaseInventoryReservation
 {
-	protected $fillable = [
-		'variant_id',
-		'order_item_id',
-		'return_request_id',
-		'quantity',
-		'status_id',
-		'reserved_at',
-		'expires_at',
-		'released_at',
-		'consumed_at',
-		'release_reason'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }

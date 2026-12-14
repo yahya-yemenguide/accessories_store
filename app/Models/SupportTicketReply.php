@@ -4,14 +4,12 @@ namespace App\Models;
 
 use App\Models\Base\SupportTicketReply as BaseSupportTicketReply;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class SupportTicketReply extends BaseSupportTicketReply
 {
-	protected $fillable = [
-		'ticket_id',
-		'sender_id',
-		'reply_text',
-		'attachment_path',
-		'is_internal_note',
-		'sent_at'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }

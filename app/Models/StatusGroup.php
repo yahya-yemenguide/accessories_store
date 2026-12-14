@@ -4,13 +4,12 @@ namespace App\Models;
 
 use App\Models\Base\StatusGroup as BaseStatusGroup;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class StatusGroup extends BaseStatusGroup
 {
-	protected $fillable = [
-		'name',
-		'code',
-		'description',
-		'is_system',
-		'is_active'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }

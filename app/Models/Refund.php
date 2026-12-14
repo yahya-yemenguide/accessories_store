@@ -4,21 +4,24 @@ namespace App\Models;
 
 use App\Models\Base\Refund as BaseRefund;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class Refund extends BaseRefund
 {
-	protected $fillable = [
-		'order_id',
-		'payment_id',
-		'return_request_id',
-		'refund_number',
-		'amount',
-		'currency_code',
-		'status_id',
-		'refund_method',
-		'transaction_reference',
-		'proof_path',
-		'reason',
-		'processed_by',
-		'processed_at'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'decimal:2',
+        ];
+    }
+
+    public function processedByUser()
+    {
+        return $this->belongsTo(User::class, 'processed_by', 'id');
+    }
 }

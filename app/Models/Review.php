@@ -4,22 +4,17 @@ namespace App\Models;
 
 use App\Models\Base\Review as BaseReview;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class Review extends BaseReview
 {
-	protected $fillable = [
-		'user_id',
-		'product_id',
-		'order_item_id',
-		'parent_id',
-		'review_type',
-		'rating',
-		'body',
-		'image_path',
-		'status_id',
-		'is_pinned',
-		'moderated_by',
-		'moderated_at',
-		'moderation_reason',
-		'edited_at'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    public function moderatedByUser()
+    {
+        return $this->belongsTo(User::class, 'moderated_by', 'id');
+    }
 }

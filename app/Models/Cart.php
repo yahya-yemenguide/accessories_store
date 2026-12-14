@@ -4,13 +4,16 @@ namespace App\Models;
 
 use App\Models\Base\Cart as BaseCart;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class Cart extends BaseCart
 {
-	protected $fillable = [
-		'user_id',
-		'guest_token_hash',
-		'status_id',
-		'last_activity_at',
-		'expires_at'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
+
+    protected $hidden = [
+        'guest_token_hash',
+    ];
 }

@@ -2,15 +2,14 @@
 
 namespace App\Models;
 
-use App\Models\Base\Notification as BaseNotification;
+use Illuminate\Notifications\DatabaseNotification;
 
-class Notification extends BaseNotification
+/**
+ * Use Laravel's native UUID, array data cast and morphTo notifiable relation.
+ * Notification sending uses Laravel's Notifiable trait and database channel.
+ */
+class Notification extends DatabaseNotification
 {
-	protected $fillable = [
-		'type',
-		'notifiable_type',
-		'notifiable_id',
-		'data',
-		'read_at'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }

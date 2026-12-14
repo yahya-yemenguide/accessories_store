@@ -4,14 +4,12 @@ namespace App\Models;
 
 use App\Models\Base\WalletAccount as BaseWalletAccount;
 
+/**
+ * Application model. Keep custom rules here; Reliese regenerates Base only.
+ * Assign trusted fields explicitly in application services, never raw request data.
+ */
 class WalletAccount extends BaseWalletAccount
 {
-	protected $fillable = [
-		'wallet_id',
-		'account_name',
-		'account_number',
-		'instructions',
-		'sort_order',
-		'is_active'
-	];
+    protected $fillable = [];
+    protected $guarded = ['*'];
 }
