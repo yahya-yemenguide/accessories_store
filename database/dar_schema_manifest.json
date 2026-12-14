@@ -1,0 +1,2912 @@
+{
+  "status_groups": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "description",
+      "is_system",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_status_groups_c5461f34e0"
+      }
+    ]
+  },
+  "statuses": {
+    "columns": [
+      "id",
+      "group_id",
+      "name",
+      "code",
+      "behavior_key",
+      "color",
+      "icon",
+      "description",
+      "customer_message",
+      "sort_order",
+      "is_initial",
+      "is_final",
+      "is_system",
+      "is_visible_to_customer",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "group_id",
+        "table": "status_groups",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "group_id",
+          "code"
+        ],
+        "name": "unique_statuses_be31c26d7b"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "group_id",
+          "is_active",
+          "sort_order"
+        ],
+        "name": "index_statuses_bebe998604"
+      }
+    ]
+  },
+  "roles": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "description",
+      "status_id",
+      "is_system",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_roles_b56c415934"
+      }
+    ]
+  },
+  "permissions": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "module",
+      "description",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_permissions_d6925f9e8e"
+      }
+    ]
+  },
+  "role_permissions": {
+    "columns": [
+      "id",
+      "role_id",
+      "permission_id",
+      "granted_by",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "role_id",
+        "table": "roles",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "permission_id",
+        "table": "permissions",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "granted_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "role_id",
+          "permission_id"
+        ],
+        "name": "unique_role_permissions_e926645df2"
+      }
+    ]
+  },
+  "delivery_regions": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "delivery_fee",
+      "estimated_delivery_hours",
+      "sort_order",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_delivery_regions_0e93b20f8b"
+      }
+    ]
+  },
+  "delivery_areas": {
+    "columns": [
+      "id",
+      "region_id",
+      "name",
+      "delivery_fee",
+      "estimated_delivery_hours",
+      "sort_order",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "region_id",
+        "table": "delivery_regions",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "region_id",
+          "name"
+        ],
+        "name": "unique_delivery_areas_38380d5d9e"
+      }
+    ]
+  },
+  "customer_addresses": {
+    "columns": [
+      "id",
+      "user_id",
+      "label",
+      "country",
+      "region_id",
+      "area_id",
+      "city",
+      "district",
+      "street",
+      "landmark",
+      "building",
+      "floor",
+      "apartment",
+      "notes",
+      "is_default",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "region_id",
+        "table": "delivery_regions",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "area_id",
+        "table": "delivery_areas",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "user_id",
+          "is_default"
+        ],
+        "name": "index_customer_addresses_80be6c70f7"
+      }
+    ]
+  },
+  "user_preferences": {
+    "columns": [
+      "id",
+      "user_id",
+      "theme",
+      "language",
+      "currency_code",
+      "exchange_market",
+      "digits_format",
+      "notification_preferences",
+      "interface_preferences",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "user_id"
+        ],
+        "name": "unique_user_preferences_a891a6ed14"
+      }
+    ]
+  },
+  "auth_identities": {
+    "columns": [
+      "id",
+      "user_id",
+      "provider",
+      "provider_user_id",
+      "provider_email",
+      "last_used_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "provider",
+          "provider_user_id"
+        ],
+        "name": "unique_auth_identities_1731a1747d"
+      },
+      {
+        "type": "unique",
+        "columns": [
+          "user_id",
+          "provider"
+        ],
+        "name": "unique_auth_identities_0eb435ca1c"
+      }
+    ]
+  },
+  "verification_codes": {
+    "columns": [
+      "id",
+      "user_id",
+      "purpose",
+      "destination",
+      "code_hash",
+      "attempts",
+      "max_attempts",
+      "expires_at",
+      "consumed_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "user_id",
+          "purpose",
+          "expires_at"
+        ],
+        "name": "index_verification_codes_669ff844bc"
+      }
+    ]
+  },
+  "colors": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "hex_code",
+      "sort_order",
+      "is_active",
+      "is_system",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_colors_3bdb188d1d"
+      }
+    ]
+  },
+  "sizes": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "size_type",
+      "sort_order",
+      "is_active",
+      "is_system",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_sizes_f2f8fc4b19"
+      }
+    ]
+  },
+  "categories": {
+    "columns": [
+      "id",
+      "parent_id",
+      "name",
+      "slug",
+      "description",
+      "cover_image",
+      "icon",
+      "sort_order",
+      "is_visible",
+      "status_id",
+      "created_by",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "parent_id",
+        "table": "categories",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "slug"
+        ],
+        "name": "unique_categories_13872e2fff"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "parent_id",
+          "is_visible",
+          "sort_order"
+        ],
+        "name": "index_categories_ae0721305c"
+      }
+    ]
+  },
+  "products": {
+    "columns": [
+      "id",
+      "category_id",
+      "name",
+      "slug",
+      "sku",
+      "description",
+      "material",
+      "specifications",
+      "cost_price",
+      "selling_price",
+      "low_stock_threshold",
+      "is_featured",
+      "is_visible",
+      "status_id",
+      "published_at",
+      "created_by",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "category_id",
+        "table": "categories",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "slug"
+        ],
+        "name": "unique_products_27ca020354"
+      },
+      {
+        "type": "unique",
+        "columns": [
+          "sku"
+        ],
+        "name": "unique_products_7c811ed3c0"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "category_id",
+          "is_visible"
+        ],
+        "name": "index_products_e9a9d50771"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "is_visible",
+          "is_featured"
+        ],
+        "name": "index_products_f5fb39dc63"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "published_at"
+        ],
+        "name": "index_products_1b0cea5bb7"
+      }
+    ]
+  },
+  "product_variants": {
+    "columns": [
+      "id",
+      "product_id",
+      "color_id",
+      "size_id",
+      "sku",
+      "stock_quantity",
+      "cost_price",
+      "selling_price",
+      "low_stock_threshold",
+      "is_active",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "product_id",
+        "table": "products",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "color_id",
+        "table": "colors",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "size_id",
+        "table": "sizes",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "sku"
+        ],
+        "name": "unique_product_variants_421447e3d9"
+      },
+      {
+        "type": "unique",
+        "columns": [
+          "product_id",
+          "color_id",
+          "size_id"
+        ],
+        "name": "unique_product_variants_8b25b2befa"
+      }
+    ]
+  },
+  "product_images": {
+    "columns": [
+      "id",
+      "product_id",
+      "variant_id",
+      "image_path",
+      "alt_text",
+      "is_primary",
+      "sort_order",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "product_id",
+        "table": "products",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "variant_id",
+        "table": "product_variants",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "product_id",
+          "sort_order"
+        ],
+        "name": "index_product_images_859ddadd73"
+      }
+    ]
+  },
+  "wallets": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "logo",
+      "description",
+      "sort_order",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_wallets_630051f4a5"
+      }
+    ]
+  },
+  "wallet_accounts": {
+    "columns": [
+      "id",
+      "wallet_id",
+      "account_name",
+      "account_number",
+      "instructions",
+      "sort_order",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "wallet_id",
+        "table": "wallets",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "wallet_id",
+          "account_number"
+        ],
+        "name": "unique_wallet_accounts_4f5ae8e953"
+      }
+    ]
+  },
+  "exchange_rates": {
+    "columns": [
+      "id",
+      "base_currency",
+      "quote_currency",
+      "market",
+      "rate",
+      "source_type",
+      "source_name",
+      "effective_at",
+      "created_by",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "base_currency",
+          "quote_currency",
+          "market",
+          "effective_at"
+        ],
+        "name": "index_exchange_rates_ef924de5df"
+      }
+    ]
+  },
+  "business_hours": {
+    "columns": [
+      "id",
+      "weekday",
+      "service_type",
+      "opening_time",
+      "closing_time",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "weekday",
+          "service_type",
+          "opening_time"
+        ],
+        "name": "unique_business_hours_6e7d52bb9d"
+      }
+    ]
+  },
+  "carts": {
+    "columns": [
+      "id",
+      "user_id",
+      "guest_token_hash",
+      "status_id",
+      "last_activity_at",
+      "expires_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "guest_token_hash"
+        ],
+        "name": "unique_carts_7d4b1d5866"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "user_id",
+          "status_id"
+        ],
+        "name": "index_carts_a354dac77b"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "expires_at"
+        ],
+        "name": "index_carts_cb03b8b14a"
+      }
+    ]
+  },
+  "cart_items": {
+    "columns": [
+      "id",
+      "cart_id",
+      "variant_id",
+      "quantity",
+      "is_selected",
+      "added_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "cart_id",
+        "table": "carts",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "variant_id",
+        "table": "product_variants",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "cart_id",
+          "variant_id"
+        ],
+        "name": "unique_cart_items_a82fcbc93d"
+      }
+    ]
+  },
+  "orders": {
+    "columns": [
+      "id",
+      "order_number",
+      "user_id",
+      "source_cart_id",
+      "status_id",
+      "payment_status_id",
+      "payment_method",
+      "currency_code",
+      "display_currency",
+      "exchange_rate_id",
+      "exchange_rate_snapshot",
+      "exchange_market",
+      "subtotal",
+      "discount_total",
+      "delivery_fee",
+      "delivery_discount",
+      "grand_total",
+      "notes",
+      "cancellation_reason",
+      "idempotency_key",
+      "confirmed_at",
+      "delivered_at",
+      "cancelled_at",
+      "delivery_method",
+      "customer_address_id",
+      "recipient_name",
+      "recipient_phone",
+      "recipient_phone_alt",
+      "region_id",
+      "area_id",
+      "address_snapshot",
+      "schedule_mode",
+      "requested_at",
+      "appointment_confirmed_at",
+      "pickup_location",
+      "delivery_notes",
+      "appointment_confirmed_by",
+      "dispatched_at",
+      "received_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "source_cart_id",
+        "table": "carts",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "payment_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "exchange_rate_id",
+        "table": "exchange_rates",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "customer_address_id",
+        "table": "customer_addresses",
+        "on_delete": "setnull"
+      },
+      {
+        "column": "region_id",
+        "table": "delivery_regions",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "area_id",
+        "table": "delivery_areas",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "appointment_confirmed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "order_number"
+        ],
+        "name": "unique_orders_4cf699f807"
+      },
+      {
+        "type": "unique",
+        "columns": [
+          "idempotency_key"
+        ],
+        "name": "unique_orders_7b5e7fa6dd"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "user_id",
+          "created_at"
+        ],
+        "name": "index_orders_9a35af7b87"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "status_id",
+          "created_at"
+        ],
+        "name": "index_orders_2d2177fc3b"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "payment_status_id",
+          "created_at"
+        ],
+        "name": "index_orders_d10e86116b"
+      }
+    ]
+  },
+  "order_items": {
+    "columns": [
+      "id",
+      "order_id",
+      "variant_id",
+      "product_name",
+      "sku_snapshot",
+      "color_name",
+      "size_name",
+      "image_path_snapshot",
+      "quantity",
+      "unit_cost",
+      "unit_price",
+      "discount_amount",
+      "line_total",
+      "is_gift",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "variant_id",
+        "table": "product_variants",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "order_id",
+          "variant_id"
+        ],
+        "name": "index_order_items_ecce83eb59"
+      }
+    ]
+  },
+  "order_status_history": {
+    "columns": [
+      "id",
+      "order_id",
+      "from_status_id",
+      "to_status_id",
+      "changed_by",
+      "note",
+      "created_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "from_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "to_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "changed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "order_id",
+          "created_at"
+        ],
+        "name": "index_order_status_history_6926bf6448"
+      }
+    ]
+  },
+  "conversations": {
+    "columns": [
+      "id",
+      "customer_id",
+      "order_id",
+      "subject",
+      "status_id",
+      "assigned_to",
+      "last_message_at",
+      "closed_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "customer_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "assigned_to",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "customer_id",
+          "last_message_at"
+        ],
+        "name": "index_conversations_9598f5a2f8"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "assigned_to",
+          "status_id"
+        ],
+        "name": "index_conversations_67dadfbc48"
+      }
+    ]
+  },
+  "return_requests": {
+    "columns": [
+      "id",
+      "return_number",
+      "order_item_id",
+      "requested_by",
+      "conversation_id",
+      "type",
+      "status_id",
+      "quantity",
+      "reason",
+      "replacement_variant_id",
+      "replacement_quantity",
+      "replacement_name_snapshot",
+      "replacement_unit_price",
+      "replacement_unit_cost",
+      "original_value",
+      "price_difference",
+      "condition",
+      "restocked_quantity",
+      "admin_note",
+      "processed_by",
+      "received_at",
+      "completed_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "order_item_id",
+        "table": "order_items",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "requested_by",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "conversation_id",
+        "table": "conversations",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "replacement_variant_id",
+        "table": "product_variants",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "processed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "return_number"
+        ],
+        "name": "unique_return_requests_ffe256f56f"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "order_item_id",
+          "status_id"
+        ],
+        "name": "index_return_requests_93b6467394"
+      }
+    ]
+  },
+  "payments": {
+    "columns": [
+      "id",
+      "order_id",
+      "return_request_id",
+      "attempt_number",
+      "wallet_account_id",
+      "method",
+      "status_id",
+      "amount",
+      "currency_code",
+      "exchange_rate_snapshot",
+      "transfer_reference",
+      "approved_reference_key",
+      "proof_path",
+      "wallet_name_snapshot",
+      "account_number_snapshot",
+      "submitted_at",
+      "reviewed_by",
+      "reviewed_at",
+      "paid_at",
+      "rejection_reason",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "return_request_id",
+        "table": "return_requests",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "wallet_account_id",
+        "table": "wallet_accounts",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "reviewed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "approved_reference_key"
+        ],
+        "name": "unique_payments_6dec1eb831"
+      },
+      {
+        "type": "unique",
+        "columns": [
+          "order_id",
+          "attempt_number"
+        ],
+        "name": "unique_payments_1f1309daba"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "status_id",
+          "submitted_at"
+        ],
+        "name": "index_payments_dc2a91ed95"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "wallet_account_id",
+          "transfer_reference"
+        ],
+        "name": "index_payments_a25a41fa5f"
+      }
+    ]
+  },
+  "refunds": {
+    "columns": [
+      "id",
+      "order_id",
+      "payment_id",
+      "return_request_id",
+      "refund_number",
+      "amount",
+      "currency_code",
+      "status_id",
+      "refund_method",
+      "transaction_reference",
+      "proof_path",
+      "reason",
+      "processed_by",
+      "processed_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "payment_id",
+        "table": "payments",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "return_request_id",
+        "table": "return_requests",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "processed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "refund_number"
+        ],
+        "name": "unique_refunds_0747c3c848"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "order_id",
+          "status_id"
+        ],
+        "name": "index_refunds_c0904ffacc"
+      }
+    ]
+  },
+  "invoices": {
+    "columns": [
+      "id",
+      "order_id",
+      "invoice_number",
+      "invoice_type",
+      "related_invoice_id",
+      "return_request_id",
+      "currency_code",
+      "subtotal",
+      "discount_total",
+      "delivery_fee",
+      "grand_total",
+      "snapshot_data",
+      "pdf_path",
+      "issued_by",
+      "issued_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "related_invoice_id",
+        "table": "invoices",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "return_request_id",
+        "table": "return_requests",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "issued_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "invoice_number"
+        ],
+        "name": "unique_invoices_9f0730079d"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "order_id",
+          "issued_at"
+        ],
+        "name": "index_invoices_430261f543"
+      }
+    ]
+  },
+  "return_status_history": {
+    "columns": [
+      "id",
+      "return_request_id",
+      "from_status_id",
+      "to_status_id",
+      "changed_by",
+      "note",
+      "created_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "return_request_id",
+        "table": "return_requests",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "from_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "to_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "changed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "return_request_id",
+          "created_at"
+        ],
+        "name": "index_return_status_history_014118f89c"
+      }
+    ]
+  },
+  "payment_status_history": {
+    "columns": [
+      "id",
+      "payment_id",
+      "from_status_id",
+      "to_status_id",
+      "changed_by",
+      "note",
+      "created_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "payment_id",
+        "table": "payments",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "from_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "to_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "changed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "payment_id",
+          "created_at"
+        ],
+        "name": "index_payment_status_history_2f75a1ed4f"
+      }
+    ]
+  },
+  "inventory_movements": {
+    "columns": [
+      "id",
+      "variant_id",
+      "movement_type",
+      "quantity_delta",
+      "quantity_before",
+      "quantity_after",
+      "unit_cost",
+      "order_item_id",
+      "return_request_id",
+      "reason",
+      "performed_by",
+      "created_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "variant_id",
+        "table": "product_variants",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_item_id",
+        "table": "order_items",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "return_request_id",
+        "table": "return_requests",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "performed_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "variant_id",
+          "created_at"
+        ],
+        "name": "index_inventory_movements_5c6c2d3454"
+      }
+    ]
+  },
+  "inventory_reservations": {
+    "columns": [
+      "id",
+      "variant_id",
+      "order_item_id",
+      "return_request_id",
+      "quantity",
+      "status_id",
+      "reserved_at",
+      "expires_at",
+      "released_at",
+      "consumed_at",
+      "release_reason",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "variant_id",
+        "table": "product_variants",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_item_id",
+        "table": "order_items",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "return_request_id",
+        "table": "return_requests",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "variant_id",
+          "status_id",
+          "expires_at"
+        ],
+        "name": "index_inventory_reservations_fd3ccc4b01"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "order_item_id"
+        ],
+        "name": "index_inventory_reservations_c90c6c7306"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "return_request_id"
+        ],
+        "name": "index_inventory_reservations_b6509a361a"
+      }
+    ]
+  },
+  "offers": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "description",
+      "offer_type",
+      "discount_type",
+      "discount_value",
+      "coupon_code",
+      "minimum_order",
+      "maximum_discount",
+      "buy_quantity",
+      "reward_quantity",
+      "reward_method",
+      "reward_value",
+      "bundle_price",
+      "usage_limit",
+      "once_per_customer",
+      "priority",
+      "is_stackable",
+      "starts_at",
+      "ends_at",
+      "status_id",
+      "is_visible",
+      "artwork_path",
+      "ended_at",
+      "created_by",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_offers_df041d4fb8"
+      },
+      {
+        "type": "unique",
+        "columns": [
+          "coupon_code"
+        ],
+        "name": "unique_offers_c29b7de6c1"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "status_id",
+          "starts_at",
+          "ends_at"
+        ],
+        "name": "index_offers_3b51f27d1f"
+      }
+    ]
+  },
+  "offer_products": {
+    "columns": [
+      "id",
+      "offer_id",
+      "product_id",
+      "target_role",
+      "required_quantity",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "offer_id",
+        "table": "offers",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "product_id",
+        "table": "products",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "offer_id",
+          "product_id",
+          "target_role"
+        ],
+        "name": "unique_offer_products_a2d379f2e2"
+      }
+    ]
+  },
+  "offer_categories": {
+    "columns": [
+      "id",
+      "offer_id",
+      "category_id",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "offer_id",
+        "table": "offers",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "category_id",
+        "table": "categories",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "offer_id",
+          "category_id"
+        ],
+        "name": "unique_offer_categories_60052cfabc"
+      }
+    ]
+  },
+  "offer_redemptions": {
+    "columns": [
+      "id",
+      "offer_id",
+      "user_id",
+      "order_id",
+      "coupon_code_snapshot",
+      "status_id",
+      "redeemed_at",
+      "released_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "offer_id",
+        "table": "offers",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "offer_id",
+          "order_id"
+        ],
+        "name": "unique_offer_redemptions_292e167d8d"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "offer_id",
+          "user_id",
+          "status_id"
+        ],
+        "name": "index_offer_redemptions_0525a2e45e"
+      }
+    ]
+  },
+  "order_discounts": {
+    "columns": [
+      "id",
+      "order_id",
+      "order_item_id",
+      "offer_id",
+      "redemption_id",
+      "offer_name_snapshot",
+      "discount_scope",
+      "discount_type",
+      "discount_value",
+      "discount_amount",
+      "rule_snapshot",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_item_id",
+        "table": "order_items",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "offer_id",
+        "table": "offers",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "redemption_id",
+        "table": "offer_redemptions",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "order_id",
+          "order_item_id"
+        ],
+        "name": "index_order_discounts_e37ccfc70c"
+      }
+    ]
+  },
+  "content_pages": {
+    "columns": [
+      "id",
+      "title",
+      "slug",
+      "description",
+      "template_key",
+      "status_id",
+      "seo_title",
+      "seo_description",
+      "is_system",
+      "published_at",
+      "created_by",
+      "updated_by",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "updated_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "slug"
+        ],
+        "name": "unique_content_pages_99e7cb0d2b"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "status_id",
+          "published_at"
+        ],
+        "name": "index_content_pages_877621a55c"
+      }
+    ]
+  },
+  "advertisements": {
+    "columns": [
+      "id",
+      "title",
+      "description",
+      "media_type",
+      "media_path",
+      "thumbnail_path",
+      "destination_type",
+      "target_product_id",
+      "target_category_id",
+      "target_offer_id",
+      "target_page_id",
+      "button_text",
+      "device_type",
+      "sort_order",
+      "starts_at",
+      "ends_at",
+      "status_id",
+      "created_by",
+      "impressions",
+      "clicks",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "target_product_id",
+        "table": "products",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "target_category_id",
+        "table": "categories",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "target_offer_id",
+        "table": "offers",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "target_page_id",
+        "table": "content_pages",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "status_id",
+          "starts_at",
+          "ends_at"
+        ],
+        "name": "index_advertisements_3acd6d7e63"
+      }
+    ]
+  },
+  "store_settings": {
+    "columns": [
+      "id",
+      "setting_group",
+      "setting_key",
+      "setting_value",
+      "value_type",
+      "label",
+      "description",
+      "is_public",
+      "updated_by",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "updated_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "setting_key"
+        ],
+        "name": "unique_store_settings_582ec91f23"
+      }
+    ]
+  },
+  "content_sections": {
+    "columns": [
+      "id",
+      "section_key",
+      "page_id",
+      "component_type",
+      "title",
+      "subtitle",
+      "description",
+      "content_data",
+      "sort_order",
+      "is_visible",
+      "schema_version",
+      "updated_by",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "page_id",
+        "table": "content_pages",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "updated_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "section_key"
+        ],
+        "name": "unique_content_sections_d954afe54e"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "page_id",
+          "is_visible",
+          "sort_order"
+        ],
+        "name": "index_content_sections_0d8593fe86"
+      }
+    ]
+  },
+  "content_page_blocks": {
+    "columns": [
+      "id",
+      "page_id",
+      "parent_id",
+      "block_type",
+      "title",
+      "block_data",
+      "sort_order",
+      "is_visible",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "page_id",
+        "table": "content_pages",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "parent_id",
+        "table": "content_page_blocks",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "page_id",
+          "parent_id",
+          "sort_order"
+        ],
+        "name": "index_content_page_blocks_ef8309da0d"
+      }
+    ]
+  },
+  "messages": {
+    "columns": [
+      "id",
+      "conversation_id",
+      "sender_id",
+      "sender_type",
+      "reply_to_id",
+      "order_id",
+      "message_type",
+      "message_body",
+      "attachment_path",
+      "attachment_name",
+      "attachment_mime",
+      "attachment_size",
+      "edited_at",
+      "deleted_for_everyone_at",
+      "sent_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "conversation_id",
+        "table": "conversations",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "sender_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "reply_to_id",
+        "table": "messages",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "conversation_id",
+          "sent_at"
+        ],
+        "name": "index_messages_d0c0b64c7c"
+      }
+    ]
+  },
+  "conversation_participants": {
+    "columns": [
+      "id",
+      "conversation_id",
+      "user_id",
+      "last_read_message_id",
+      "last_read_at",
+      "is_pinned",
+      "is_archived",
+      "joined_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "conversation_id",
+        "table": "conversations",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "last_read_message_id",
+        "table": "messages",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "conversation_id",
+          "user_id"
+        ],
+        "name": "unique_conversation_participants_0d4aa0b60b"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "user_id",
+          "is_archived"
+        ],
+        "name": "index_conversation_participants_86de75f39e"
+      }
+    ]
+  },
+  "message_user_states": {
+    "columns": [
+      "id",
+      "message_id",
+      "user_id",
+      "hidden_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "message_id",
+        "table": "messages",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "message_id",
+          "user_id"
+        ],
+        "name": "unique_message_user_states_6a4862cc04"
+      }
+    ]
+  },
+  "chat_templates": {
+    "columns": [
+      "id",
+      "template_type",
+      "title",
+      "trigger_text",
+      "response_text",
+      "sort_order",
+      "is_active",
+      "created_by",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": []
+  },
+  "support_tickets": {
+    "columns": [
+      "id",
+      "ticket_number",
+      "user_id",
+      "order_id",
+      "sender_name",
+      "sender_phone",
+      "sender_email",
+      "ticket_type",
+      "subject",
+      "message",
+      "status_id",
+      "priority",
+      "assigned_to",
+      "closed_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_id",
+        "table": "orders",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "assigned_to",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "ticket_number"
+        ],
+        "name": "unique_support_tickets_313fd5ab16"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "status_id",
+          "created_at"
+        ],
+        "name": "index_support_tickets_65870feea7"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "user_id",
+          "created_at"
+        ],
+        "name": "index_support_tickets_8cc0b1bf80"
+      }
+    ]
+  },
+  "support_ticket_replies": {
+    "columns": [
+      "id",
+      "ticket_id",
+      "sender_id",
+      "reply_text",
+      "attachment_path",
+      "is_internal_note",
+      "sent_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "ticket_id",
+        "table": "support_tickets",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "sender_id",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "ticket_id",
+          "sent_at"
+        ],
+        "name": "index_support_ticket_replies_1b14d7dfd8"
+      }
+    ]
+  },
+  "reviews": {
+    "columns": [
+      "id",
+      "user_id",
+      "product_id",
+      "order_item_id",
+      "parent_id",
+      "review_type",
+      "rating",
+      "body",
+      "image_path",
+      "status_id",
+      "is_pinned",
+      "moderated_by",
+      "moderated_at",
+      "moderation_reason",
+      "edited_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "product_id",
+        "table": "products",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "order_item_id",
+        "table": "order_items",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "parent_id",
+        "table": "reviews",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "moderated_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "product_id",
+          "status_id",
+          "created_at"
+        ],
+        "name": "index_reviews_ac08fd6970"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "parent_id",
+          "created_at"
+        ],
+        "name": "index_reviews_527c8a4266"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "user_id",
+          "order_item_id"
+        ],
+        "name": "index_reviews_552adaa38c"
+      }
+    ]
+  },
+  "review_likes": {
+    "columns": [
+      "id",
+      "review_id",
+      "user_id",
+      "created_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "review_id",
+        "table": "reviews",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "review_id",
+          "user_id"
+        ],
+        "name": "unique_review_likes_bb0102c293"
+      }
+    ]
+  },
+  "favorites": {
+    "columns": [
+      "id",
+      "user_id",
+      "product_id",
+      "created_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "user_id",
+        "table": "users",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "product_id",
+        "table": "products",
+        "on_delete": "cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "user_id",
+          "product_id"
+        ],
+        "name": "unique_favorites_fe5665054f"
+      }
+    ]
+  },
+  "notifications": {
+    "columns": [
+      "id",
+      "type",
+      "notifiable_type",
+      "notifiable_id",
+      "data",
+      "read_at",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "notifiable_type",
+          "notifiable_id"
+        ],
+        "name": "index_notifications_e162e29aa7"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "notifiable_type",
+          "notifiable_id",
+          "read_at"
+        ],
+        "name": "index_notifications_cc4490fd30"
+      }
+    ]
+  },
+  "audit_logs": {
+    "columns": [
+      "id",
+      "actor_id",
+      "action_code",
+      "entity_type",
+      "entity_id",
+      "old_values",
+      "new_values",
+      "description",
+      "result",
+      "ip_address",
+      "user_agent",
+      "request_id",
+      "created_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "actor_id",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "entity_type",
+          "entity_id"
+        ],
+        "name": "index_audit_logs_899bd66dfd"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "actor_id",
+          "created_at"
+        ],
+        "name": "index_audit_logs_da84ba6b76"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "action_code",
+          "created_at"
+        ],
+        "name": "index_audit_logs_9ce0d00ed6"
+      }
+    ]
+  },
+  "backups": {
+    "columns": [
+      "id",
+      "backup_name",
+      "backup_type",
+      "storage_disk",
+      "file_path",
+      "file_size",
+      "checksum",
+      "status_id",
+      "created_by",
+      "started_at",
+      "completed_at",
+      "last_restored_at",
+      "error_message",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "created_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "status_id",
+          "started_at"
+        ],
+        "name": "index_backups_7912a56fba"
+      }
+    ]
+  },
+  "status_transitions": {
+    "columns": [
+      "id",
+      "group_id",
+      "from_status_id",
+      "to_status_id",
+      "permission_id",
+      "action_key",
+      "condition_rules",
+      "button_label",
+      "requires_note",
+      "requires_confirmation",
+      "is_active",
+      "sort_order",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "group_id",
+        "table": "status_groups",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "from_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "to_status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "permission_id",
+        "table": "permissions",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "group_id",
+          "from_status_id",
+          "to_status_id",
+          "action_key"
+        ],
+        "name": "unique_status_transitions_f49de4bb3f"
+      }
+    ]
+  },
+  "navigation_menus": {
+    "columns": [
+      "id",
+      "name",
+      "code",
+      "location",
+      "audience",
+      "is_active",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "code"
+        ],
+        "name": "unique_navigation_menus_3265a209cb"
+      }
+    ]
+  },
+  "navigation_items": {
+    "columns": [
+      "id",
+      "menu_id",
+      "parent_id",
+      "label",
+      "icon",
+      "target_type",
+      "route_key",
+      "page_id",
+      "category_id",
+      "product_id",
+      "offer_id",
+      "section_id",
+      "external_url",
+      "permission_id",
+      "sort_order",
+      "open_in_new_tab",
+      "is_visible",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "menu_id",
+        "table": "navigation_menus",
+        "on_delete": "cascade"
+      },
+      {
+        "column": "parent_id",
+        "table": "navigation_items",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "page_id",
+        "table": "content_pages",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "category_id",
+        "table": "categories",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "product_id",
+        "table": "products",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "offer_id",
+        "table": "offers",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "section_id",
+        "table": "content_sections",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "permission_id",
+        "table": "permissions",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "index",
+        "columns": [
+          "menu_id",
+          "parent_id",
+          "sort_order"
+        ],
+        "name": "index_navigation_items_181e5ed70f"
+      }
+    ]
+  },
+  "notification_templates": {
+    "columns": [
+      "id",
+      "name",
+      "event_code",
+      "channel",
+      "recipient_type",
+      "title_template",
+      "body_template",
+      "available_variables",
+      "icon",
+      "color",
+      "action_route_key",
+      "is_active",
+      "updated_by",
+      "created_at",
+      "updated_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "updated_by",
+        "table": "users",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "event_code",
+          "channel",
+          "recipient_type"
+        ],
+        "name": "unique_notification_templates_eb0b11dd59"
+      }
+    ]
+  },
+  "users": {
+    "columns": [
+      "id",
+      "name",
+      "email",
+      "email_verified_at",
+      "password",
+      "remember_token",
+      "created_at",
+      "updated_at",
+      "username",
+      "phone",
+      "phone_alt",
+      "avatar",
+      "account_type",
+      "role_id",
+      "status_id",
+      "suspension_reason",
+      "must_change_password",
+      "last_login_at",
+      "employee_number",
+      "first_name",
+      "last_name",
+      "hire_date",
+      "employee_notes",
+      "deleted_at"
+    ],
+    "foreign_keys": [
+      {
+        "column": "role_id",
+        "table": "roles",
+        "on_delete": "restrict"
+      },
+      {
+        "column": "status_id",
+        "table": "statuses",
+        "on_delete": "restrict"
+      }
+    ],
+    "indexes": [
+      {
+        "type": "unique",
+        "columns": [
+          "username"
+        ],
+        "name": "unique_users_535ffacac1"
+      },
+      {
+        "type": "unique",
+        "columns": [
+          "employee_number"
+        ],
+        "name": "unique_users_a65aaa8f5b"
+      },
+      {
+        "type": "index",
+        "columns": [
+          "account_type",
+          "status_id"
+        ],
+        "name": "index_users_639da1b91f"
+      }
+    ]
+  },
+  "password_reset_tokens": {
+    "columns": [
+      "email",
+      "token",
+      "created_at"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  },
+  "sessions": {
+    "columns": [
+      "id",
+      "user_id",
+      "ip_address",
+      "user_agent",
+      "payload",
+      "last_activity"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  },
+  "cache": {
+    "columns": [
+      "key",
+      "value",
+      "expiration"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  },
+  "cache_locks": {
+    "columns": [
+      "key",
+      "owner",
+      "expiration"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  },
+  "jobs": {
+    "columns": [
+      "id",
+      "queue",
+      "payload",
+      "attempts",
+      "reserved_at",
+      "available_at",
+      "created_at"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  },
+  "job_batches": {
+    "columns": [
+      "id",
+      "name",
+      "total_jobs",
+      "pending_jobs",
+      "failed_jobs",
+      "failed_job_ids",
+      "options",
+      "cancelled_at",
+      "created_at",
+      "finished_at"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  },
+  "failed_jobs": {
+    "columns": [
+      "id",
+      "uuid",
+      "connection",
+      "queue",
+      "payload",
+      "exception",
+      "failed_at"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  },
+  "migrations": {
+    "columns": [
+      "id",
+      "migration",
+      "batch"
+    ],
+    "foreign_keys": [],
+    "indexes": []
+  }
+}
