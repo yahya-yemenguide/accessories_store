@@ -8,44 +8,48 @@
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
   <style>{!! str_replace(['__DK_LOGIN_ART__', '__DK_REGISTER_ART__'], [asset('assets/images/front/auth/royal-login.webp'), asset('assets/images/front/auth/royal-register.webp')], file_get_contents(resource_path('css/front/auth/auth.css'))) !!}</style>
-<style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
-<script>{!! file_get_contents(resource_path('js/front/components/royal-preloader.js')) !!}</script>
-    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
-    <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
+  <style>{!! file_get_contents(resource_path('css/front/auth/security-design.css')) !!}</style>
+  <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
+  <script>{!! file_get_contents(resource_path('js/front/components/royal-preloader.js')) !!}</script>
+  <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+  <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
+  <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
 <body class="dk-auth-page">
 @include('front.components.royal-preloader')
   <div class="dk-auth-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
-  <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي">
+  <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي" data-local-preview="{{ app()->environment('local') ? '1' : '0' }}">
     <div class="dk-auth-form dk-auth-login" data-side="login">
       <div class="dk-auth-content">
         <section data-view="login">
           <h1>تسجيل الدخول</h1>
           <form data-demo-form="login" autocomplete="off">
-            <label for="dkLoginEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkLoginEmail" type="email" placeholder="name@example.com" dir="ltr" required></div>
-            <label for="dkLoginPass">كلمة المرور</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLoginPass" type="password" placeholder="كلمة المرور" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
-            <div class="dk-auth-options"><button type="button" class="dk-text-btn" data-go="forgot">نسيتِ كلمة المرور؟</button></div>
+            <label for="dkLoginEmail">البريد الإلكتروني أو اسم المستخدم</label><div class="dk-field"><i class="bi bi-person-circle"></i><input id="dkLoginEmail" type="text" placeholder="البريد الإلكتروني أو اسم المستخدم" dir="auto" autocomplete="username" required></div>
+            <label for="dkLoginPass">كلمة المرور</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLoginPass" type="password" autocomplete="current-password" placeholder="كلمة المرور" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
+            <div class="dk-auth-options"><button type="button" class="dk-text-btn" data-go="forgot">نسيت كلمة المرور؟</button></div>
             <button class="dk-primary" type="submit">تسجيل الدخول <i class="bi bi-arrow-left"></i></button>
           </form>
           @include('front.auth.google')
-          <p class="dk-auth-switchline">ليس لديكِ حساب؟ <button class="dk-text-btn" data-go="register">إنشاء حساب جديد</button></p>
+          <p class="dk-auth-switchline">ليس لديك حساب؟ <button class="dk-text-btn" data-go="register">إنشاء حساب جديد</button></p>
         </section>
         <section data-view="forgot" hidden>
-          <div class="dk-auth-symbol"><i class="bi bi-key"></i></div><h1>نسيتِ كلمة المرور؟</h1><p class="dk-auth-sub">أدخلي بريدك الإلكتروني لمعاينة خطوة استعادة الحساب.</p>
+          <div class="dk-auth-symbol"><i class="bi bi-key"></i></div><h1>نسيت كلمة المرور؟</h1><p class="dk-auth-sub">أدخل بريدك الإلكتروني لاستعادة حسابك بأمان.</p>
           <form data-demo-form="forgot" autocomplete="off"><label for="dkForgotEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkForgotEmail" type="email" dir="ltr" placeholder="name@example.com" required></div><button class="dk-primary" type="submit">إرسال رمز الاستعادة <i class="bi bi-arrow-left"></i></button></form>
           <p class="dk-auth-switchline"><button class="dk-text-btn" data-go="login">العودة لتسجيل الدخول</button></p>
         </section>
         <section data-view="reset-verify" hidden>
-          <div class="dk-auth-symbol"><i class="bi bi-shield-check"></i></div><h1>رمز الاستعادة</h1><p class="dk-auth-sub">معاينة إدخال رمز من ستة أرقام. الرمز التجريبي 123456؛ لم يُرسل بريد.</p>
+          <div class="dk-auth-symbol"><i class="bi bi-shield-check"></i></div><h1>رمز الاستعادة</h1><p class="dk-auth-sub">معاينة رمز من ستة أرقام. رمز الاختبار 123456؛ لم يُرسل بريد.</p>
           @include('front.auth.otp', ['kind'=>'reset'])
           <p class="dk-auth-switchline"><button class="dk-text-btn" data-go="forgot">تعديل البريد الإلكتروني</button></p>
         </section>
         <section data-view="reset" hidden>
-          <div class="dk-auth-symbol"><i class="bi bi-lock-fill"></i></div><h1>كلمة مرور جديدة</h1><p class="dk-auth-sub">اختاري كلمة مرور قوية لحسابكِ.</p>
-          <form data-demo-form="reset" autocomplete="off"><label for="dkNewPass">كلمة المرور الجديدة</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkNewPass" type="password" minlength="8" data-strength required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>@include('front.auth.strength')<button class="dk-primary" type="submit">حفظ كلمة المرور</button></form>
+          <div class="dk-auth-symbol"><i class="bi bi-lock-fill"></i></div><h1>كلمة مرور جديدة</h1><p class="dk-auth-sub">اختر كلمة مرور قوية لحسابك.</p>
+          @include('front.auth.password-form',['kind'=>'reset','caption'=>'حفظ كلمة المرور'])
         </section>
-        <section data-view="success" hidden><div class="dk-auth-symbol dk-success"><i class="bi bi-check2"></i></div><h1>اكتملت المعاينة</h1><p class="dk-auth-sub" id="dkSuccessText">هذه تجربة للواجهة فقط؛ لم يتم تغيير أي حساب.</p><button class="dk-primary" data-go="login">العودة لتسجيل الدخول</button></section>
+        <section data-view="success" hidden><div class="dk-auth-symbol dk-success"><i class="bi bi-check2"></i></div><h1>اكتملت المعاينة</h1><p class="dk-auth-sub" id="dkSuccessText">هذه تجربة للواجهة فقط؛ لم يتم تغيير أي حساب.</p><button type="button" class="dk-primary" data-go="login">العودة لتسجيل الدخول</button></section>
+        @env('local')
+          @include('front.auth.security-states')
+        @endenv
         <a class="dk-auth-home" href="{{ url('/') }}"><i class="bi bi-house-door"></i> العودة إلى المتجر</a>
         <p class="dk-auth-demo" role="status" id="dkAuthStatus" hidden></p>
       </div>
@@ -55,16 +59,17 @@
         <section data-view="register" hidden>
           <h1>إنشاء حساب جديد</h1>
           <form data-demo-form="register" autocomplete="off">
-            <label for="dkName">الاسم</label><div class="dk-field"><i class="bi bi-person"></i><input id="dkName" placeholder="اسمكِ" required></div>
+            <label for="dkName">الاسم</label><div class="dk-field"><i class="bi bi-person"></i><input id="dkName" placeholder="اسمك" required></div>
             <label for="dkRegEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkRegEmail" type="email" dir="ltr" placeholder="name@example.com" required></div>
             <label for="dkRegPass">كلمة المرور</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkRegPass" type="password" minlength="8" data-strength required placeholder="8 أحرف على الأقل"><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
             @include('front.auth.strength')
+            <label for="dkRegConfirm">تأكيد كلمة المرور</label><div class="dk-field"><i class="bi bi-shield-lock"></i><input id="dkRegConfirm" type="password" minlength="8" required data-confirm placeholder="أعد كتابة كلمة المرور"><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
             <button class="dk-primary" type="submit">إنشاء حساب <i class="bi bi-arrow-left"></i></button>
           </form>
           @include('front.auth.google')
-          <p class="dk-auth-switchline">لديكِ حساب؟ <button class="dk-text-btn" data-go="login">تسجيل الدخول</button></p>
+          <p class="dk-auth-switchline">لديك حساب؟ <button class="dk-text-btn" data-go="login">تسجيل الدخول</button></p>
         </section>
-        <section data-view="verify" hidden><div class="dk-auth-symbol"><i class="bi bi-envelope-check"></i></div><h1>تحققي من بريدكِ</h1><p class="dk-auth-sub">معاينة رمز التحقق المكون من ستة أرقام. الرمز التجريبي 123456؛ لم يُرسل بريد.</p>@include('front.auth.otp', ['kind'=>'register'])<p class="dk-auth-switchline"><button class="dk-text-btn" data-go="register">تعديل البريد الإلكتروني</button></p></section>
+        <section data-view="verify" hidden><div class="dk-auth-symbol"><i class="bi bi-envelope-check"></i></div><h1>تحقق من بريدك</h1><p class="dk-auth-sub">معاينة رمز التحقق المكون من ستة أرقام. الرمز التجريبي 123456؛ لم يُرسل بريد.</p>@include('front.auth.otp', ['kind'=>'register'])<p class="dk-auth-switchline"><button class="dk-text-btn" data-go="register">تعديل البريد الإلكتروني</button></p></section>
         <a class="dk-auth-home" href="{{ url('/') }}"><i class="bi bi-house-door"></i> العودة إلى المتجر</a>
       </div>
     </div>
@@ -81,7 +86,7 @@
     </div>
   </main>
   <script>{!! file_get_contents(resource_path('js/front/auth/auth.js')) !!}</script>
-    @include('front.components.pwa')
-    <script>{!! file_get_contents(resource_path('js/front/pwa/pwa.js')) !!}</script>
+  @include('front.components.pwa')
+  <script>{!! file_get_contents(resource_path('js/front/pwa/pwa.js')) !!}</script>
 </body>
 </html>

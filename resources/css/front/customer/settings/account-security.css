@@ -1,0 +1,13 @@
+/* Match existing customer settings, including the current theme variables. */
+.dks .dks-security-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dks .dks-access[hidden],.dks .dks-access [hidden]{display:none!important}
+.dks-access{display:grid;gap:13px;max-width:620px;margin:auto;min-width:0;animation:dks-in .25s ease both}
+.dks-access-card{padding:13px 16px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,var(--surface),var(--wash));box-shadow:0 3px 0 #b78a4b35;color:var(--ink);min-width:0}
+.dks-access-card h3{font-size:.95rem;margin:0 0 8px;display:flex;align-items:center;gap:10px;font-weight:800}
+.dks-access-card h3 .dks-icon{width:34px;height:34px}
+.dks-access-row{display:flex;align-items:center;gap:10px;min-width:0;padding:12px 0;border-top:1px solid var(--line)}
+.dks-access-row>i{color:#b78143;font-size:21px;flex:none}.dks-access-row>span{flex:1;min-width:0}.dks-access-row strong,.dks-access-row small{display:block}.dks-access-row strong{font-size:.85rem}.dks-access-row small{font-size:.73rem;color:var(--muted);margin-top:3px}
+.dks-access-row button,.dks-email-back{border:1px solid #c99a59;color:#4b2818;background:linear-gradient(145deg,#fff1c6,#d7a15d 55%,#b47a38);box-shadow:inset 0 1px #fff9e4,0 3px #9d6834;font:inherit;font-size:.76rem;font-weight:700;border-radius:11px;padding:8px 12px;min-height:35px;cursor:pointer;flex:none}
+.dks-access button:disabled{opacity:.55;cursor:not-allowed}.dks-access-card .dks-dialog-actions{margin:6px 0 2px}.dks-access-card .dks-dialog-actions button{flex:1;min-height:39px}.dks-email-back{margin-top:14px}
+@media(max-width:767px){.dks .dks-security-tabs{gap:6px}.dks .dks-security-tabs button{font-size:.72rem;min-height:78px;padding:7px 3px}.dks-access-card{padding:12px}.dks-access-row{gap:7px}.dks-access-row button{padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){.dks-access{animation:none}}

@@ -1,0 +1,3 @@
+<p style="margin:0 0 14px;">استخدم رمز التحقق التالي لإكمال العملية:</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:14px 0;"><tr><td align="center" bgcolor="#f0dfc1" style="background:#f0dfc1;border:1px solid #c79b5e;border-radius:13px;padding:22px 10px;"><div dir="ltr" style="font-size:30px;font-weight:bold;letter-spacing:6px;color:#5e341b;">{{ $code }}</div><div style="font-size:12px;color:#785138;margin-top:8px;">صالح لمدة {{ $minutes }} دقيقة</div></td></tr></table>
+<p style="font-size:13px;color:#77533b;margin:16px 0 0;">إذا لم تطلب هذه العملية، تجاهل الرسالة ولا تشارك الرمز.</p>

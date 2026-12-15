@@ -1,0 +1,12 @@
+/* Additive design only: original curtain, artwork and timing are untouched. */
+#dkAuth [hidden]{display:none!important}
+#dkAuth .dk-security-eyebrow{display:block;color:#94602c;font-size:11px;font-weight:900;letter-spacing:.05em;margin:0 0 7px}
+#dkAuth .dk-security-medal{position:relative;background:radial-gradient(circle at 25% 12%,#fff8e1,#d7a35e 48%,#75401f 100%);border:2px solid #f0ce93;color:#fff8e7;box-shadow:0 7px 18px #75421d45,inset 0 0 0 4px #93612d55,inset 0 2px #fff7d8;text-shadow:0 2px 3px #532b16;}
+#dkAuth .dk-security-medal:after{content:'✦';position:absolute;right:-7px;top:-5px;color:#b17935;text-shadow:0 1px #fff;animation:dkSecurityGlow 3s ease-in-out infinite;font-size:20px}
+#dkAuth .dk-security-alert{background:radial-gradient(circle at 22% 10%,#ffe1c6,#b9674c 50%,#63291e);border-color:#e0a66e}
+#dkAuth .dk-security-note{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;border:1px solid #d9b381;background:linear-gradient(135deg,#fffaf0,#ecd5b6);color:#623a20;padding:10px;margin:10px 0;font-size:12px;box-shadow:0 3px 8px #7e4d2019}
+#dkAuth .dk-security-note i{font-size:23px;color:#9d6b32}#dkAuth .dk-security-note small{display:block;color:#75543b;font-size:11px;margin-top:3px}
+#dkAuth [data-view]:has(.dk-security-medal):not([hidden]){animation:dkSecurityReveal .32s ease both}
+@keyframes dkSecurityReveal{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes dkSecurityGlow{50%{opacity:.45;transform:scale(.8)}}
+@media(max-width:760px){#dkAuth .dk-security-note{padding:8px}#dkAuth .dk-auth-content{min-width:0}}
+@media(prefers-reduced-motion:reduce){#dkAuth [data-view],#dkAuth .dk-security-medal:after{animation:none!important}}
