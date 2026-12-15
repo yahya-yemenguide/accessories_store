@@ -33,4 +33,5 @@
 @endforeach
     @include('front.components.pwa')
     <script>{!! file_get_contents(resource_path('js/front/pwa/pwa.js')) !!}</script>
+@include('front.auth.logout')
 </body></html>

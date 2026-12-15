@@ -1,8 +1,8 @@
-{{-- Local visual states; never grant access from this view. --}}
+{{-- Authentication states; authorization is performed on the server. --}}
 <section data-view="login-verify" hidden>
   <div class="dk-auth-symbol dk-security-medal"><i class="bi bi-shield-check"></i></div><span class="dk-security-eyebrow">حماية الحساب</span>
   <h1>تأكيد تسجيل الدخول</h1><p class="dk-auth-sub">خطوة أمان إضافية قبل متابعة الدخول.</p>
-  <div class="dk-security-note"><i class="bi bi-envelope-lock"></i><span>رمز التحقق إلى <b dir="ltr">d•••@example.com</b><small>معاينة محلية — الرمز 123456</small></span></div>
+  <div class="dk-security-note"><i class="bi bi-envelope-lock"></i><span>رمز التحقق إلى <b dir="ltr" data-login-mask></b><small>صالح لمدة دقيقتين</small></span></div>
   @include('front.auth.otp',['kind'=>'login'])
   <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-go="login">إلغاء والعودة للدخول</button></p>
 </section>
@@ -27,7 +27,7 @@
 <section data-view="google-link" hidden>
   <div class="dk-auth-symbol dk-security-medal"><i class="bi bi-link-45deg"></i></div><span class="dk-security-eyebrow">ربط آمن</span>
   <h1>حسابك موجود بالفعل</h1><p class="dk-auth-sub">تأكد من ملكية الحساب الحالي قبل إضافة Google كطريقة دخول.</p>
-  <form data-demo-form="google-link" autocomplete="off"><label for="dkLinkPass">كلمة المرور الحالية (بيانات اختبار)</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLinkPass" type="password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div><button type="submit" class="dk-primary">تأكيد الهوية ومتابعة الربط</button></form>
+  <form data-demo-form="google-link" method="post" autocomplete="off"><label for="dkLinkPass">كلمة المرور الحالية (بيانات اختبار)</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLinkPass" type="password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div><button type="submit" class="dk-primary">تأكيد الهوية ومتابعة الربط</button></form>
   <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-go="forgot">استعادة الحساب</button> · <button type="button" class="dk-text-btn" data-go="login">إلغاء</button></p>
 </section>
 @foreach([

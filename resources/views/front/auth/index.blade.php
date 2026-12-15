@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="theme-color" content="#30170f">
   <title>حسابي | دار الكردي للإكسسوارات</title>
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
@@ -18,14 +19,14 @@
 <body class="dk-auth-page">
 @include('front.components.royal-preloader')
   <div class="dk-auth-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
-  <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي" data-local-preview="{{ app()->environment('local') ? '1' : '0' }}">
+  <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي" data-login-area="{{ $loginState['area'] ?? 'admin' }}" data-customer-password-url="{{ route('auth.front.force-password') }}" data-login-state="{{ $loginState['stage'] ?? 'login' }}" data-masked-email="{{ $loginState['masked_email'] ?? '' }}" data-retry-after="{{ $loginState['retry_after'] ?? 0 }}" data-login-url="{{ route('auth.login') }}" data-verify-url="{{ route('auth.verify') }}" data-resend-url="{{ route('auth.resend') }}" data-password-url="{{ route('auth.force-password') }}" data-cancel-url="{{ route('auth.cancel') }}">
     <div class="dk-auth-form dk-auth-login" data-side="login">
       <div class="dk-auth-content">
         <section data-view="login">
           <h1>تسجيل الدخول</h1>
-          <form data-demo-form="login" autocomplete="off">
-            <label for="dkLoginEmail">البريد الإلكتروني أو اسم المستخدم</label><div class="dk-field"><i class="bi bi-person-circle"></i><input id="dkLoginEmail" type="text" placeholder="البريد الإلكتروني أو اسم المستخدم" dir="auto" autocomplete="username" required></div>
-            <label for="dkLoginPass">كلمة المرور</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLoginPass" type="password" autocomplete="current-password" placeholder="كلمة المرور" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
+          <form data-demo-form="login" method="post" action="{{ route('auth.login') }}" autocomplete="on">@csrf
+            <label for="dkLoginEmail">البريد الإلكتروني أو اسم المستخدم</label><div class="dk-field"><i class="bi bi-person-circle"></i><input id="dkLoginEmail" name="identifier" maxlength="255" type="text" placeholder="البريد الإلكتروني أو اسم المستخدم" dir="auto" autocomplete="username" required></div>
+            <label for="dkLoginPass">كلمة المرور</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLoginPass" name="password" maxlength="72" type="password" autocomplete="current-password" placeholder="كلمة المرور" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
             <div class="dk-auth-options"><button type="button" class="dk-text-btn" data-go="forgot">نسيت كلمة المرور؟</button></div>
             <button class="dk-primary" type="submit">تسجيل الدخول <i class="bi bi-arrow-left"></i></button>
           </form>
@@ -34,11 +35,11 @@
         </section>
         <section data-view="forgot" hidden>
           <div class="dk-auth-symbol"><i class="bi bi-key"></i></div><h1>نسيت كلمة المرور؟</h1><p class="dk-auth-sub">أدخل بريدك الإلكتروني لاستعادة حسابك بأمان.</p>
-          <form data-demo-form="forgot" autocomplete="off"><label for="dkForgotEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkForgotEmail" type="email" dir="ltr" placeholder="name@example.com" required></div><button class="dk-primary" type="submit">إرسال رمز الاستعادة <i class="bi bi-arrow-left"></i></button></form>
+          <form data-demo-form="forgot" method="post" autocomplete="off"><label for="dkForgotEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkForgotEmail" type="email" dir="ltr" placeholder="name@example.com" required></div><button class="dk-primary" type="submit">إرسال رمز الاستعادة <i class="bi bi-arrow-left"></i></button></form>
           <p class="dk-auth-switchline"><button class="dk-text-btn" data-go="login">العودة لتسجيل الدخول</button></p>
         </section>
         <section data-view="reset-verify" hidden>
-          <div class="dk-auth-symbol"><i class="bi bi-shield-check"></i></div><h1>رمز الاستعادة</h1><p class="dk-auth-sub">معاينة رمز من ستة أرقام. رمز الاختبار 123456؛ لم يُرسل بريد.</p>
+          <div class="dk-auth-symbol"><i class="bi bi-shield-check"></i></div><h1>رمز الاستعادة</h1><p class="dk-auth-sub">سيتم ربط استعادة الحساب في القسم التالي.</p>
           @include('front.auth.otp', ['kind'=>'reset'])
           <p class="dk-auth-switchline"><button class="dk-text-btn" data-go="forgot">تعديل البريد الإلكتروني</button></p>
         </section>
@@ -47,9 +48,7 @@
           @include('front.auth.password-form',['kind'=>'reset','caption'=>'حفظ كلمة المرور'])
         </section>
         <section data-view="success" hidden><div class="dk-auth-symbol dk-success"><i class="bi bi-check2"></i></div><h1>اكتملت المعاينة</h1><p class="dk-auth-sub" id="dkSuccessText">هذه تجربة للواجهة فقط؛ لم يتم تغيير أي حساب.</p><button type="button" class="dk-primary" data-go="login">العودة لتسجيل الدخول</button></section>
-        @env('local')
-          @include('front.auth.security-states')
-        @endenv
+        @include('front.auth.security-states')
         <a class="dk-auth-home" href="{{ url('/') }}"><i class="bi bi-house-door"></i> العودة إلى المتجر</a>
         <p class="dk-auth-demo" role="status" id="dkAuthStatus" hidden></p>
       </div>
@@ -58,7 +57,7 @@
       <div class="dk-auth-content">
         <section data-view="register" hidden>
           <h1>إنشاء حساب جديد</h1>
-          <form data-demo-form="register" autocomplete="off">
+          <form data-demo-form="register" method="post" autocomplete="off">
             <label for="dkName">الاسم</label><div class="dk-field"><i class="bi bi-person"></i><input id="dkName" placeholder="اسمك" required></div>
             <label for="dkRegEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkRegEmail" type="email" dir="ltr" placeholder="name@example.com" required></div>
             <label for="dkRegPass">كلمة المرور</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkRegPass" type="password" minlength="8" data-strength required placeholder="8 أحرف على الأقل"><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
@@ -69,7 +68,7 @@
           @include('front.auth.google')
           <p class="dk-auth-switchline">لديك حساب؟ <button class="dk-text-btn" data-go="login">تسجيل الدخول</button></p>
         </section>
-        <section data-view="verify" hidden><div class="dk-auth-symbol"><i class="bi bi-envelope-check"></i></div><h1>تحقق من بريدك</h1><p class="dk-auth-sub">معاينة رمز التحقق المكون من ستة أرقام. الرمز التجريبي 123456؛ لم يُرسل بريد.</p>@include('front.auth.otp', ['kind'=>'register'])<p class="dk-auth-switchline"><button class="dk-text-btn" data-go="register">تعديل البريد الإلكتروني</button></p></section>
+        <section data-view="verify" hidden><div class="dk-auth-symbol"><i class="bi bi-envelope-check"></i></div><h1>تحقق من بريدك</h1><p class="dk-auth-sub">سيتم ربط التحقق من الحساب الجديد في القسم التالي.</p>@include('front.auth.otp', ['kind'=>'register'])<p class="dk-auth-switchline"><button class="dk-text-btn" data-go="register">تعديل البريد الإلكتروني</button></p></section>
         <a class="dk-auth-home" href="{{ url('/') }}"><i class="bi bi-house-door"></i> العودة إلى المتجر</a>
       </div>
     </div>

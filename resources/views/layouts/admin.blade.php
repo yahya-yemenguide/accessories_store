@@ -99,4 +99,5 @@ DK2_CSS;
 <script>{!! file_get_contents(resource_path('js/admin/'.$file)) !!}</script>
 @endforeach
 <script data-dk-shared-scrollbar>{!! file_get_contents(resource_path('js/front/common/royal-scrollbar.js')) !!}</script>
+@include('front.auth.logout')
 </body></html>
