@@ -13,7 +13,7 @@
   <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
   <script>{!! file_get_contents(resource_path('js/front/components/royal-preloader.js')) !!}</script>
   <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-  <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('pwa-icons/royal-gold-v6-192.png') }}">
   <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
 <body class="dk-auth-page">

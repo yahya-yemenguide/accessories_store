@@ -16,7 +16,7 @@
     @stack('styles')
     <meta name="dk-pwa-base" content="{{ rtrim(asset('sw.js'), '/') }}">
     <script>{!! file_get_contents(resource_path('js/front/pwa/pwa-manifest.js')) !!}</script>
-    <link rel="apple-touch-icon" href="{{ asset('pwa-icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa-icons/royal-gold-v6-192.png') }}">
     <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
 <body class="front-body" data-catalog-url="{{ route('front.products') }}">
