@@ -22,12 +22,12 @@
   <div class="dk-auth-symbol dk-security-medal"><span class="dk-google-g" aria-hidden="true">G</span></div><span class="dk-security-eyebrow">حساب Google</span>
   <h1>أكمل حسابك</h1><p class="dk-auth-sub">يمكنك تعيين كلمة مرور إضافية للدخول بالبريد، أو متابعة استخدام Google فقط.</p>
   @include('front.auth.password-form',['kind'=>'google-complete','caption'=>'تعيين كلمة مرور'])
-  <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-preview-skip>ليس الآن — متابعة المعاينة</button></p>
+  <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-preview-skip>ليس الآن — المتابعة باستخدام Google</button></p>
 </section>
 <section data-view="google-link" hidden>
   <div class="dk-auth-symbol dk-security-medal"><i class="bi bi-link-45deg"></i></div><span class="dk-security-eyebrow">ربط آمن</span>
   <h1>حسابك موجود بالفعل</h1><p class="dk-auth-sub">تأكد من ملكية الحساب الحالي قبل إضافة Google كطريقة دخول.</p>
-  <form data-demo-form="google-link" method="post" autocomplete="off"><label for="dkLinkPass">كلمة المرور الحالية (بيانات اختبار)</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLinkPass" type="password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div><button type="submit" class="dk-primary">تأكيد الهوية ومتابعة الربط</button></form>
+  <form data-demo-form="google-link" method="post" autocomplete="off"><label for="dkLinkPass">كلمة المرور الحالية</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkLinkPass" type="password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div><button type="submit" class="dk-primary">تأكيد الهوية ومتابعة الربط</button></form>
   <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-go="forgot">استعادة الحساب</button> · <button type="button" class="dk-text-btn" data-go="login">إلغاء</button></p>
 </section>
 @foreach([
