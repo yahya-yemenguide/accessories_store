@@ -143,7 +143,7 @@ final class AccountService
     public function pending(Request $r): ?array
     {
         $p=$r->session()->get(self::PENDING);
-        if (!is_array($p) || ($p['deadline']??0)<=time() || !in_array($p['stage']??'',self::STAGES,true)) {
+        if (!is_array($p) || ($p['deadline']??0)<=now()->timestamp || !in_array($p['stage']??'',self::STAGES,true)) {
             if (is_array($p)) $this->clear($r);
             return null;
         }
@@ -160,7 +160,7 @@ final class AccountService
         if (!$p || !in_array($p['stage'],$stages,true)) {
             throw new HttpResponseException(response()->json(['stage'=>'expired','message'=>'انتهت الجلسة. ابدأ العملية من جديد.'],422));
         }
-        if ($r->hasHeader('X-DK-Flow') && !hash_equals((string)($p['flow_id']??''),(string)$r->header('X-DK-Flow'))) {
+        if (($r->ajax() || $r->hasHeader('X-DK-Flow')) && !hash_equals((string)($p['flow_id']??''),(string)$r->header('X-DK-Flow'))) {
             $this->error('تغيرت جلسة التحقق في نافذة أخرى. حدّث الصفحة.',409);
         }
         return $p;
@@ -171,14 +171,14 @@ final class AccountService
         $parts=explode('@',$p['email']??'',2);
         return ['stage'=>$p['stage'],'area'=>$p['area']??'front','flow_id'=>$p['flow_id']??null,
             'masked_email'=>isset($parts[1])?mb_substr($parts[0],0,1).'•••@'.$parts[1]:'',
-            'retry_after'=>max(0,($p['resend_at']??0)-time())];
+            'retry_after'=>max(0,($p['resend_at']??0)-now()->timestamp)];
     }
 
     public function userState(User $u, string $purpose, string $stage): array
     {
         return ['purpose'=>$purpose,'stage'=>$stage,'email'=>$u->email,'user_id'=>$u->id,
             'fingerprint'=>$this->access->fingerprint($u),'area'=>$this->access->staff($u)?'admin':'front',
-            'deadline'=>time()+900];
+            'deadline'=>now()->timestamp+900];
     }
 
     public function lockedUser(array $p): User
@@ -200,22 +200,24 @@ final class AccountService
     {
         $this->throttle('dar:auth:send:ip:'.hash('sha256',(string)$r->ip()),30,900,'طلبات كثيرة. حاول بعد قليل.');
         $this->throttle('dar:auth:send:'.hash('sha256',$p['purpose'].'|'.mb_strtolower($p['email'])),5,900,'تم طلب عدة رموز. حاول لاحقًا.');
-        if (isset($p['code_id'])) {
-            DB::table('verification_codes')->where('id',$p['code_id'])->whereNull('consumed_at')->update(['consumed_at'=>now(),'updated_at'=>now()]);
-            unset($p['code_id']);
-        }
+        // Preserve the previous challenge until the replacement is accepted by mail.
+        $previous = $r->session()->get(self::PENDING);
+        $previous = is_array($previous) && ($previous['flow_id']??null) === ($p['flow_id']??null)
+            && ($previous['purpose']??null) === $p['purpose'] ? $previous : null;
+        $oldCodeId = $previous['code_id'] ?? null;
+        unset($p['code_id'], $p['delivery_pending']);
         // Keep a stable identifier across resends; permit a new code after expiry,
         // with an absolute 30-minute limit and the existing per-email/IP rate limits.
         $p['flow_id']??=Str::random(32);
-        $p['flow_started_at']??=time();
-        $p['deadline']=min($p['flow_started_at']+1800,time()+900);
-        if ($p['deadline']<=time()) $this->error('انتهت جلسة التحقق. ابدأ العملية من جديد.',422);
+        $p['flow_started_at']??=now()->timestamp;
+        $p['deadline']=min($p['flow_started_at']+1800,now()->timestamp+900);
+        if ($p['deadline']<=now()->timestamp) $this->error('انتهت جلسة التحقق. ابدأ العملية من جديد.',422);
         $code=(string)random_int(100000,999999);
         $p['nonce']=bin2hex(random_bytes(24));
         $p['hash']=$this->digest($p,$code);
         $p['attempts']=0;
-        $p['expires']=min(time()+($p['purpose']==='login'?120:300),$p['deadline']);
-        $p['resend_at']=time()+45;
+        $p['expires']=min(now()->timestamp+($p['purpose']==='login'?120:300),$p['deadline']);
+        $p['resend_at']=now()->timestamp+45;
         if ($deliver && !empty($p['user_id'])) {
             $p['code_id']=DB::table('verification_codes')->insertGetId([
                 'user_id'=>$p['user_id'],'purpose'=>$p['purpose'],'destination'=>$p['email'],
@@ -231,13 +233,31 @@ final class AccountService
             } catch (\Throwable $e) {
                 if (isset($p['code_id'])) DB::table('verification_codes')->where('id',$p['code_id'])->update(['consumed_at'=>now(),'updated_at'=>now()]);
                 Log::warning('Dar authentication email delivery failed',['purpose'=>$p['purpose'],'type'=>get_class($e)]);
+                if ($previous) {
+                    // Failed delivery cannot invalidate a still-valid earlier code.
+                    $previous['resend_at']=now()->timestamp+45;
+                    $r->session()->put(self::PENDING,$previous);
+                    if ($p['purpose']==='reset') return $this->presentation($previous);
+                    throw new HttpResponseException(response()->json([
+                        'message'=>'تعذر إرسال رمز جديد. يمكنك استخدام الرمز السابق إذا كان لا يزال صالحًا، أو إعادة المحاولة بعد العداد.',
+                        'retry_after'=>45,
+                    ],503));
+                }
                 if ($p['purpose']!=='reset') {
                     $this->error('تعذر إرسال رمز التحقق. تأكد من إعدادات البريد ثم حاول مجددًا.',503);
                 }
-                // Same external response for unknown accounts and failed reset delivery.
-                unset($p['code_id'],$p['user_id'],$p['fingerprint']);
+                // Keep the real user/fingerprint so a later resend can recover.
+                // Never accept the code for a failed initial delivery.
+                unset($p['code_id'],$p['hash']);
+                $p['delivery_pending']=true;
                 $p['hash']=$this->digest($p,$code);
             }
+        } else {
+            // Unknown reset email: preserve the same external behavior, but no proof.
+            $p['delivery_pending']=true;
+        }
+        if ($oldCodeId) {
+            DB::table('verification_codes')->where('id',$oldCodeId)->whereNull('consumed_at')->update(['consumed_at'=>now(),'updated_at'=>now()]);
         }
         $r->session()->put(self::PENDING,$p);
         return $this->presentation($p);
@@ -246,7 +266,7 @@ final class AccountService
     public function resend(Request $r,string ...$stages): array
     {
         $p=$this->requireStage($r,...$stages);
-        $wait=max(0,($p['resend_at']??0)-time());
+        $wait=max(0,($p['resend_at']??0)-now()->timestamp);
         if ($wait) throw new HttpResponseException(response()->json(['message'=>'انتظر حتى انتهاء عداد إعادة الإرسال.','retry_after'=>$wait],429));
         if (!empty($p['user_id'])) {
             $u=User::find($p['user_id']);
@@ -260,7 +280,7 @@ final class AccountService
     {
         $data=$r->validate(['code'=>['required','digits:6']],['code.required'=>'أدخل رمز التحقق.','code.digits'=>'أدخل رمز التحقق المكون من 6 أرقام.']);
         $p=$this->requireStage($r,$stage);
-        if (($p['expires']??0)<=time() || ($p['attempts']??5)>=5) $this->field('code','انتهت صلاحية الرمز. اطلب رمزًا جديدًا.');
+        if (($p['expires']??0)<=now()->timestamp || ($p['attempts']??5)>=5) $this->field('code','انتهت صلاحية الرمز. اطلب رمزًا جديدًا.');
         $this->throttle('dar:auth:otp:ip:'.hash('sha256',(string)$r->ip()),60,900,'محاولات كثيرة. حاول لاحقًا.');
         $this->throttle('dar:auth:otp:'.hash('sha256',$p['purpose'].'|'.mb_strtolower($p['email'])),20,900,'محاولات كثيرة. حاول لاحقًا.');
         $digest=$this->digest($p,(string)$data['code']);
@@ -277,7 +297,7 @@ final class AccountService
         } else {
             $ok=isset($p['hash'])&&hash_equals($p['hash'],$digest);
         }
-        if (!$ok || ($p['purpose']==='reset'&&empty($p['user_id']))) $this->field('code','رمز التحقق غير صحيح أو منتهي.');
+        if (!$ok || !empty($p['delivery_pending']) || ($p['purpose']==='reset'&&empty($p['user_id']))) $this->field('code','رمز التحقق غير صحيح أو منتهي.');
         // Never allow the same successful challenge to be replayed.
         $r->session()->forget(self::PENDING);
         unset($p['hash'],$p['nonce'],$p['code_id'],$p['expires'],$p['attempts'],$p['resend_at']);
@@ -286,7 +306,7 @@ final class AccountService
 
     public function nextStage(Request $r,array $p,string $stage,int $seconds=600): array
     {
-        $p['stage']=$stage;$p['deadline']=time()+$seconds;
+        $p['stage']=$stage;$p['deadline']=now()->timestamp+$seconds;
         $p['flow_id']??=Str::random(32);
         $r->session()->migrate(true);
         $r->session()->put(self::PENDING,$p);

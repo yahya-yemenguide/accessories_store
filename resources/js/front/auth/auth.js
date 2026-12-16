@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const sides = [...shell.querySelectorAll('[data-side]')];
   const panels = [...shell.querySelectorAll('[data-panel]')];
   let token = document.querySelector('meta[name="csrf-token"]')?.content;
-  let flowId = null;
+  let flowId = shell.dataset.flowId || null;
   const states = ['login-verify','force-password','verify','reset-verify','reset','google-complete','google-link'];
   let pending = states.includes(shell.dataset.loginState) ? shell.dataset.loginState : null;
   let loginArea = shell.dataset.loginArea || 'front';
@@ -141,10 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const send=()=>fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token,'X-Requested-With':'XMLHttpRequest',...(pending&&flowId?{'X-DK-Flow':flowId}:{})},body:JSON.stringify(data)});
       if(pending&&!flowId){
-        const snapshot=await readSession(controller.signal);
-        if(snapshot.stage==='done'){applyState(snapshot);return null;}
-        if(snapshot.stage!==pending||!snapshot.flow_id){applyState(snapshot);modal('تغيرت جلسة التحقق. أعد المحاولة من المرحلة الحالية.');return null;}
-        flowId=snapshot.flow_id;
+        modal('لا يمكن تحديد جلسة التحقق الحالية. حدّث الصفحة قبل المتابعة.');return null;
       }
       let res=await send();
       if(res.status===419){
@@ -155,7 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sameGuest=!pending&&snapshot.stage==='login';
         if(sameFlow||sameGuest)res=await send();
         else if(states.includes(snapshot.stage)){
-          applyState(snapshot);modal('تم استعادة مرحلة التحقق. تأكد من البريد الظاهر ثم أعد المحاولة.');return null;
+          modal('تغيرت جلسة التحقق في نافذة أخرى. حدّث الصفحة قبل المتابعة.');return null;
         }else{
           pending=null;flowId=null;show('login');modal('انتهت جلسة التحقق على الخادم. ابدأ العملية من جديد لطلب رمز جديد.');return null;
         }
@@ -231,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const isLogin=pending==='login-verify'&&kind==='login-otp';
     const isAccount=(pending==='verify'&&kind==='register-otp')||(pending==='reset-verify'&&kind==='reset-otp');
     if(!isLogin&&!isAccount){modal('انتهت الجلسة. ابدأ العملية من جديد.');return;}
-    button.disabled=true;const result=await request(isLogin?shell.dataset.resendUrl:shell.dataset.accountResendUrl,{},form);if(result){applyState(result);modal('تم طلب رمز تحقق جديد. تحقق من بريدك الإلكتروني.','success');}else if(!timers.has(button))button.disabled=false;
+    button.disabled=true;const result=await request(isLogin?shell.dataset.resendUrl:shell.dataset.accountResendUrl,{},form);if(result){applyState(result);modal(kind==='reset-otp'?'إذا كان البريد مرتبطًا بحساب مؤهل، فسيُرسل رمز تحقق جديد. تحقق من بريدك.':'تم إرسال رمز تحقق جديد. تحقق من بريدك الإلكتروني.','success');}else if(!timers.has(button))button.disabled=false;
   }));
   shell.querySelectorAll('[data-demo-form]').forEach(form=>{
     form.noValidate=true;
@@ -260,6 +257,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.addEventListener('pagehide',()=>views.forEach(clearSecrets));
   show('login',false,false);
-  if(pending)applyState({stage:pending,area:loginArea,masked_email:shell.dataset.maskedEmail,retry_after:Number(shell.dataset.retryAfter)||0});
+  if(pending)applyState({stage:pending,area:loginArea,flow_id:flowId,masked_email:shell.dataset.maskedEmail,retry_after:Number(shell.dataset.retryAfter)||0});
   if(shell.dataset.authMessage)modal(shell.dataset.authMessage);
 });

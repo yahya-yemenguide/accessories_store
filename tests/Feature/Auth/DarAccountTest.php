@@ -104,4 +104,78 @@ final class DarAccountTest extends TestCase
         $this->postJson(route('auth.google.finish'),['skip'=>true])->assertUnprocessable();
         $this->postJson(route('auth.google.link'),['password'=>'Testing-only-2026!'])->assertUnprocessable();$this->assertGuest();
     }
+    public function test_session_snapshot_keeps_pending_flow_and_resend_after_expiry(): void
+    {
+        $data=['name'=>'Test customer','email'=>'resend@example.test','password'=>'Test-new-2026!','password_confirmation'=>'Test-new-2026!'];
+        $first=$this->postJson(route('auth.register'),$data)->assertOk()->assertJsonPath('stage','verify')->json();
+        $flow=$first['flow_id'];
+        $this->assertNotEmpty($flow);
+        $this->getJson(route('auth.session'))->assertOk()->assertJsonPath('stage','verify')->assertJsonPath('flow_id',$flow)->assertJsonStructure(['csrf_token']);
+        $p=session('dar.account.pending');$p['expires']=time()-1;$p['resend_at']=time()-1;
+        $this->withSession(['dar.account.pending'=>$p]);
+        $this->postJson(route('auth.account.resend'),[],['X-DK-Flow'=>'wrong-flow'])->assertStatus(409);
+        $this->postJson(route('auth.account.resend'),[],['X-DK-Flow'=>$flow])->assertOk()->assertJsonPath('stage','verify')->assertJsonPath('flow_id',$flow);
+        $this->postJson(route('auth.register.verify'),['code'=>$this->code()],['X-DK-Flow'=>$flow])->assertOk()->assertJsonPath('stage','done');
+    }
+
+    public function test_expired_code_can_be_resent_without_restarting_and_old_code_is_consumed(): void
+    {
+        $this->account(true,true,false);
+        $first=$this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertOk();
+        $flow=$first->json('flow_id');$old=DB::table('verification_codes')->first();
+        $this->assertNotEmpty($flow);
+        $this->travel(121)->seconds();
+        $this->postJson(route('auth.verify'),['code'=>$this->code(LoginVerification::class)])->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->postJson(route('auth.resend'),[],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('flow_id',$flow);
+        $this->assertNotNull(DB::table('verification_codes')->where('id',$old->id)->value('consumed_at'));
+        $this->postJson(route('auth.verify'),['code'=>$this->code(LoginVerification::class)],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('stage','force-password');
+    }
+    public function test_failed_resend_preserves_previous_code_and_flow(): void
+    {
+        $this->account(true,false,true);
+        $first=$this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertOk();
+        $flow=$first->json('flow_id');$old=DB::table('verification_codes')->first();$code=$this->code(LoginVerification::class);
+        $this->travel(46)->seconds();
+        config(['mail.default'=>'log']);
+        $this->postJson(route('auth.resend'),[],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertStatus(503)->assertJsonPath('retry_after',45);
+        $this->assertNull(DB::table('verification_codes')->where('id',$old->id)->value('consumed_at'));
+        $this->getJson(route('auth.session'))->assertOk()->assertJsonPath('flow_id',$flow);
+        config(['mail.default'=>'smtp']);
+        $this->postJson(route('auth.verify'),['code'=>$code],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('stage','done');
+    }
+    public function test_failed_initial_recovery_can_resend_to_the_same_account(): void
+    {
+        $u=$this->account();
+        config(['mail.default'=>'log']);
+        $start=$this->postJson(route('auth.recovery.start'),['email'=>$u->email])->assertOk()->assertJsonPath('stage','reset-verify');
+        $flow=$start->json('flow_id');Mail::assertNothingSent();
+        $this->travel(46)->seconds();config(['mail.default'=>'smtp']);
+        $this->postJson(route('auth.account.resend'),[],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('flow_id',$flow);
+        $this->postJson(route('auth.recovery.verify'),['code'=>$this->code()],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('stage','reset');
+        $this->assertGuest();
+    }
+    public function test_wrong_tab_flow_is_rejected_and_page_keeps_flow_identifier(): void
+    {
+        $start=$this->postJson(route('auth.register'),['name'=>'Test','email'=>'new@example.test','password'=>'Testing-only-2026!','password_confirmation'=>'Testing-only-2026!'])->assertOk();
+        $flow=$start->json('flow_id');$this->assertNotEmpty($flow);
+        $this->get(route('front.account'))->assertOk()->assertSee('data-flow-id="'.$flow.'"',false);
+        $this->getJson(route('auth.session'))->assertOk()->assertJsonPath('flow_id',$flow)->assertJsonStructure(['csrf_token']);
+        $this->postJson(route('auth.register.verify'),['code'=>$this->code()],['X-DK-Flow'=>'other-tab','X-Requested-With'=>'XMLHttpRequest'])->assertStatus(409);
+        $this->postJson(route('auth.cancel'),[],['X-DK-Flow'=>'other-tab','X-Requested-With'=>'XMLHttpRequest'])->assertStatus(409);
+        $this->postJson(route('auth.register.verify'),['code'=>$this->code()],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('stage','done');
+    }
+    public function test_google_verified_callback_creates_customer_only_with_pending_proof(): void
+    {
+        $google=new \Laravel\Socialite\Two\User();
+        $google->setRaw(['email_verified'=>true])->map(['id'=>'google-test-subject','name'=>'Google Test','email'=>'google@example.test']);
+        $provider=\Mockery::mock(\Laravel\Socialite\Contracts\Provider::class);
+        $provider->shouldReceive('user')->once()->andReturn($google);
+        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->once()->with('google')->andReturn($provider);
+        $this->get(route('auth.google.callback'))->assertRedirect(route('front.account'));
+        $this->assertGuest();$this->assertSame(0,User::count());
+        $flow=$this->getJson(route('auth.session'))->assertOk()->assertJsonPath('stage','google-complete')->json('flow_id');
+        $this->postJson(route('auth.google.finish'),['skip'=>true,'role_id'=>1],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('stage','done');
+        $u=User::query()->sole();$this->assertSame('customer',$u->account_type);$this->assertNull($u->role_id);$this->assertAuthenticatedAs($u);
+        $this->assertSame('google-test-subject',DB::table('auth_identities')->value('provider_user_id'));
+    }
 }

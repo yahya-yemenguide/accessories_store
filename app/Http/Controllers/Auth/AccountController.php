@@ -77,7 +77,7 @@ final class AccountController extends Controller
         $this->accounts->begin($r);
         return response()->json($this->accounts->issue($r,[
             'purpose'=>'register','stage'=>'verify','area'=>'front','name'=>trim($data['name']),'email'=>$data['email'],
-            'password_hash'=>Hash::make($data['password']),'deadline'=>time()+900,
+            'password_hash'=>Hash::make($data['password']),'deadline'=>now()->timestamp+900,
         ]));
     }
 
@@ -139,7 +139,7 @@ final class AccountController extends Controller
         $this->accounts->begin($r);
         // The same outward response prevents disclosure of whether an email exists.
         $p=$eligible?$this->accounts->userState($u,'reset','reset-verify'):[
-            'purpose'=>'reset','stage'=>'reset-verify','area'=>'front','email'=>$data['email'],'deadline'=>time()+900,
+            'purpose'=>'reset','stage'=>'reset-verify','area'=>'front','email'=>$data['email'],'deadline'=>now()->timestamp+900,
         ];
         return response()->json($this->accounts->issue($r,$p,(bool)$eligible));
     }
@@ -196,7 +196,7 @@ final class AccountController extends Controller
     public function cancel(Request $r)
     {
         $p=$this->accounts->pending($r);
-        if ($p && $r->hasHeader('X-DK-Flow') && !hash_equals((string)($p['flow_id']??''),(string)$r->header('X-DK-Flow'))) {
+        if ($p && ($r->ajax() || $r->hasHeader('X-DK-Flow')) && !hash_equals((string)($p['flow_id']??''),(string)$r->header('X-DK-Flow'))) {
             $this->accounts->error('تغيرت جلسة التحقق في نافذة أخرى. حدّث الصفحة.',409);
         }
         $this->accounts->clear($r);
@@ -235,7 +235,7 @@ final class AccountController extends Controller
                 DB::table('auth_identities')->where('id',$identity->id)->update(['last_used_at'=>now(),'updated_at'=>now()]);
                 return redirect()->to($this->accounts->complete($r,$u)['redirect']);
             }
-            $p=['purpose'=>'google','area'=>'front','email'=>$email,'subject'=>$subject,'name'=>mb_substr(trim((string)$g->getName())?:'عميل دار الكردي',0,255),'deadline'=>time()+600];
+            $p=['purpose'=>'google','area'=>'front','email'=>$email,'subject'=>$subject,'name'=>mb_substr(trim((string)$g->getName())?:'عميل دار الكردي',0,255),'deadline'=>now()->timestamp+600];
             $u=$this->accounts->findEmail($email,true);
             if ($u) {
                 if (!$this->accounts->googleEligible($u)||DB::table('auth_identities')->where('user_id',$u->id)->where('provider','google')->exists()) return $this->googleError('لا يمكن ربط هذا الحساب. استخدم طريقة الدخول الحالية.');
