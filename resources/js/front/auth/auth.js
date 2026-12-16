@@ -204,11 +204,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if(!next||switching)return false;
     const old=activeView();if(old!==next){clearSecrets(old);clearErrors(old?.querySelector('form'));}
     const register=['register','verify'].includes(name),targetSide=register?'register':'login';
-    const moved=shell.classList.contains('active')!==register;
+    // DAR_STANDALONE_AUTH_V1 — animate only between the two original account forms.
+    const single=!['login','register'].includes(name);
+    const wasSingle=shell.dataset.authMode==='single';
+    const moved=!single&&!wasSingle&&(shell.classList.contains('active')!==register);
+    shell.dataset.authMode=single?'single':'main';
+    shell.dataset.authSide=targetSide;
     clearTimeout(timer);clearTimeout(focusTimer);current=name;
     if(shell.contains(document.activeElement))document.activeElement.blur();
-    const reveal=()=>{views.forEach(v=>{v.hidden=v!==next;v.classList.remove('is-entering');});sides.forEach(s=>s.classList.toggle('is-covered',s.dataset.side!==targetSide));};
-    const finish=()=>{switching=false;shell.classList.remove('is-switching');sides.forEach(s=>setInteractive(s,s.dataset.side===targetSide));panels.forEach(p=>setInteractive(p,p.dataset.panel===targetSide));if(focus&&!dialog.open){const h=next.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}};
+    const reveal=()=>{views.forEach(v=>{v.hidden=v!==next;v.classList.remove('is-entering');});sides.forEach(s=>s.classList.toggle('is-covered',s.dataset.side!==targetSide));shell.dataset.authReady='true';};
+    const finish=()=>{switching=false;shell.classList.remove('is-switching');sides.forEach(s=>setInteractive(s,s.dataset.side===targetSide));panels.forEach(p=>setInteractive(p,!single&&p.dataset.panel===targetSide));if(focus&&!dialog.open){const h=next.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}};
     if(moved&&animate&&!reduced.matches){switching=true;shell.classList.add('is-switching');sides.forEach(s=>setInteractive(s,false));panels.forEach(p=>setInteractive(p,false));shell.classList.toggle('active',register);timer=setTimeout(reveal,900);focusTimer=setTimeout(finish,1800);}
     else{shell.classList.toggle('active',register);reveal();finish();}
     return true;
@@ -260,7 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
   shell.addEventListener('pointerleave',()=>{shell.style.setProperty('--px','50%');shell.style.setProperty('--py','40%');});
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.addEventListener('pagehide',()=>views.forEach(clearSecrets));
-  show(shell.dataset.loginState==='setup'?'setup':'login',false,false);
+  show(pending||(shell.dataset.loginState==='setup'?'setup':'login'),false,false);
   if(pending)applyState({stage:pending,area:loginArea,flow_id:flowId,masked_email:shell.dataset.maskedEmail,retry_after:Number(shell.dataset.retryAfter)||0});
   if(shell.dataset.authMessage)modal(shell.dataset.authMessage);
 });

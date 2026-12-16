@@ -19,9 +19,11 @@
 <body class="dk-auth-page">
 @include('front.components.royal-preloader')
   <div class="dk-auth-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
-  <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي" data-login-area="{{ $loginState['area'] ?? 'admin' }}" data-flow-id="{{ $loginState['flow_id'] ?? '' }}" data-setup-url="{{ route('auth.setup.store') }}" data-account-url="{{ route('front.account') }}" data-customer-password-url="{{ route('auth.front.force-password') }}" data-login-state="{{ $loginState['stage'] ?? 'login' }}" data-masked-email="{{ $loginState['masked_email'] ?? '' }}" data-retry-after="{{ $loginState['retry_after'] ?? 0 }}" data-login-url="{{ route('auth.login') }}" data-verify-url="{{ route('auth.verify') }}" data-resend-url="{{ route('auth.resend') }}" data-password-url="{{ route('auth.force-password') }}" data-cancel-url="{{ route('auth.cancel') }}" data-register-url="{{ route('auth.register') }}" data-register-verify-url="{{ route('auth.register.verify') }}" data-account-resend-url="{{ route('auth.account.resend') }}" data-recovery-url="{{ route('auth.recovery.start') }}" data-recovery-verify-url="{{ route('auth.recovery.verify') }}" data-recovery-reset-url="{{ route('auth.recovery.reset') }}" data-google-url="{{ route('auth.google.start') }}" data-google-link-url="{{ route('auth.google.link') }}" data-google-finish-url="{{ route('auth.google.finish') }}" data-auth-message="{{ session('dar.auth.message','') }}">
+  <main class="dk-auth-shell" id="dkAuth" data-auth-mode="{{ in_array($loginState['stage'] ?? 'login', ['login','register'], true) ? 'main' : 'single' }}" data-auth-side="{{ in_array($loginState['stage'] ?? 'login', ['register','verify'], true) ? 'register' : 'login' }}" aria-label="حساب دار الكردي" data-login-area="{{ $loginState['area'] ?? 'admin' }}" data-flow-id="{{ $loginState['flow_id'] ?? '' }}" data-setup-url="{{ route('auth.setup.store') }}" data-account-url="{{ route('front.account') }}" data-customer-password-url="{{ route('auth.front.force-password') }}" data-login-state="{{ $loginState['stage'] ?? 'login' }}" data-masked-email="{{ $loginState['masked_email'] ?? '' }}" data-retry-after="{{ $loginState['retry_after'] ?? 0 }}" data-login-url="{{ route('auth.login') }}" data-verify-url="{{ route('auth.verify') }}" data-resend-url="{{ route('auth.resend') }}" data-password-url="{{ route('auth.force-password') }}" data-cancel-url="{{ route('auth.cancel') }}" data-register-url="{{ route('auth.register') }}" data-register-verify-url="{{ route('auth.register.verify') }}" data-account-resend-url="{{ route('auth.account.resend') }}" data-recovery-url="{{ route('auth.recovery.start') }}" data-recovery-verify-url="{{ route('auth.recovery.verify') }}" data-recovery-reset-url="{{ route('auth.recovery.reset') }}" data-google-url="{{ route('auth.google.start') }}" data-google-link-url="{{ route('auth.google.link') }}" data-google-finish-url="{{ route('auth.google.finish') }}" data-auth-message="{{ session('dar.auth.message','') }}">
     <div class="dk-auth-form dk-auth-login" data-side="login">
       <div class="dk-auth-content">
+        {{-- DAR_STANDALONE_AUTH_V1 --}}
+        <div class="dk-auth-single-brand">@include('front.auth.brand')</div>
         <section data-view="login">
           <h1>تسجيل الدخول</h1>
           <form data-demo-form="login" method="post" action="{{ route('auth.login') }}" autocomplete="on">@csrf
@@ -50,7 +52,6 @@
             <label for="dkSetupConfirm">تأكيد كلمة المرور</label><div class="dk-field"><i class="bi bi-shield-lock"></i><input id="dkSetupConfirm" type="password" minlength="12" maxlength="72" data-confirm autocomplete="new-password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
             <button type="submit" class="dk-primary">تهيئة النظام وإنشاء المدير <i class="bi bi-arrow-left"></i></button>
           </form>
-          <p class="dk-auth-switchline"><a class="dk-text-btn" href="{{ route('front.account') }}">العودة لتسجيل الدخول</a></p>
         </section>
         @endif
         <section data-view="forgot" hidden>
@@ -66,6 +67,7 @@
         <section data-view="reset" hidden>
           <div class="dk-auth-symbol"><i class="bi bi-lock-fill"></i></div><h1>كلمة مرور جديدة</h1><p class="dk-auth-sub">اختر كلمة مرور قوية لحسابك.</p>
           @include('front.auth.password-form',['kind'=>'reset','caption'=>'حفظ كلمة المرور'])
+          <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-go="login">إلغاء والعودة لتسجيل الدخول</button></p>
         </section>
         @include('front.auth.security-states')
         <a class="dk-auth-home" href="{{ url('/') }}"><i class="bi bi-house-door"></i> العودة إلى المتجر</a>
@@ -74,6 +76,8 @@
     </div>
     <div class="dk-auth-form dk-auth-register" data-side="register" inert aria-hidden="true">
       <div class="dk-auth-content">
+        {{-- DAR_STANDALONE_AUTH_V1 --}}
+        <div class="dk-auth-single-brand">@include('front.auth.brand')</div>
         <section data-view="register" hidden>
           <h1>إنشاء حساب جديد</h1>
           <form data-demo-form="register" method="post" action="{{ route('auth.register') }}" autocomplete="on">@csrf

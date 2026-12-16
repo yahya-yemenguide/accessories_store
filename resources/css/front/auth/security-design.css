@@ -64,3 +64,40 @@
 html[data-theme="dark"] .dk-auth-feedback,body[data-theme="dark"] .dk-auth-feedback,body.dark-mode .dk-auth-feedback,html.dark .dk-auth-feedback{background:#352018;color:#fff0db;border-color:#ac7c41}
 html[data-theme="dark"] #dkAuth .dk-field-error,body[data-theme="dark"] #dkAuth .dk-field-error,body.dark-mode #dkAuth .dk-field-error,html.dark #dkAuth .dk-field-error{color:#ff9ca4}
 @media(prefers-reduced-motion:reduce){.dk-auth-feedback[open],#dkAuth .dk-auth-loading::after{animation:none}}
+
+
+/* DAR_STANDALONE_AUTH_V1 — one focused card for recovery, OTP, setup and security. */
+#dkAuth .dk-auth-single-brand{display:none}
+#dkAuth[data-auth-mode="single"]{
+ width:min(100%,540px);max-width:540px;height:auto;min-height:0;
+ overflow:hidden;flex-shrink:0;direction:rtl;
+}
+#dkAuth[data-auth-mode="single"] .dk-auth-curtain,
+#dkAuth[data-auth-mode="single"] .dk-auth-panel,
+#dkAuth[data-auth-mode="single"] .dk-auth-home{display:none!important}
+#dkAuth[data-auth-mode="single"] .dk-auth-form{display:none!important}
+#dkAuth[data-auth-mode="single"][data-auth-side="login"] [data-side="login"],
+#dkAuth[data-auth-mode="single"][data-auth-side="register"] [data-side="register"]{
+ display:flex!important;position:relative;inset:auto;transform:none!important;
+ width:100%;height:auto;min-height:0;max-height:none;opacity:1;visibility:visible;
+ transition:none!important;overflow:visible;align-items:center;justify-content:center;
+ padding:44px clamp(18px,5vw,48px) 28px;box-sizing:border-box;
+}
+#dkAuth[data-auth-mode="single"] .dk-auth-content{width:100%;max-width:420px;margin:0 auto;min-width:0;position:static}
+#dkAuth[data-auth-mode="single"] .dk-auth-single-brand{display:block;margin:0 auto 14px}
+#dkAuth[data-auth-mode="single"] .dk-auth-single-brand .dk-form-brand{margin:0 auto}
+#dkAuth[data-auth-mode="single"] [data-view] h1{margin-block:0 8px;overflow-wrap:anywhere}
+#dkAuth[data-auth-mode="single"] [data-view]:not([hidden]){animation:dkStandaloneEnter .24s ease both}
+#dkAuth[data-auth-mode="single"]:not([data-auth-ready]) [data-view]{display:none!important}
+#dkAuth[data-auth-mode="single"] [data-view="setup"] form{gap:4px}
+#dkAuth[data-auth-mode="single"] [data-view="setup"] label{margin-top:1px}
+#dkAuth[data-auth-mode="single"] [data-view="setup"] .dk-field{min-height:44px}
+#dkAuth[data-auth-mode="single"] [data-view="setup"] .dk-field input{height:42px}
+@keyframes dkStandaloneEnter{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:760px){
+ #dkAuth[data-auth-mode="single"]{max-width:460px}
+ #dkAuth[data-auth-mode="single"][data-auth-side="login"] [data-side="login"],
+ #dkAuth[data-auth-mode="single"][data-auth-side="register"] [data-side="register"]{padding:38px 18px 22px}
+ #dkAuth[data-auth-mode="single"] .dk-auth-single-brand{margin-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){#dkAuth[data-auth-mode="single"] [data-view]{animation:none!important}}
