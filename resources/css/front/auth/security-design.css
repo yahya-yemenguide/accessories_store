@@ -11,7 +11,6 @@
 @media(max-width:760px){#dkAuth .dk-security-note{padding:8px}#dkAuth .dk-auth-content{min-width:0}}
 @media(prefers-reduced-motion:reduce){#dkAuth [data-view],#dkAuth .dk-security-medal:after{animation:none!important}}
 
-
 /* Compact royal theme control — preserve existing DKTheme click handler. */
 #dkAuth .dk-auth-form .dk-auth-content{position:static;min-width:0;margin-block:auto}
 #dkAuth .dk-auth-form{align-items:safe center;padding-block:42px 16px;overflow-y:auto;overscroll-behavior-y:contain}
@@ -20,10 +19,9 @@
  display:grid;place-items:center;width:34px;height:34px;min-width:34px;min-height:34px;
  margin:0;padding:0;gap:0;border-radius:11px;font-size:16px;line-height:1;
 }
-#dkAuth .dk-theme-auth [data-dk-theme-label]{display:none}
-#dkAuth .dk-theme-auth [data-dk-theme-icon]{display:block;line-height:1}
+#dkAuth .dk-auth-form .dk-theme-auth [data-dk-theme-label]{display:none}
+#dkAuth .dk-auth-form .dk-theme-auth [data-dk-theme-icon]{display:block;line-height:1}
 #dkAuth .dk-auth-form .dk-theme-auth:focus-visible{outline-offset:2px}
-/* Recover the height taken by the fourth registration field. */
 #dkAuth .dk-auth-register [data-view="register"]>h1{margin:0 0 12px;font-size:clamp(24px,2.7vw,30px);line-height:1.3}
 #dkAuth .dk-auth-register [data-view="register"] form{gap:4px}
 #dkAuth .dk-auth-register [data-view="register"] label{margin-top:1px;line-height:1.4}
@@ -44,4 +42,25 @@
  #dkAuth .dk-auth-register [data-view="register"] .dk-primary{min-height:40px}
  #dkAuth .dk-auth-register [data-view="register"] .dk-google{min-height:38px}
 }
-/* Keep real overflow accessible at large zoom or when error messages expand. */
+/* Field-specific validation and general feedback modal. */
+#dkAuth .dk-auth-demo{display:none!important}
+#dkAuth .dk-field.dk-invalid,#dkAuth .dk-field.dk-invalid:focus-within{border-color:#bb303b;box-shadow:0 0 0 2px #bb303b26}
+#dkAuth .dk-otp.dk-invalid input{border-color:#bb303b;box-shadow:0 0 0 1px #bb303b30}
+#dkAuth .dk-field-error{font-size:12px;font-weight:700;color:#a51f2b;line-height:1.5;margin:0 2px 3px;text-align:right;overflow-wrap:anywhere}
+#dkAuth .dk-auth-loading{position:relative;opacity:.78;cursor:wait}
+#dkAuth .dk-auth-loading::after{content:'';display:inline-block;width:16px;height:16px;margin-inline-start:8px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:dkAuthSpin .75s linear infinite}
+@keyframes dkAuthSpin{to{transform:rotate(360deg)}}
+.dk-auth-feedback{width:min(92vw,420px);max-height:90vh;padding:0;border:1px solid #d8ae6c;border-radius:25px;background:#fff8ed;color:#432418;box-shadow:0 24px 70px #12070480,0 0 0 3px #a8713e55;overflow:auto;font:inherit;text-align:center}
+.dk-auth-feedback::backdrop{background:#1d0c09a8;backdrop-filter:blur(5px)}
+.dk-auth-feedback[open]{animation:dkFeedbackIn .25s ease-out both}
+@keyframes dkFeedbackIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.dk-feedback-card{padding:28px 24px;display:grid;justify-items:center;gap:13px}
+.dk-feedback-icon{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle at 30% 20%,#fff2dc,#dc9c85);color:#872d29;border:1px solid #c78474;box-shadow:0 6px 14px #9c42392b}
+.dk-auth-feedback[data-level="success"] .dk-feedback-icon{background:#e0f1e2;color:#276e40;border-color:#85b795}
+.dk-feedback-card h2{font-size:21px;font-weight:900;margin:0;color:inherit}
+.dk-feedback-card p{font-size:14px;line-height:1.9;margin:0;white-space:pre-line;overflow-wrap:anywhere;color:inherit}
+.dk-feedback-card .dk-primary{width:100%;margin:4px 0 0;cursor:pointer}
+.dk-feedback-card .dk-primary:focus-visible{outline:3px solid #b98b40;outline-offset:3px}
+html[data-theme="dark"] .dk-auth-feedback,body[data-theme="dark"] .dk-auth-feedback,body.dark-mode .dk-auth-feedback,html.dark .dk-auth-feedback{background:#352018;color:#fff0db;border-color:#ac7c41}
+html[data-theme="dark"] #dkAuth .dk-field-error,body[data-theme="dark"] #dkAuth .dk-field-error,body.dark-mode #dkAuth .dk-field-error,html.dark #dkAuth .dk-field-error{color:#ff9ca4}
+@media(prefers-reduced-motion:reduce){.dk-auth-feedback[open],#dkAuth .dk-auth-loading::after{animation:none}}

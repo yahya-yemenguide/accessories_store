@@ -1,48 +1,26 @@
 <?php
 
+use App\Http\Controllers\Auth\AccountController;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Http\Request;
 
-Route::view('/customer/account', 'front.auth.index', [
-    'loginState' => ['stage' => 'login'],
-])->name('front.account');
+Route::get('/customer/account',[AccountController::class,'page'])->name('front.account')->block(60,60);
 
-Route::prefix('auth')->name('auth.')->group(function () {
-
-    $disabled = function () {
-        return response()->json([
-            'message' => 'Authentication is temporarily disabled.'
-        ], 503);
-    };
-
-    Route::post('/login', $disabled)->name('login');
-    Route::post('/login/cancel', $disabled)->name('cancel');
-    Route::post('/login/verify', $disabled)->name('verify');
-    Route::post('/login/resend', $disabled)->name('resend');
-    Route::post('/login/password', $disabled)->name('force-password');
-    Route::post('/login/customer-password', $disabled)->name('front.force-password');
-
-    Route::post('/register', $disabled)->name('register');
-    Route::post('/register/verify', $disabled)->name('register.verify');
-    Route::post('/account/resend', $disabled)->name('account.resend');
-
-    Route::post('/recovery', $disabled)->name('recovery.start');
-    Route::post('/recovery/verify', $disabled)->name('recovery.verify');
-    Route::post('/recovery/reset', $disabled)->name('recovery.reset');
-
-    Route::get('/google', $disabled)->name('google.start');
-    Route::get('/google/callback', $disabled)->name('google.callback');
-    Route::post('/google/link', $disabled)->name('google.link');
-    Route::post('/google/finish', $disabled)->name('google.finish');
-
-    Route::post('/logout', function (Request $request) {
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return $request->expectsJson()
-            ? response()->json(['redirect' => route('front.account')])
-            : redirect()->route('front.account');
-    })->name('logout');
+Route::prefix('auth')->name('auth.')->controller(AccountController::class)->group(function () {
+    Route::post('/login','login')->name('login')->block(60,60);
+    Route::post('/login/cancel','cancel')->name('cancel')->block(60,60);
+    Route::post('/login/verify','verifyLogin')->name('verify')->block(60,60);
+    Route::post('/login/resend','resendLogin')->name('resend')->block(60,60);
+    Route::post('/login/password','forceChangePassword')->name('force-password')->block(60,60);
+    Route::post('/login/customer-password','forceChangePassword')->name('front.force-password')->block(60,60);
+    Route::post('/register','register')->name('register')->block(60,60);
+    Route::post('/register/verify','verifyRegistration')->name('register.verify')->block(60,60);
+    Route::post('/account/resend','resendOtp')->name('account.resend')->block(60,60);
+    Route::post('/recovery','forgotPassword')->name('recovery.start')->block(60,60);
+    Route::post('/recovery/verify','verifyResetCode')->name('recovery.verify')->block(60,60);
+    Route::post('/recovery/reset','resetPassword')->name('recovery.reset')->block(60,60);
+    Route::get('/google','googleLogin')->name('google.start')->block(60,60);
+    Route::get('/google/callback','googleCallback')->name('google.callback')->block(60,60);
+    Route::post('/google/link','linkGoogle')->name('google.link')->block(60,60);
+    Route::post('/google/finish','setGooglePassword')->name('google.finish')->block(60,60);
+    Route::post('/logout','logout')->name('logout')->block(60,60);
 });
