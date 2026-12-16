@@ -77,7 +77,7 @@ final class AccountController extends Controller
         $r->session()->migrate(true);
         $this->accounts->audit($r,'auth.owner_setup','success',$owner);
         // No auto-login: normal staff email OTP and forced password change still apply.
-        return response()->json(['stage'=>'login','setup_complete'=>true,'message'=>'تم إنشاء المدير الرئيسي. سجّل الدخول بالبيانات التي اخترتها ثم أكّد بريدك وغيّر كلمة المرور المؤقتة.','level'=>'success']);
+        return response()->json(['stage'=>'login','setup_complete'=>true,'message'=>'تم إنشاء المدير الرئيسي. سجّل الدخول بالبيانات التي اخترتها ثم أدخل رمز التحقق المرسل إلى بريدك للانتقال إلى لوحة الإدارة.','level'=>'success']);
     }
 
     /** Read the current session, without creating or bypassing any verification proof. */

@@ -120,7 +120,7 @@ final class AccountService
             $owner->name=$name; $owner->email=$email; $owner->username=$username;
             $owner->password=Hash::make($password); $owner->account_type='admin';
             $owner->role_id=$role->id; $owner->status_id=$active;
-            $owner->email_verified_at=null; $owner->must_change_password=true;
+            $owner->email_verified_at=null; $owner->must_change_password=false;
             $owner->save();
             $this->sealOwnerSetup(); // Same transaction: account and permanent lock are atomic.
             return $owner;

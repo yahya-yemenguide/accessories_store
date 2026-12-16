@@ -10,6 +10,9 @@
   <link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
   <style>{!! str_replace(['__DK_LOGIN_ART__', '__DK_REGISTER_ART__'], [asset('assets/images/front/auth/royal-login.webp'), asset('assets/images/front/auth/royal-register.webp')], file_get_contents(resource_path('css/front/auth/auth.css'))) !!}</style>
   <style>{!! file_get_contents(resource_path('css/front/auth/security-design.css')) !!}</style>
+  @if($setupAvailable ?? false)
+  <style data-dk-theme-style>{!! file_get_contents(resource_path('css/front/auth/setup-design.css')) !!}</style>
+  @endif
   <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
   <script>{!! file_get_contents(resource_path('js/front/components/royal-preloader.js')) !!}</script>
   <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
@@ -39,20 +42,7 @@
           @endif
         </section>
         @if($setupAvailable ?? false)
-        <section data-view="setup" hidden>
-          <h1>تهيئة دار الكردي</h1>
-          <p class="dk-auth-sub">إعداد المدير الرئيسي مرة واحدة. بعد الإعداد تُغلق هذه العملية.</p>
-          <form data-demo-form="setup" method="post" action="{{ route('auth.setup.store') }}" autocomplete="off">@csrf
-            <label for="dkSetupKey">مفتاح الإعداد السري</label><div class="dk-field"><i class="bi bi-key"></i><input id="dkSetupKey" type="password" maxlength="64" autocomplete="off" required><button type="button" data-password aria-label="إظهار مفتاح الإعداد"><i class="bi bi-eye"></i></button></div>
-            <label for="dkSetupName">اسم المدير</label><div class="dk-field"><i class="bi bi-person"></i><input id="dkSetupName" maxlength="255" autocomplete="name" required></div>
-            <label for="dkSetupUsername">اسم المستخدم</label><div class="dk-field"><i class="bi bi-person-circle"></i><input id="dkSetupUsername" maxlength="100" dir="ltr" autocomplete="username" required placeholder="اختر اسم المستخدم"></div>
-            <label for="dkSetupEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkSetupEmail" type="email" maxlength="255" dir="ltr" autocomplete="email" required></div>
-            <label for="dkSetupPass">كلمة المرور المؤقتة</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkSetupPass" type="password" minlength="12" maxlength="72" data-strength autocomplete="new-password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
-            @include('front.auth.strength')
-            <label for="dkSetupConfirm">تأكيد كلمة المرور</label><div class="dk-field"><i class="bi bi-shield-lock"></i><input id="dkSetupConfirm" type="password" minlength="12" maxlength="72" data-confirm autocomplete="new-password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
-            <button type="submit" class="dk-primary">تهيئة النظام وإنشاء المدير <i class="bi bi-arrow-left"></i></button>
-          </form>
-        </section>
+        @include('front.auth.setup')
         @endif
         <section data-view="forgot" hidden>
           <div class="dk-auth-symbol"><i class="bi bi-key"></i></div><h1>نسيت كلمة المرور؟</h1><p class="dk-auth-sub">أدخل بريدك الإلكتروني لاستعادة حسابك بأمان.</p>
