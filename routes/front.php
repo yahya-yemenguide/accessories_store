@@ -3,11 +3,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Front\HomeController;
 use App\Http\Middleware\OfflineDemoPreview;
 use App\Http\Middleware\Front\RequireCustomerAccount;
-use App\Http\Controllers\Front\Auth\ForcePasswordController;
+
 use App\Http\Controllers\Front\Customer\AccountController;
 
 Route::get('/', [HomeController::class, 'index']);
-Route::post('/auth/login/customer-password',ForcePasswordController::class)->name('auth.front.force-password')->block(20,20);
+
 Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::get('/customer/panel/{section?}',[AccountController::class,'index'])->name('front.customer.panel');
     Route::get('/customer/notifications',[AccountController::class,'notifications'])->name('front.notifications');
