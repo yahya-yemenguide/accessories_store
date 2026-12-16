@@ -278,9 +278,11 @@ final class AccountService
     public function presentation(array $p): array
     {
         $parts=explode('@',$p['email']??'',2);
+        $now=now()->timestamp;
         return ['stage'=>$p['stage'],'area'=>$p['area']??'front','flow_id'=>$p['flow_id']??null,
             'masked_email'=>isset($parts[1])?mb_substr($parts[0],0,1).'•••@'.$parts[1]:'',
-            'retry_after'=>max(0,($p['resend_at']??0)-now()->timestamp)];
+            'retry_after'=>max(0,($p['resend_at']??0)-$now),
+            'expires_in'=>max(0,($p['expires']??0)-$now)];
     }
 
     public function userState(User $u, string $purpose, string $stage): array

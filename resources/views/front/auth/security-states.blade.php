@@ -2,7 +2,7 @@
 <section data-view="login-verify" hidden>
   <div class="dk-auth-symbol dk-security-medal"><i class="bi bi-shield-check"></i></div><span class="dk-security-eyebrow">حماية الحساب</span>
   <h1>تأكيد تسجيل الدخول</h1><p class="dk-auth-sub">خطوة أمان إضافية قبل متابعة الدخول.</p>
-  <div class="dk-security-note"><i class="bi bi-envelope-lock"></i><span>رمز التحقق إلى <b dir="ltr" data-login-mask></b><small>صالح لمدة دقيقتين</small></span></div>
+  <div class="dk-security-note"><i class="bi bi-envelope-lock"></i><span>رمز التحقق إلى <b dir="ltr" data-login-mask></b><small data-otp-expiry data-expires-in="{{ $loginState['expires_in'] ?? '' }}"><span data-otp-caption>الوقت المتبقي:</span> <b dir="ltr" data-otp-time role="timer" style="font-variant-numeric:tabular-nums">--:--</b></small></span></div>
   @include('front.auth.otp',['kind'=>'login'])
   <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-go="login">إلغاء والعودة للدخول</button></p>
 </section>

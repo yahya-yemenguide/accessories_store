@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let busy = false, current = 'login', switching = false, timer = 0, focusTimer = 0, fieldSequence = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const timers = new Map();
+  let expiryTimer = 0;
 
   // Native modal sits outside the animated/overflow-hidden shell and is keyboard accessible.
   const dialog = document.createElement('dialog');
@@ -183,7 +184,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const mask=view.querySelector('[data-login-mask],[data-account-mask]');if(mask)mask.textContent=value.masked_email||'';
       const form=view.querySelector('form');
       if(['verify','reset-verify','login-verify'].includes(value.stage)&&form){resetOtp(form);countdown(form.querySelector('[data-resend]'),value.retry_after||0);}
-      show(value.stage);return;
+      show(value.stage);
+      if(value.stage==='login-verify')startExpiry(view,value.expires_in);
+      return;
     }
     if(['suspended','expired','login','forbidden'].includes(value.stage)){pending=null;flowId=null;show('login');if(value.setup_complete){shell.querySelectorAll('[data-setup-link]').forEach(el=>el.remove());const setup=views.find(v=>v.dataset.view==='setup');if(setup){clearSecrets(setup);setup.remove();}if(shell.dataset.accountUrl){const accountUrl=new URL(shell.dataset.accountUrl,location.href);if(accountUrl.origin===location.origin)history.replaceState(null,'',accountUrl.href);}}if(value.message)modal(value.message,value.level);return;}
     modal('لم يتم التعرف على حالة الطلب. حدّث الصفحة وحاول مجددًا.');
@@ -202,6 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function show(name,focus=true,animate=true){
     const next=views.find(v=>v.dataset.view===name);
     if(!next||switching)return false;
+    if(name!=='login-verify')stopExpiry();
     const old=activeView();if(old!==next){clearSecrets(old);clearErrors(old?.querySelector('form'));}
     const register=['register','verify'].includes(name),targetSide=register?'register':'login';
     // DAR_STANDALONE_AUTH_V1 — animate only between the two original account forms.
@@ -219,6 +223,32 @@ document.addEventListener('DOMContentLoaded', () => {
     return true;
   }
   function resetOtp(form){form.querySelectorAll('.dk-otp input').forEach(i=>i.value='');clearField(form,'code');}
+  // Expiry is given by the server. Do not restart it on page refresh.
+  function stopExpiry(){
+    if(expiryTimer){clearInterval(expiryTimer);expiryTimer=0;}
+  }
+  function startExpiry(view,seconds){
+    stopExpiry();
+    const time=view?.querySelector('[data-otp-time]');
+    const caption=view?.querySelector('[data-otp-caption]');
+    if(!time||!caption)return;
+    if(seconds===null||seconds===undefined||seconds===''||!Number.isFinite(Number(seconds))){
+      caption.textContent='الوقت المتبقي:';
+      time.textContent='--:--';
+      return;
+    }
+    const until=Date.now()+Math.max(0,Number(seconds))*1000;
+    function update(){
+      const left=Math.max(0,Math.ceil((until-Date.now())/1000));
+      const display=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+      if(time.textContent!==display)time.textContent=display;
+      const label=left?'الوقت المتبقي:':'انتهت صلاحية الرمز:';
+      if(caption.textContent!==label)caption.textContent=label;
+      if(!left)stopExpiry();
+      return left;
+    }
+    if(update())expiryTimer=setInterval(update,250);
+  }
   function countdown(button,seconds=45){
     if(!button)return;clearInterval(timers.get(button));const until=Date.now()+Math.max(0,Number(seconds)||0)*1000;
     function update(){const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));button.disabled=remaining>0;button.textContent=remaining?'إعادة الإرسال بعد '+remaining+' ثانية':'إعادة إرسال الرمز';if(!remaining){clearInterval(timers.get(button));timers.delete(button);}}
@@ -266,6 +296,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.addEventListener('pagehide',()=>views.forEach(clearSecrets));
   show(pending||(shell.dataset.loginState==='setup'?'setup':'login'),false,false);
-  if(pending)applyState({stage:pending,area:loginArea,flow_id:flowId,masked_email:shell.dataset.maskedEmail,retry_after:Number(shell.dataset.retryAfter)||0});
+  if(pending)applyState({stage:pending,area:loginArea,flow_id:flowId,masked_email:shell.dataset.maskedEmail,retry_after:Number(shell.dataset.retryAfter)||0,expires_in:shell.querySelector('[data-otp-expiry]')?.dataset.expiresIn});
   if(shell.dataset.authMessage)modal(shell.dataset.authMessage);
 });
