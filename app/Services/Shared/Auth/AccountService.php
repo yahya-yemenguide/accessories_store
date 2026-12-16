@@ -15,9 +15,118 @@ use Illuminate\Validation\ValidationException;
 final class AccountService
 {
     public const PENDING = 'dar.account.pending';
+    public const OWNER_SEAL = 'system.owner_initialized';
     public const STAGES = ['verify','login-verify','reset-verify','reset','force-password','google-link','google-complete'];
 
     public function __construct(public AccountAccess $access, private LoginAudit $audit) {}
+
+    /** A per-installation secret is configured as a SHA-256 digest, never a public default. */
+    public function setupEnabled(): bool
+    {
+        $hash = config('dar-owner.setup_key_hash');
+        return is_string($hash) && preg_match('/\A[0-9a-f]{64}\z/D', $hash) === 1;
+    }
+
+    public function setupKeyMatches(string $key): bool
+    {
+        return $this->setupEnabled() && preg_match('/\A[0-9a-f]{64}\z/D', $key) === 1
+            && hash_equals(config('dar-owner.setup_key_hash'), hash('sha256', $key));
+    }
+
+    private function ownerSealExists(): bool
+    {
+        return DB::table('store_settings')->where('setting_key', self::OWNER_SEAL)->exists();
+    }
+
+    private function existingOwner(?int $roleId): bool
+    {
+        // Including soft-deleted and malformed admin records: fail closed.
+        return DB::table('users')->where(function ($q) use ($roleId) {
+            $q->where('account_type', 'admin');
+            if ($roleId !== null) $q->orWhere('role_id', $roleId);
+        })->exists();
+    }
+
+    private function sealOwnerSetup(): void
+    {
+        // Reserved internal setting: never expose it in editable store settings.
+        DB::table('store_settings')->insertOrIgnore([
+            'setting_group'=>'system', 'setting_key'=>self::OWNER_SEAL,
+            'setting_value'=>json_encode(true, JSON_THROW_ON_ERROR), 'value_type'=>'boolean',
+            'label'=>'Owner provisioning completed (internal)', 'is_public'=>false,
+            'created_at'=>now(), 'updated_at'=>now(),
+        ]);
+        if (!$this->ownerSealExists()) throw new \RuntimeException('Unable to persist owner initialization marker.');
+    }
+
+    public function ownerSetupAvailable(): bool
+    {
+        if (!$this->setupEnabled()) return false;
+        return DB::transaction(function () {
+            $role = DB::table('roles')->where('code','owner')->lockForUpdate()->first();
+            if ($this->ownerSealExists()) return false;
+            if ($this->existingOwner($role ? (int)$role->id : null)) {
+                // Backfill a seal for a previously installed store, without changing its owner.
+                $this->sealOwnerSetup();
+                return false;
+            }
+            return true;
+        }, 3);
+    }
+
+    /** Shared CLI/browser provisioning. Caller must authorize the operation first. */
+    public function provisionOwner(array $credentials, bool $allowNonempty, bool $seedMissingReference=false): ?User
+    {
+        return DB::transaction(function () use ($credentials, $allowNonempty, $seedMissingReference) {
+            $role = DB::table('roles')->where('code','owner')->lockForUpdate()->first();
+            if ($this->ownerSealExists()) return null;
+            if ($this->existingOwner($role ? (int)$role->id : null)) {
+                $this->sealOwnerSetup();
+                return null;
+            }
+            if (!$allowNonempty && DB::table('users')->exists()) return null;
+            if (!$role && $seedMissingReference) {
+                // Only after the installer secret has been verified. Requires migrated schema.
+                // The foundation seeder inserts missing reference rows, not replacements.
+                app(\Database\Seeders\DarAlKurdiFoundationSeeder::class)->run();
+                $role = DB::table('roles')->where('code','owner')->lockForUpdate()->first();
+            }
+            if (!$role) throw new \DomainException('Owner role missing. Seed the reference data first.');
+            // Recheck under the role lock after reference-data initialization.
+            if ($this->ownerSealExists()) return null;
+            if ($this->existingOwner((int)$role->id)) {
+                $this->sealOwnerSetup();
+                return null;
+            }
+            if (!$allowNonempty && DB::table('users')->exists()) return null;
+            $active = $this->access->statusId('accounts','active');
+            $roleActive = $this->access->statusId('roles','active');
+            if ($active === null || $roleActive === null || (int)$role->status_id !== $roleActive) {
+                throw new \DomainException('Owner role or account status is not active.');
+            }
+            $dashboard = DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')
+                ->where('rp.role_id',$role->id)->where('p.code','dashboard.view')->where('p.is_active',true)->exists();
+            if (!$dashboard) throw new \DomainException('Owner dashboard permission is missing.');
+            $name=trim((string)($credentials['name']??''));
+            $email=mb_strtolower(trim((string)($credentials['email']??'')));
+            $username=mb_strtolower(trim((string)($credentials['username']??'')));
+            $password=(string)($credentials['password']??'');
+            if (\Illuminate\Support\Facades\Validator::make(compact('name','email','username','password'),[
+                'name'=>'required|string|max:255', 'email'=>'required|email|max:255',
+                'username'=>'required|alpha_dash:ascii|max:100', 'password'=>$this->passwordRules(12),
+            ])->fails()) throw new \DomainException('Set valid DAR_OWNER_EMAIL, DAR_OWNER_USERNAME and DAR_OWNER_PASSWORD in .env. Password must be at least 12 characters and at most 72 bytes.');
+            if (DB::table('users')->whereRaw('LOWER(email) = ?',[$email])->exists()) $this->field('email','هذا البريد مستخدم بالفعل. اختر بريدًا آخر للمدير.');
+            if (DB::table('users')->whereRaw('LOWER(username) = ?',[$username])->exists()) $this->field('username','اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');
+            $owner=new User();
+            $owner->name=$name; $owner->email=$email; $owner->username=$username;
+            $owner->password=Hash::make($password); $owner->account_type='admin';
+            $owner->role_id=$role->id; $owner->status_id=$active;
+            $owner->email_verified_at=null; $owner->must_change_password=true;
+            $owner->save();
+            $this->sealOwnerSetup(); // Same transaction: account and permanent lock are atomic.
+            return $owner;
+        }, 3);
+    }
 
     public function error(string $message, int $status=422): never
     {
@@ -53,6 +162,7 @@ final class AccountService
             'password_confirmation'=>['required','string','same:password'],
         ], [
             'name.required'=>'أدخل الاسم.', 'name.string'=>'الاسم غير صالح.', 'name.max'=>'الاسم طويل جدًا.',
+            'username.required'=>'أدخل اسم المستخدم.', 'username.string'=>'اسم المستخدم غير صالح.', 'username.alpha_dash'=>'استخدم حروفًا إنجليزية وأرقامًا وشرطة أو شرطة سفلية فقط.', 'username.max'=>'اسم المستخدم طويل جدًا.',
             'email.required'=>'أدخل البريد الإلكتروني.', 'email.email'=>'أدخل بريدًا إلكترونيًا صحيحًا.', 'email.max'=>'البريد الإلكتروني طويل جدًا.',
             'password.required'=>'أدخل كلمة المرور.', 'password.string'=>'كلمة المرور غير صالحة.',
             'password.min'=>'كلمة المرور يجب ألا تقل عن '.$min.' أحرف.', 'password.max'=>'كلمة المرور طويلة جدًا.',
@@ -328,6 +438,8 @@ final class AccountService
         if (!$this->access->active($u)||$u->must_change_password||!$u->email_verified_at) $this->error('لا يمكن متابعة تسجيل الدخول.',403);
         $intended=$r->session()->pull('dar.login.intended');
         $destination=$this->access->destination($u,is_array($intended)?$intended:null);
+        // Backfill the durable lock when an existing administrator signs in after upgrade.
+        if ($u->account_type==='admin' && !$this->ownerSealExists()) $this->sealOwnerSetup();
         $this->clear($r);
         $u->last_login_at=now();$u->save();
         Auth::login($u,false);

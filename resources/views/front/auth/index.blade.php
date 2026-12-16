@@ -19,7 +19,7 @@
 <body class="dk-auth-page">
 @include('front.components.royal-preloader')
   <div class="dk-auth-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
-  <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي" data-login-area="{{ $loginState['area'] ?? 'admin' }}" data-flow-id="{{ $loginState['flow_id'] ?? '' }}" data-customer-password-url="{{ route('auth.front.force-password') }}" data-login-state="{{ $loginState['stage'] ?? 'login' }}" data-masked-email="{{ $loginState['masked_email'] ?? '' }}" data-retry-after="{{ $loginState['retry_after'] ?? 0 }}" data-login-url="{{ route('auth.login') }}" data-verify-url="{{ route('auth.verify') }}" data-resend-url="{{ route('auth.resend') }}" data-password-url="{{ route('auth.force-password') }}" data-cancel-url="{{ route('auth.cancel') }}" data-register-url="{{ route('auth.register') }}" data-register-verify-url="{{ route('auth.register.verify') }}" data-account-resend-url="{{ route('auth.account.resend') }}" data-recovery-url="{{ route('auth.recovery.start') }}" data-recovery-verify-url="{{ route('auth.recovery.verify') }}" data-recovery-reset-url="{{ route('auth.recovery.reset') }}" data-google-url="{{ route('auth.google.start') }}" data-google-link-url="{{ route('auth.google.link') }}" data-google-finish-url="{{ route('auth.google.finish') }}" data-auth-message="{{ session('dar.auth.message','') }}">
+  <main class="dk-auth-shell" id="dkAuth" aria-label="حساب دار الكردي" data-login-area="{{ $loginState['area'] ?? 'admin' }}" data-flow-id="{{ $loginState['flow_id'] ?? '' }}" data-setup-url="{{ route('auth.setup.store') }}" data-account-url="{{ route('front.account') }}" data-customer-password-url="{{ route('auth.front.force-password') }}" data-login-state="{{ $loginState['stage'] ?? 'login' }}" data-masked-email="{{ $loginState['masked_email'] ?? '' }}" data-retry-after="{{ $loginState['retry_after'] ?? 0 }}" data-login-url="{{ route('auth.login') }}" data-verify-url="{{ route('auth.verify') }}" data-resend-url="{{ route('auth.resend') }}" data-password-url="{{ route('auth.force-password') }}" data-cancel-url="{{ route('auth.cancel') }}" data-register-url="{{ route('auth.register') }}" data-register-verify-url="{{ route('auth.register.verify') }}" data-account-resend-url="{{ route('auth.account.resend') }}" data-recovery-url="{{ route('auth.recovery.start') }}" data-recovery-verify-url="{{ route('auth.recovery.verify') }}" data-recovery-reset-url="{{ route('auth.recovery.reset') }}" data-google-url="{{ route('auth.google.start') }}" data-google-link-url="{{ route('auth.google.link') }}" data-google-finish-url="{{ route('auth.google.finish') }}" data-auth-message="{{ session('dar.auth.message','') }}">
     <div class="dk-auth-form dk-auth-login" data-side="login">
       <div class="dk-auth-content">
         <section data-view="login">
@@ -32,7 +32,27 @@
           </form>
           @include('front.auth.google')
           <p class="dk-auth-switchline">ليس لديك حساب؟ <button class="dk-text-btn" data-go="register">إنشاء حساب جديد</button></p>
+          @if($setupAvailable ?? false)
+          <p class="dk-auth-switchline" data-setup-link><a class="dk-text-btn" href="{{ route('auth.setup') }}"><i class="bi bi-shield-lock"></i> إعداد النظام لأول مرة</a></p>
+          @endif
         </section>
+        @if($setupAvailable ?? false)
+        <section data-view="setup" hidden>
+          <h1>تهيئة دار الكردي</h1>
+          <p class="dk-auth-sub">إعداد المدير الرئيسي مرة واحدة. بعد الإعداد تُغلق هذه العملية.</p>
+          <form data-demo-form="setup" method="post" action="{{ route('auth.setup.store') }}" autocomplete="off">@csrf
+            <label for="dkSetupKey">مفتاح الإعداد السري</label><div class="dk-field"><i class="bi bi-key"></i><input id="dkSetupKey" type="password" maxlength="64" autocomplete="off" required><button type="button" data-password aria-label="إظهار مفتاح الإعداد"><i class="bi bi-eye"></i></button></div>
+            <label for="dkSetupName">اسم المدير</label><div class="dk-field"><i class="bi bi-person"></i><input id="dkSetupName" maxlength="255" autocomplete="name" required></div>
+            <label for="dkSetupUsername">اسم المستخدم</label><div class="dk-field"><i class="bi bi-person-circle"></i><input id="dkSetupUsername" maxlength="100" dir="ltr" autocomplete="username" required value="admin"></div>
+            <label for="dkSetupEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkSetupEmail" type="email" maxlength="255" dir="ltr" autocomplete="email" required></div>
+            <label for="dkSetupPass">كلمة المرور المؤقتة</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkSetupPass" type="password" minlength="12" maxlength="72" data-strength autocomplete="new-password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
+            @include('front.auth.strength')
+            <label for="dkSetupConfirm">تأكيد كلمة المرور</label><div class="dk-field"><i class="bi bi-shield-lock"></i><input id="dkSetupConfirm" type="password" minlength="12" maxlength="72" data-confirm autocomplete="new-password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
+            <button type="submit" class="dk-primary">تهيئة النظام وإنشاء المدير <i class="bi bi-arrow-left"></i></button>
+          </form>
+          <p class="dk-auth-switchline"><a class="dk-text-btn" href="{{ route('front.account') }}">العودة لتسجيل الدخول</a></p>
+        </section>
+        @endif
         <section data-view="forgot" hidden>
           <div class="dk-auth-symbol"><i class="bi bi-key"></i></div><h1>نسيت كلمة المرور؟</h1><p class="dk-auth-sub">أدخل بريدك الإلكتروني لاستعادة حسابك بأمان.</p>
           <form data-demo-form="forgot" method="post" action="{{ route('auth.recovery.start') }}" autocomplete="on">@csrf<label for="dkForgotEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkForgotEmail" name="email" maxlength="255" autocomplete="email" type="email" dir="ltr" placeholder="name@example.com" required></div><button class="dk-primary" type="submit">إرسال رمز الاستعادة <i class="bi bi-arrow-left"></i></button></form>

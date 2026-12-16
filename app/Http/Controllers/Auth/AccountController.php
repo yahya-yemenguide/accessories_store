@@ -20,7 +20,61 @@ final class AccountController extends Controller
     {
         if ($r->user()) return redirect()->to($this->accounts->access->destination($r->user()));
         $p=$this->accounts->pending($r);
-        return response()->view('front.auth.index',['loginState'=>$p?$this->accounts->presentation($p):['stage'=>'login']]);
+        return response()->view('front.auth.index',[
+            'loginState'=>$p?$this->accounts->presentation($p):['stage'=>'login'],
+            'setupAvailable'=>!$p && $this->setupAllowedTransport($r) && $this->accounts->ownerSetupAvailable(),
+        ]);
+    }
+
+    private function setupAllowedTransport(Request $r): bool
+    {
+        return $r->isSecure() || app()->environment('local','testing');
+    }
+
+    public function setupPage(Request $r)
+    {
+        abort_unless($this->setupAllowedTransport($r) && $this->accounts->setupEnabled(),404);
+        abort_if($r->user(),404);
+        abort_unless($this->accounts->ownerSetupAvailable(),404);
+        return response()->view('front.auth.index',[
+            'loginState'=>['stage'=>'setup'], 'setupAvailable'=>true,
+        ])->header('Cache-Control','private, no-store, max-age=0');
+    }
+
+    public function setupStore(Request $r)
+    {
+        abort_unless($r->expectsJson() && $this->setupAllowedTransport($r) && $this->accounts->setupEnabled(),404);
+        $this->accounts->guest($r);
+        abort_unless($this->accounts->ownerSetupAvailable(),404);
+        // Bound attempts before testing the secret. Do not put the key in a URL, log or session.
+        $rate='dar:auth:setup:'.hash('sha256',(string)$r->ip());
+        $this->accounts->throttle($rate,10,600,'محاولات كثيرة. حاول بعد عشر دقائق.');
+        $key=$r->input('setup_key');
+        if (!is_string($key) || !$this->accounts->setupKeyMatches($key)) {
+            $this->accounts->field('setup_key','مفتاح التهيئة غير صحيح.');
+        }
+        RateLimiter::clear($rate);
+        // Do not accept role/status/verification flags from the browser.
+        $this->accounts->normalizeEmail($r);
+        $data=$this->accounts->newPassword($r,12,[
+            'name'=>['required','string','max:255'],
+            'email'=>['required','email','max:255'],
+            'username'=>['required','string','alpha_dash:ascii','max:100'],
+        ]);
+        try {
+            $owner=$this->accounts->provisionOwner($data,true,true);
+        } catch (UniqueConstraintViolationException) {
+            $this->accounts->error('تعارضت البيانات أو سبقتك عملية تهيئة أخرى. حدّث الصفحة.',409);
+        } catch (\DomainException $e) {
+            Log::warning('Dar owner setup reference data not ready');
+            $this->accounts->error('بيانات النظام المرجعية غير مكتملة أو غير مفعلة. راجع تهيئة قاعدة البيانات.',503);
+        }
+        if (!$owner) $this->accounts->error('تم إغلاق التهيئة. انتقل إلى تسجيل الدخول.',409);
+        $this->accounts->clear($r);
+        $r->session()->migrate(true);
+        $this->accounts->audit($r,'auth.owner_setup','success',$owner);
+        // No auto-login: normal staff email OTP and forced password change still apply.
+        return response()->json(['stage'=>'login','setup_complete'=>true,'message'=>'تم إنشاء المدير الرئيسي. سجّل الدخول بالبيانات التي اخترتها ثم أكّد بريدك وغيّر كلمة المرور المؤقتة.','level'=>'success']);
     }
 
     /** Read the current session, without creating or bypassing any verification proof. */

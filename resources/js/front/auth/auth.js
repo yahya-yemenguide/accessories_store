@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const formKind = form => form?.dataset.demoForm || '';
   const inputMap = {
     login:{identifier:'#dkLoginEmail',password:'#dkLoginPass'},
+    setup:{setup_key:'#dkSetupKey',name:'#dkSetupName',username:'#dkSetupUsername',email:'#dkSetupEmail',password:'#dkSetupPass',password_confirmation:'#dkSetupConfirm'},
     register:{name:'#dkName',email:'#dkRegEmail',password:'#dkRegPass',password_confirmation:'#dkRegConfirm'},
     forgot:{email:'#dkForgotEmail'},
     'google-link':{password:'#dkLinkPass'},
@@ -104,7 +105,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const input=form.querySelector(selector);
       if (!input || !(key in data)) continue;
       const value=String(data[key]??'');
-      if (!value.trim() && !['password','password_confirmation'].includes(key)) errors[key]=key==='name'?'أدخل الاسم.':key==='email'?'أدخل البريد الإلكتروني.':'أدخل البريد الإلكتروني أو اسم المستخدم.';
+      if(key==='setup_key'&&!/^[0-9a-f]{64}$/.test(value))errors[key]='أدخل مفتاح الإعداد السري المكون من 64 خانة.';
+      else if(key==='username'&&!/^[A-Za-z0-9_-]+$/.test(value))errors[key]='أدخل اسم مستخدم بحروف إنجليزية أو أرقام أو شرطة.';
+      else if (!value.trim() && !['password','password_confirmation'].includes(key)) errors[key]=key==='name'?'أدخل الاسم.':key==='email'?'أدخل البريد الإلكتروني.':'أدخل البريد الإلكتروني أو اسم المستخدم.';
       else if (!value.length) errors[key]=key==='password_confirmation'?'أعد كتابة كلمة المرور.':'أدخل كلمة المرور.';
       else if(key==='email' && input.validity.typeMismatch)errors[key]='أدخل بريدًا إلكترونيًا صحيحًا.';
       else if(input.maxLength>0 && value.length>input.maxLength)errors[key]='القيمة المدخلة طويلة جدًا.';
@@ -182,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if(['verify','reset-verify','login-verify'].includes(value.stage)&&form){resetOtp(form);countdown(form.querySelector('[data-resend]'),value.retry_after||0);}
       show(value.stage);return;
     }
-    if(['suspended','expired','login','forbidden'].includes(value.stage)){pending=null;flowId=null;show('login');if(value.message)modal(value.message,value.level);return;}
+    if(['suspended','expired','login','forbidden'].includes(value.stage)){pending=null;flowId=null;show('login');if(value.setup_complete){shell.querySelectorAll('[data-setup-link]').forEach(el=>el.remove());const setup=views.find(v=>v.dataset.view==='setup');if(setup){clearSecrets(setup);setup.remove();}if(shell.dataset.accountUrl){const accountUrl=new URL(shell.dataset.accountUrl,location.href);if(accountUrl.origin===location.origin)history.replaceState(null,'',accountUrl.href);}}if(value.message)modal(value.message,value.level);return;}
     modal('لم يتم التعرف على حالة الطلب. حدّث الصفحة وحاول مجددًا.');
   }
   const setInteractive=(el,yes)=>{el.inert=!yes;el.setAttribute('aria-hidden',String(!yes));};
@@ -237,7 +240,8 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();if(switching||busy)return;const kind=formKind(form);
       const get=selector=>form.querySelector(selector)?.value??'';
       let url,data;
-      if(kind==='login'){url=shell.dataset.loginUrl;data={identifier:get('#dkLoginEmail').trim(),password:get('#dkLoginPass')};}
+      if(kind==='setup'){url=shell.dataset.setupUrl;data={setup_key:get('#dkSetupKey'),name:get('#dkSetupName').trim(),username:get('#dkSetupUsername').trim(),email:get('#dkSetupEmail').trim(),password:get('#dkSetupPass'),password_confirmation:get('#dkSetupConfirm')};}
+      else if(kind==='login'){url=shell.dataset.loginUrl;data={identifier:get('#dkLoginEmail').trim(),password:get('#dkLoginPass')};}
       else if(kind==='register'){url=shell.dataset.registerUrl;data={name:get('#dkName').trim(),email:get('#dkRegEmail').trim(),password:get('#dkRegPass'),password_confirmation:get('#dkRegConfirm')};}
       else if(kind==='forgot'){url=shell.dataset.recoveryUrl;data={email:get('#dkForgotEmail').trim()};}
       else if((kind==='login-otp'&&pending==='login-verify')||(kind==='register-otp'&&pending==='verify')||(kind==='reset-otp'&&pending==='reset-verify')){
@@ -256,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
   shell.addEventListener('pointerleave',()=>{shell.style.setProperty('--px','50%');shell.style.setProperty('--py','40%');});
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.addEventListener('pagehide',()=>views.forEach(clearSecrets));
-  show('login',false,false);
+  show(shell.dataset.loginState==='setup'?'setup':'login',false,false);
   if(pending)applyState({stage:pending,area:loginArea,flow_id:flowId,masked_email:shell.dataset.maskedEmail,retry_after:Number(shell.dataset.retryAfter)||0});
   if(shell.dataset.authMessage)modal(shell.dataset.authMessage);
 });

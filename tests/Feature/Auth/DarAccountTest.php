@@ -15,9 +15,10 @@ final class DarAccountTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['database.default'=>'dar_account_test','database.connections.dar_account_test'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'','foreign_key_constraints'=>true], 'cache.default'=>'array','session.driver'=>'array','mail.default'=>'smtp','app.key'=>'base64:'.base64_encode(str_repeat('t',32))]);
+        config(['database.default'=>'dar_account_test','database.connections.dar_account_test'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'','foreign_key_constraints'=>true], 'cache.default'=>'array','session.driver'=>'array','mail.default'=>'smtp','dar-owner.setup_key_hash'=>null,'app.key'=>'base64:'.base64_encode(str_repeat('t',32))]);
         DB::purge('dar_account_test');
         $this->assertSame(':memory:',DB::connection()->getDatabaseName());
+        Schema::create('store_settings',function(Blueprint $t){$t->id();$t->string('setting_group');$t->string('setting_key')->unique();$t->json('setting_value');$t->string('value_type');$t->string('label');$t->boolean('is_public')->default(false);$t->timestamps();});
         Schema::create('status_groups',function(Blueprint $t){$t->id();$t->string('code');$t->boolean('is_active');});
         Schema::create('statuses',function(Blueprint $t){$t->id();$t->unsignedBigInteger('group_id');$t->string('code');$t->string('behavior_key');$t->boolean('is_active');});
         Schema::create('roles',function(Blueprint $t){$t->id();$t->string('code');$t->unsignedBigInteger('status_id');});
@@ -177,5 +178,58 @@ final class DarAccountTest extends TestCase
         $this->postJson(route('auth.google.finish'),['skip'=>true,'role_id'=>1],['X-DK-Flow'=>$flow,'X-Requested-With'=>'XMLHttpRequest'])->assertOk()->assertJsonPath('stage','done');
         $u=User::query()->sole();$this->assertSame('customer',$u->account_type);$this->assertNull($u->role_id);$this->assertAuthenticatedAs($u);
         $this->assertSame('google-test-subject',DB::table('auth_identities')->value('provider_user_id'));
+    }
+
+    private function setupData(): array
+    {
+        return ['setup_key'=>str_repeat('a',64),'name'=>'Owner setup','username'=>'newowner','email'=>'setup-owner@example.test','password'=>'Temporary-only-2026!','password_confirmation'=>'Temporary-only-2026!'];
+    }
+
+    public function test_web_setup_is_disabled_without_configured_secret(): void
+    {
+        config(['dar-owner.setup_key_hash'=>null]);
+        $this->get(route('auth.setup'))->assertNotFound();
+        $this->postJson(route('auth.setup.store'),$this->setupData())->assertNotFound();
+        $this->assertSame(0,User::count());
+    }
+
+    public function test_setup_requires_key_creates_only_one_owner_and_preserves_customers(): void
+    {
+        $customer=$this->account(); $hash=$customer->password;
+        $data=$this->setupData();config(['dar-owner.setup_key_hash'=>hash('sha256',$data['setup_key'])]);
+        $this->get(route('auth.setup'))->assertOk()->assertSee('تهيئة دار الكردي');
+        $this->postJson(route('auth.setup.store'),array_replace($data,['setup_key'=>str_repeat('b',64)]))->assertUnprocessable()->assertJsonValidationErrors('setup_key');
+        $this->assertSame(1,User::count());
+        $this->postJson(route('auth.setup.store'),$data+['role_id'=>999,'account_type'=>'customer','email_verified_at'=>now()])->assertOk()->assertJsonPath('setup_complete',true);
+        $this->assertGuest();
+        $owner=User::where('username','newowner')->sole();
+        $this->assertSame('admin',$owner->account_type);$this->assertSame(1,$owner->role_id);$this->assertNull($owner->email_verified_at);$this->assertTrue($owner->must_change_password);
+        $this->assertTrue(Hash::check($data['password'],$owner->password));$this->assertSame($hash,$customer->fresh()->password);
+        $this->assertDatabaseHas('store_settings',['setting_key'=>'system.owner_initialized','is_public'=>false]);
+        $this->get(route('auth.setup'))->assertNotFound();
+        $this->postJson(route('auth.setup.store'),$data)->assertNotFound();
+        $owner->forceDelete();
+        $this->postJson(route('auth.setup.store'),$data)->assertNotFound();
+        $this->assertSame(1,User::count());
+    }
+
+    public function test_setup_refuses_existing_owner_and_backfills_permanent_seal(): void
+    {
+        $owner=$this->account(true,true,false);$hash=$owner->password;
+        $data=$this->setupData();config(['dar-owner.setup_key_hash'=>hash('sha256',$data['setup_key'])]);
+        $this->get(route('auth.setup'))->assertNotFound();
+        $this->assertDatabaseHas('store_settings',['setting_key'=>'system.owner_initialized']);
+        $this->assertSame($hash,$owner->fresh()->password);
+        $owner->forceDelete();
+        $this->postJson(route('auth.setup.store'),$data)->assertNotFound();
+    }
+
+    public function test_setup_rejects_conflicting_customer_without_changing_role(): void
+    {
+        $customer=$this->account();$data=$this->setupData();$data['email']=$customer->email;
+        config(['dar-owner.setup_key_hash'=>hash('sha256',$data['setup_key'])]);
+        $this->postJson(route('auth.setup.store'),$data)->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertSame('customer',$customer->fresh()->account_type);$this->assertNull($customer->fresh()->role_id);
+        $this->assertDatabaseMissing('store_settings',['setting_key'=>'system.owner_initialized']);
     }
 }

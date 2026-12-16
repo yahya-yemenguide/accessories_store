@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/customer/account',[AccountController::class,'page'])->name('front.account')->block(60,60);
 
 Route::prefix('auth')->name('auth.')->controller(AccountController::class)->group(function () {
+    Route::get('/setup','setupPage')->name('setup')->block(60,60);
+    Route::post('/setup','setupStore')->name('setup.store')->block(60,60);
     Route::get('/login','sessionState')->name('session')->block(60,60);
     Route::post('/login','login')->name('login')->block(60,60);
     Route::post('/login/cancel','cancel')->name('cancel')->block(60,60);

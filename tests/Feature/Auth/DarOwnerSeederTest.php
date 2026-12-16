@@ -21,9 +21,11 @@ class DarOwnerSeederTest extends TestCase
             'database.connections.dar_owner_test' => ['driver'=>'sqlite','database'=>':memory:','prefix'=>'','foreign_key_constraints'=>true],
             'dar-owner.name' => 'Test owner', 'dar-owner.email' => 'owner@example.test',
             'dar-owner.username' => 'admin', 'dar-owner.password' => 'Test-only-bootstrap-2026!',
+            'dar-owner.setup_key_hash' => null,
         ]);
         DB::purge('dar_owner_test');
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        Schema::create('store_settings',function(Blueprint $t){$t->id();$t->string('setting_group');$t->string('setting_key')->unique();$t->json('setting_value');$t->string('value_type');$t->string('label');$t->boolean('is_public')->default(false);$t->timestamps();});
         Schema::create('status_groups', function (Blueprint $t) {$t->id();$t->string('code');$t->boolean('is_active');});
         Schema::create('statuses', function (Blueprint $t) {$t->id();$t->unsignedBigInteger('group_id');$t->string('code');$t->string('behavior_key');$t->boolean('is_active');});
         Schema::create('roles', function (Blueprint $t) {$t->id();$t->string('code')->unique();$t->unsignedBigInteger('status_id');});
@@ -47,6 +49,7 @@ class DarOwnerSeederTest extends TestCase
         $this->assertNull($owner->email_verified_at);
         $this->assertTrue($owner->must_change_password);
         $this->assertTrue(Hash::check('Test-only-bootstrap-2026!', $owner->password));
+        $this->assertDatabaseHas('store_settings',['setting_key'=>'system.owner_initialized']);
         $owner->password = Hash::make('New-test-password-2026!');
         $owner->must_change_password = false;
         $owner->save();
@@ -59,6 +62,10 @@ class DarOwnerSeederTest extends TestCase
         $this->seed(DarOwnerSeeder::class);
         $this->assertSame(1, DB::table('users')->count());
         $this->assertSame(0, User::query()->count());
+        $owner->forceDelete();
+        config(['dar-owner.password'=>'Test-only-bootstrap-2026!']);
+        $this->seed(DarOwnerSeeder::class);
+        $this->assertSame(0, DB::table('users')->count());
     }
 
     public function test_nonempty_users_table_is_not_modified(): void
@@ -80,5 +87,13 @@ class DarOwnerSeederTest extends TestCase
             $this->assertStringContainsString('DAR_OWNER_PASSWORD', $e->getMessage());
         }
         $this->assertSame(0, DB::table('users')->count());
+    }
+
+    public function test_web_setup_mode_defers_owner_creation_without_bootstrap_password(): void
+    {
+        config(['dar-owner.setup_key_hash'=>hash('sha256',str_repeat('a',64)), 'dar-owner.password'=>null]);
+        $this->seed(DarOwnerSeeder::class);
+        $this->assertSame(0,User::count());
+        $this->assertDatabaseMissing('store_settings',['setting_key'=>'system.owner_initialized']);
     }
 }
