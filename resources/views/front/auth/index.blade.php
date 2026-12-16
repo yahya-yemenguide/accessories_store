@@ -43,7 +43,7 @@
           <form data-demo-form="setup" method="post" action="{{ route('auth.setup.store') }}" autocomplete="off">@csrf
             <label for="dkSetupKey">مفتاح الإعداد السري</label><div class="dk-field"><i class="bi bi-key"></i><input id="dkSetupKey" type="password" maxlength="64" autocomplete="off" required><button type="button" data-password aria-label="إظهار مفتاح الإعداد"><i class="bi bi-eye"></i></button></div>
             <label for="dkSetupName">اسم المدير</label><div class="dk-field"><i class="bi bi-person"></i><input id="dkSetupName" maxlength="255" autocomplete="name" required></div>
-            <label for="dkSetupUsername">اسم المستخدم</label><div class="dk-field"><i class="bi bi-person-circle"></i><input id="dkSetupUsername" maxlength="100" dir="ltr" autocomplete="username" required value="admin"></div>
+            <label for="dkSetupUsername">اسم المستخدم</label><div class="dk-field"><i class="bi bi-person-circle"></i><input id="dkSetupUsername" maxlength="100" dir="ltr" autocomplete="username" required placeholder="اختر اسم المستخدم"></div>
             <label for="dkSetupEmail">البريد الإلكتروني</label><div class="dk-field"><i class="bi bi-envelope"></i><input id="dkSetupEmail" type="email" maxlength="255" dir="ltr" autocomplete="email" required></div>
             <label for="dkSetupPass">كلمة المرور المؤقتة</label><div class="dk-field"><i class="bi bi-lock"></i><input id="dkSetupPass" type="password" minlength="12" maxlength="72" data-strength autocomplete="new-password" required><button type="button" data-password aria-label="إظهار كلمة المرور"><i class="bi bi-eye"></i></button></div>
             @include('front.auth.strength')

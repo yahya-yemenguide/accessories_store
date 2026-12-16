@@ -25,7 +25,7 @@ Artisan::command('dar:owner-check {--reset-password : Explicitly reset the exist
     $owners=User::query()->where('account_type','admin')->where('role_id',$role)->get();
     if ($owners->count()!==1) {
         $this->error('Expected exactly one existing owner; found '.$owners->count().'. No changes made.');
-        if (!DB::table('users')->exists()) $this->line('Empty users table: run php artisan db:seed --class=DarOwnerSeeder after setting DAR_OWNER credentials.');
+        if (!$owners->count()) $this->line('For an uninitialized installation, use the protected browser setup. Existing accounts are never recreated automatically.');
         return 1;
     }
     $owner=$owners->first();
@@ -40,11 +40,9 @@ Artisan::command('dar:owner-check {--reset-password : Explicitly reset the exist
         try { return Hash::check($password,$hash); } catch (\RuntimeException) { return false; }
     };
     if (!$this->option('reset-password')) {
-        $configured=config('dar-owner.password');
-        if (is_string($configured)&&$configured!=='') $this->line('Configured bootstrap password matches database: '.($matches($configured,$owner->password)?'YES':'NO'));
         $password=$this->secret('Enter the password you actually use (hidden; not stored)');
         $ok=$matches($password,$owner->password);
-        unset($password,$configured);
+        unset($password);
         if ($ok) $this->info('PASSWORD MATCH: YES'); else $this->warn('PASSWORD MATCH: NO');
         return $ok&&$active?0:1;
     }

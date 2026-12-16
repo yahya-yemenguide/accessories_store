@@ -74,18 +74,18 @@ final class AccountService
         }, 3);
     }
 
-    /** Shared CLI/browser provisioning. Caller must authorize the operation first. */
-    public function provisionOwner(array $credentials, bool $allowNonempty, bool $seedMissingReference=false): ?User
+    /** The first owner is created only through the secret-protected setup flow. */
+    public function provisionOwner(array $credentials, string $setupKey): ?User
     {
-        return DB::transaction(function () use ($credentials, $allowNonempty, $seedMissingReference) {
+        if (!$this->setupKeyMatches($setupKey)) $this->field('setup_key','مفتاح التهيئة غير صحيح.');
+        return DB::transaction(function () use ($credentials) {
             $role = DB::table('roles')->where('code','owner')->lockForUpdate()->first();
             if ($this->ownerSealExists()) return null;
             if ($this->existingOwner($role ? (int)$role->id : null)) {
                 $this->sealOwnerSetup();
                 return null;
             }
-            if (!$allowNonempty && DB::table('users')->exists()) return null;
-            if (!$role && $seedMissingReference) {
+            if (!$role) {
                 // Only after the installer secret has been verified. Requires migrated schema.
                 // The foundation seeder inserts missing reference rows, not replacements.
                 app(\Database\Seeders\DarAlKurdiFoundationSeeder::class)->run();
@@ -98,7 +98,6 @@ final class AccountService
                 $this->sealOwnerSetup();
                 return null;
             }
-            if (!$allowNonempty && DB::table('users')->exists()) return null;
             $active = $this->access->statusId('accounts','active');
             $roleActive = $this->access->statusId('roles','active');
             if ($active === null || $roleActive === null || (int)$role->status_id !== $roleActive) {
@@ -114,7 +113,7 @@ final class AccountService
             if (\Illuminate\Support\Facades\Validator::make(compact('name','email','username','password'),[
                 'name'=>'required|string|max:255', 'email'=>'required|email|max:255',
                 'username'=>'required|alpha_dash:ascii|max:100', 'password'=>$this->passwordRules(12),
-            ])->fails()) throw new \DomainException('Set valid DAR_OWNER_EMAIL, DAR_OWNER_USERNAME and DAR_OWNER_PASSWORD in .env. Password must be at least 12 characters and at most 72 bytes.');
+            ])->fails()) throw new \DomainException('Invalid owner setup data. Password must be at least 12 characters and at most 72 bytes.');
             if (DB::table('users')->whereRaw('LOWER(email) = ?',[$email])->exists()) $this->field('email','هذا البريد مستخدم بالفعل. اختر بريدًا آخر للمدير.');
             if (DB::table('users')->whereRaw('LOWER(username) = ?',[$username])->exists()) $this->field('username','اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');
             $owner=new User();

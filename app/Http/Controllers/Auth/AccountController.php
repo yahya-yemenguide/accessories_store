@@ -19,10 +19,13 @@ final class AccountController extends Controller
     public function page(Request $r)
     {
         if ($r->user()) return redirect()->to($this->accounts->access->destination($r->user()));
+        if ($this->setupAllowedTransport($r) && $this->accounts->ownerSetupAvailable()) {
+            return redirect()->route('auth.setup')->header('Cache-Control','private, no-store, max-age=0');
+        }
         $p=$this->accounts->pending($r);
         return response()->view('front.auth.index',[
             'loginState'=>$p?$this->accounts->presentation($p):['stage'=>'login'],
-            'setupAvailable'=>!$p && $this->setupAllowedTransport($r) && $this->accounts->ownerSetupAvailable(),
+            'setupAvailable'=>false,
         ]);
     }
 
@@ -62,7 +65,7 @@ final class AccountController extends Controller
             'username'=>['required','string','alpha_dash:ascii','max:100'],
         ]);
         try {
-            $owner=$this->accounts->provisionOwner($data,true,true);
+            $owner=$this->accounts->provisionOwner($data,$key);
         } catch (UniqueConstraintViolationException) {
             $this->accounts->error('تعارضت البيانات أو سبقتك عملية تهيئة أخرى. حدّث الصفحة.',409);
         } catch (\DomainException $e) {

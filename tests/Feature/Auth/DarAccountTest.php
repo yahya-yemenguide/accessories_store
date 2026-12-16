@@ -193,6 +193,23 @@ final class DarAccountTest extends TestCase
         $this->assertSame(0,User::count());
     }
 
+    public function test_home_and_account_automatically_open_setup_only_before_initialization(): void
+    {
+        $data=$this->setupData();
+        config(['dar-owner.setup_key_hash'=>hash('sha256',$data['setup_key'])]);
+        $this->get('/')->assertRedirect(route('auth.setup'));
+        $this->get(route('front.account'))->assertRedirect(route('auth.setup'));
+        $this->postJson(route('auth.setup.store'),$data)->assertOk()->assertJsonPath('setup_complete',true);
+        $this->get(route('front.account'))->assertOk();
+        $this->get(route('auth.setup'))->assertNotFound();
+        $this->get('/')->assertOk();
+    }
+
+    public function test_legacy_create_owner_command_is_removed(): void
+    {
+        $this->assertArrayNotHasKey('dar:create-owner', \Illuminate\Support\Facades\Artisan::all());
+    }
+
     public function test_setup_requires_key_creates_only_one_owner_and_preserves_customers(): void
     {
         $customer=$this->account(); $hash=$customer->password;

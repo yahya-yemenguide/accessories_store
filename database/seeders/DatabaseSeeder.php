@@ -8,9 +8,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            DarAlKurdiFoundationSeeder::class,
-            DarOwnerSeeder::class,
-        ]);
+        // Reference data only: never create an administrator from a seeder.
+        $this->call(DarAlKurdiFoundationSeeder::class);
     }
 }
