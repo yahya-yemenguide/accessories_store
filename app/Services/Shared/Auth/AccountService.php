@@ -147,6 +147,10 @@ final class AccountService
             if (is_array($p)) $this->clear($r);
             return null;
         }
+        if (empty($p['flow_id'])) {
+            $p['flow_id']=Str::random(32);
+            $r->session()->put(self::PENDING,$p);
+        }
         return $p;
     }
 
@@ -156,13 +160,16 @@ final class AccountService
         if (!$p || !in_array($p['stage'],$stages,true)) {
             throw new HttpResponseException(response()->json(['stage'=>'expired','message'=>'انتهت الجلسة. ابدأ العملية من جديد.'],422));
         }
+        if ($r->hasHeader('X-DK-Flow') && !hash_equals((string)($p['flow_id']??''),(string)$r->header('X-DK-Flow'))) {
+            $this->error('تغيرت جلسة التحقق في نافذة أخرى. حدّث الصفحة.',409);
+        }
         return $p;
     }
 
     public function presentation(array $p): array
     {
         $parts=explode('@',$p['email']??'',2);
-        return ['stage'=>$p['stage'],'area'=>$p['area']??'front',
+        return ['stage'=>$p['stage'],'area'=>$p['area']??'front','flow_id'=>$p['flow_id']??null,
             'masked_email'=>isset($parts[1])?mb_substr($parts[0],0,1).'•••@'.$parts[1]:'',
             'retry_after'=>max(0,($p['resend_at']??0)-time())];
     }
@@ -197,6 +204,12 @@ final class AccountService
             DB::table('verification_codes')->where('id',$p['code_id'])->whereNull('consumed_at')->update(['consumed_at'=>now(),'updated_at'=>now()]);
             unset($p['code_id']);
         }
+        // Keep a stable identifier across resends; permit a new code after expiry,
+        // with an absolute 30-minute limit and the existing per-email/IP rate limits.
+        $p['flow_id']??=Str::random(32);
+        $p['flow_started_at']??=time();
+        $p['deadline']=min($p['flow_started_at']+1800,time()+900);
+        if ($p['deadline']<=time()) $this->error('انتهت جلسة التحقق. ابدأ العملية من جديد.',422);
         $code=(string)random_int(100000,999999);
         $p['nonce']=bin2hex(random_bytes(24));
         $p['hash']=$this->digest($p,$code);
@@ -274,6 +287,7 @@ final class AccountService
     public function nextStage(Request $r,array $p,string $stage,int $seconds=600): array
     {
         $p['stage']=$stage;$p['deadline']=time()+$seconds;
+        $p['flow_id']??=Str::random(32);
         $r->session()->migrate(true);
         $r->session()->put(self::PENDING,$p);
         return $this->presentation($p);

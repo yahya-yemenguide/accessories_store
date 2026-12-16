@@ -23,6 +23,17 @@ final class AccountController extends Controller
         return response()->view('front.auth.index',['loginState'=>$p?$this->accounts->presentation($p):['stage'=>'login']]);
     }
 
+    /** Read the current session, without creating or bypassing any verification proof. */
+    public function sessionState(Request $r)
+    {
+        $p=$this->accounts->pending($r);
+        $state=$r->user()
+            ? ['stage'=>'done','redirect'=>$this->accounts->access->destination($r->user())]
+            : ($p?$this->accounts->presentation($p):['stage'=>'login']);
+        return response()->json($state+['csrf_token'=>$r->session()->token()])
+            ->header('Cache-Control','private, no-store, max-age=0');
+    }
+
     public function login(Request $r)
     {
         if ($u=$r->user()) return response()->json(['stage'=>'done','redirect'=>$this->accounts->access->destination($u)]);
@@ -184,6 +195,10 @@ final class AccountController extends Controller
 
     public function cancel(Request $r)
     {
+        $p=$this->accounts->pending($r);
+        if ($p && $r->hasHeader('X-DK-Flow') && !hash_equals((string)($p['flow_id']??''),(string)$r->header('X-DK-Flow'))) {
+            $this->accounts->error('تغيرت جلسة التحقق في نافذة أخرى. حدّث الصفحة.',409);
+        }
         $this->accounts->clear($r);
         return response()->json(['stage'=>'login']);
     }

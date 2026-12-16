@@ -11,25 +11,33 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-/** Create the initial owner only on an empty users table, during installation. */
+/** Initial owner bootstrap; a nonempty database requires explicit CLI opt-in. */
 class DarOwnerSeeder extends Seeder
 {
     public function run(): void
     {
-        $created = DB::transaction(function (): bool {
-            // Include soft-deleted rows: never silently recreate a removed owner.
-            if (DB::table('users')->exists()) {
-                return false;
+        // A temporary process environment variable, not a public route or permanent setting.
+        $allowMissing = PHP_SAPI === 'cli' && getenv('DAR_ALLOW_MISSING_OWNER') === '1';
+
+        $result = DB::transaction(function () use ($allowMissing): string {
+            if (!$allowMissing && DB::table('users')->exists()) {
+                return 'Users table is not empty. No account created or modified.';
             }
 
-            // Serialize competing bootstrap calls using the existing unique owner role.
+            // Serialize bootstrap operations using the unique owner role.
             $role = DB::table('roles')->where('code', 'owner')->lockForUpdate()->first();
             if (!$role) {
                 throw new RuntimeException('Owner role missing. Seed DarAlKurdiFoundationSeeder first.');
             }
-            // Locking read rechecks the empty table after obtaining the role lock.
-            if (DB::table('users')->select('id')->orderBy('id')->lockForUpdate()->first()) {
-                return false;
+
+            if (!$allowMissing && DB::table('users')->select('id')->orderBy('id')->lockForUpdate()->first()) {
+                return 'Users table is not empty. No account created or modified.';
+            }
+
+            // Include deleted rows and unexpected account types; never recreate or
+            // silently promote an existing owner, including a suspended/deleted one.
+            if (DB::table('users')->where('role_id', $role->id)->lockForUpdate()->first()) {
+                return 'An account already holds the owner role (including inactive/deleted accounts). No changes made.';
             }
 
             $status = app(AccountStatus::class);
@@ -57,8 +65,16 @@ class DarOwnerSeeder extends Seeder
                 'username' => 'required|alpha_dash:ascii|max:100',
                 'password' => 'required|string|min:12|max:72',
             ])->fails() || strlen($password) > 72) {
-                // Do not echo any submitted secret or identifier in the exception.
                 throw new RuntimeException('Set valid DAR_OWNER_EMAIL, DAR_OWNER_USERNAME and DAR_OWNER_PASSWORD in .env. Password must be at least 12 characters and at most 72 bytes.');
+            }
+
+            // Never overwrite, reuse or elevate another account. Check even soft-deleted accounts.
+            $conflict = DB::table('users')->where(function ($query) use ($email, $username) {
+                $query->whereRaw('LOWER(email) = ?', [$email])
+                    ->orWhereRaw('LOWER(username) = ?', [$username]);
+            })->lockForUpdate()->first();
+            if ($conflict) {
+                throw new RuntimeException('Configured owner email or username already belongs to an existing account. Choose unused owner credentials. No changes made.');
             }
 
             $owner = new User();
@@ -73,11 +89,9 @@ class DarOwnerSeeder extends Seeder
             $owner->must_change_password = true;
             $owner->save();
 
-            return true;
-        });
+            return 'Initial owner created. Sign in, verify email OTP, and change the temporary password.';
+        }, 3);
 
-        $this->command?->info($created
-            ? 'Initial owner created. Sign in, verify email OTP, and change the temporary password.'
-            : 'Users table is not empty. No account created or modified.');
+        $this->command?->info($result);
     }
 }

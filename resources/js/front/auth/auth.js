@@ -10,7 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const views = [...shell.querySelectorAll('[data-view]')];
   const sides = [...shell.querySelectorAll('[data-side]')];
   const panels = [...shell.querySelectorAll('[data-panel]')];
-  const token = document.querySelector('meta[name="csrf-token"]')?.content;
+  let token = document.querySelector('meta[name="csrf-token"]')?.content;
+  let flowId = null;
   const states = ['login-verify','force-password','verify','reset-verify','reset','google-complete','google-link'];
   let pending = states.includes(shell.dataset.loginState) ? shell.dataset.loginState : null;
   let loginArea = shell.dataset.loginArea || 'front';
@@ -115,6 +116,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if(Object.keys(errors).length){showErrors(form,errors);return false;}
     return true;
   }
+  // Same-origin session snapshot; only retry a request that Laravel rejected
+  // with 419 before it reached its controller, and never replay another flow.
+  async function readSession(signal) {
+    const url=new URL(shell.dataset.loginUrl,location.href);
+    if(url.origin!==location.origin)throw new Error('Unexpected auth origin');
+    const res=await fetch(url.href,{method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}});
+    if(!res.ok)throw new Error('Session unavailable');
+    const value=await res.json();
+    if(typeof value.csrf_token!=='string'||!value.csrf_token)throw new Error('Session token unavailable');
+    token=value.csrf_token;
+    const meta=document.querySelector('meta[name="csrf-token"]');if(meta)meta.content=token;
+    shell.querySelectorAll('input[name="_token"]').forEach(input=>input.value=token);
+    return value;
+  }
   async function request(url,data={},form=activeForm()) {
     if (busy) return null;
     if (!url || !token) {modal('تعذر تهيئة صفحة الحساب. حدّث الصفحة ثم حاول مجددًا.');return null;}
@@ -124,11 +139,31 @@ document.addEventListener('DOMContentLoaded', () => {
     if(form)clearErrors(form);
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),60000);
     try {
-      const res=await fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(data)});
-      if(res.status===419){modal('انتهت جلسة الحماية. حدّث الصفحة ثم أعد المحاولة.');return null;}
+      const send=()=>fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token,'X-Requested-With':'XMLHttpRequest',...(pending&&flowId?{'X-DK-Flow':flowId}:{})},body:JSON.stringify(data)});
+      if(pending&&!flowId){
+        const snapshot=await readSession(controller.signal);
+        if(snapshot.stage==='done'){applyState(snapshot);return null;}
+        if(snapshot.stage!==pending||!snapshot.flow_id){applyState(snapshot);modal('تغيرت جلسة التحقق. أعد المحاولة من المرحلة الحالية.');return null;}
+        flowId=snapshot.flow_id;
+      }
+      let res=await send();
+      if(res.status===419){
+        let snapshot;
+        try{snapshot=await readSession(controller.signal);}catch(e){modal('تعذر تجديد جلسة الحماية. تحقق من الاتصال ثم أعد المحاولة.');return null;}
+        if(snapshot.stage==='done'){applyState(snapshot);return null;}
+        const sameFlow=pending&&flowId&&snapshot.stage===pending&&snapshot.flow_id===flowId;
+        const sameGuest=!pending&&snapshot.stage==='login';
+        if(sameFlow||sameGuest)res=await send();
+        else if(states.includes(snapshot.stage)){
+          applyState(snapshot);modal('تم استعادة مرحلة التحقق. تأكد من البريد الظاهر ثم أعد المحاولة.');return null;
+        }else{
+          pending=null;flowId=null;show('login');modal('انتهت جلسة التحقق على الخادم. ابدأ العملية من جديد لطلب رمز جديد.');return null;
+        }
+        if(res.status===419){modal('تعذر حفظ جلسة الحماية. تحقق من إعدادات ملفات تعريف الارتباط ثم أعد المحاولة.');return null;}
+      }
       let value;try{value=await res.json();}catch{modal('لم تصل استجابة صالحة من الخادم. تحقق من الاتصال وأعد المحاولة.');return null;}
       if (!res.ok) {
-        if(value.stage==='expired'){pending=null;show('login');modal(value.message||'انتهت الجلسة. ابدأ العملية من جديد.');return null;}
+        if(value.stage==='expired'){pending=null;flowId=null;show('login');modal(value.message||'انتهت الجلسة. ابدأ العملية من جديد.');return null;}
         if(value.retry_after)countdown(activeView()?.querySelector('[data-resend]'),Number(value.retry_after));
         if(value.errors)showErrors(form,value.errors,value.message);
         else modal(res.status>=500?(res.status===503&&value.message?value.message:'حدث خطأ في النظام. أعد المحاولة.'):value.message||'تعذر إكمال الطلب.');
@@ -142,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(!value)return;
     if(value.stage==='done'&&value.redirect){views.forEach(clearSecrets);location.assign(value.redirect);return;}
     if(states.includes(value.stage)){
-      pending=value.stage;loginArea=value.area||loginArea;
+      pending=value.stage;flowId=value.flow_id||null;loginArea=value.area||loginArea;
       const view=views.find(v=>v.dataset.view===value.stage);
       if(!view){modal('تعذر عرض مرحلة التحقق. حدّث الصفحة.');return;}
       const mask=view.querySelector('[data-login-mask],[data-account-mask]');if(mask)mask.textContent=value.masked_email||'';
@@ -150,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if(['verify','reset-verify','login-verify'].includes(value.stage)&&form){resetOtp(form);countdown(form.querySelector('[data-resend]'),value.retry_after||0);}
       show(value.stage);return;
     }
-    if(['suspended','expired','login','forbidden'].includes(value.stage)){pending=null;show('login');if(value.message)modal(value.message,value.level);return;}
+    if(['suspended','expired','login','forbidden'].includes(value.stage)){pending=null;flowId=null;show('login');if(value.message)modal(value.message,value.level);return;}
     modal('لم يتم التعرف على حالة الطلب. حدّث الصفحة وحاول مجددًا.');
   }
   const setInteractive=(el,yes)=>{el.inert=!yes;el.setAttribute('aria-hidden',String(!yes));};
@@ -184,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function update(){const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));button.disabled=remaining>0;button.textContent=remaining?'إعادة الإرسال بعد '+remaining+' ثانية':'إعادة إرسال الرمز';if(!remaining){clearInterval(timers.get(button));timers.delete(button);}}
     timers.set(button,setInterval(update,1000));update();
   }
-  shell.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',async()=>{if(busy||switching)return;if(pending){const result=await request(shell.dataset.cancelUrl);if(!result)return;pending=null;}show(b.dataset.go);}));
+  shell.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',async()=>{if(busy||switching)return;if(pending){const result=await request(shell.dataset.cancelUrl);if(!result)return;pending=null;flowId=null;}show(b.dataset.go);}));
   shell.querySelectorAll('[data-google]').forEach(b=>b.addEventListener('click',()=>{if(!busy&&!switching)location.assign(shell.dataset.googleUrl);}));
   shell.querySelectorAll('[data-preview-skip]').forEach(b=>b.addEventListener('click',async()=>{if(!busy&&!switching&&pending==='google-complete')applyState(await request(shell.dataset.googleFinishUrl,{skip:true}));}));
   shell.querySelectorAll('[data-password]').forEach(b=>b.addEventListener('click',()=>{const input=b.parentElement.querySelector('input');const visible=input.type==='password';input.type=visible?'text':'password';b.setAttribute('aria-label',visible?'إخفاء كلمة المرور':'إظهار كلمة المرور');b.querySelector('i').className=visible?'bi bi-eye-slash':'bi bi-eye';}));
