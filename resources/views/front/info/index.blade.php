@@ -29,7 +29,7 @@
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><div><h3>حماية المعلومات</h3><p>تقتصر صلاحيات الاطلاع على البيانات على الأشخاص المخولين بحسب مهامهم.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-person-gear" aria-hidden="true"></i></span><div><h3>التحكم ببياناتك</h3><p>يمكن طلب تحديث المعلومات أو الاستفسار عن استخدامها عبر خدمة العملاء.</p></div></section>
 </div>
-<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>محتوى تجريبي غير معتمد؛ تُحدد الشروط والتفاصيل النهائية من إدارة المتجر.</span></div>
+<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>لم تُنشر السياسة المعتمدة بعد.</span></div>
 @break
 @case('terms')
 <section class="dki-policy-intro"><span class="dki-policy-orb"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span><div><span class="dki-draft">مسودة للمعاينة</span><h3>تسوقي بكل وضوح</h3><p>تعرفي على القواعد المنظمة لتجربة الشراء والتعامل مع المتجر.</p></div></section>
@@ -41,33 +41,33 @@
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span><div><h3>الدفع</h3><p>يُختار أسلوب الدفع المتاح عند إتمام الطلب، وتُراجع عملية الدفع قبل الاعتماد.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><div><h3>الإلغاء والتعديلات</h3><p>تُراجع طلبات الإلغاء أو التعديل وفق حالة الطلب وسياسة المتجر.</p></div></section>
 </div>
-<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>محتوى تجريبي غير معتمد؛ تُحدد الشروط والتفاصيل النهائية من إدارة المتجر.</span></div>
+<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>لم تُنشر السياسة المعتمدة بعد.</span></div>
 @break
 @case('shipping')
 <section class="dki-policy-intro"><span class="dki-policy-orb"><i class="bi bi-truck" aria-hidden="true"></i></span><div><span class="dki-draft">مسودة للمعاينة</span><h3>من دار الكردي إلى بابك</h3><p>تجربة توصيل مرتبة من لحظة تأكيد الطلب حتى الاستلام.</p></div></section>
 <div class="dki-steps" aria-label="مراحل الإجراء"><div><span class="dki-step-icon"><i class="bi bi-bag-check" aria-hidden="true"></i></span><small>01</small><strong>تأكيد الطلب</strong></div><div><span class="dki-step-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><small>02</small><strong>التجهيز</strong></div><div><span class="dki-step-icon"><i class="bi bi-truck" aria-hidden="true"></i></span><small>03</small><strong>الشحن</strong></div><div><span class="dki-step-icon"><i class="bi bi-house-check" aria-hidden="true"></i></span><small>04</small><strong>الاستلام</strong></div></div>
 <div class="dki-policy-grid">
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><div><h3>مناطق التوصيل</h3><p data-dk-fulfillment="regions">تُحدد مناطق التوصيل حسب توفر الخدمة عند إتمام الطلب.</p></div></section>
-<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-clock" aria-hidden="true"></i></span><div><h3>مدة التوصيل</h3><p>مثال: من يوم إلى ثلاثة أيام داخل المدينة، ومن ثلاثة إلى سبعة أيام للمحافظات الأخرى.</p></div></section>
+<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-clock" aria-hidden="true"></i></span><div><h3>مدة التوصيل</h3><p>يُحدّد الموعد عند تأكيد الطلب.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span><div><h3>تكلفة الشحن</h3><p data-dk-fulfillment="fees">رسوم التوصيل تُحدد حسب المحافظة والمنطقة عند إتمام الطلب، والاستلام من المتجر مجانًا عند توفره.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><div><h3>تغليف القطع</h3><p>تُجهز القطع داخل عبوات مناسبة للمحافظة عليها أثناء النقل.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-pin-map" aria-hidden="true"></i></span><div><h3>عنوان الاستلام</h3><p data-dk-fulfillment="pickup">راجعي عنوان التوصيل ورقم التواصل قبل تأكيد الطلب.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-headset" aria-hidden="true"></i></span><div><h3>متابعة الشحنة</h3><p>يمكن متابعة حالة الطلب من حسابك والتواصل مع خدمة العملاء عند الحاجة.</p></div></section>
 </div>
-<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>محتوى تجريبي غير معتمد؛ تُحدد الشروط والتفاصيل النهائية من إدارة المتجر.</span></div>
+<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>لم تُنشر السياسة المعتمدة بعد.</span></div>
 @break
 @case('returns')
 <section class="dki-policy-intro"><span class="dki-policy-orb"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><div><span class="dki-draft">مسودة للمعاينة</span><h3>رضاكِ يهمنا</h3><p>تعرفي على خطوات وشروط طلب الاستبدال أو الاسترجاع.</p></div></section>
 <div class="dki-steps" aria-label="مراحل الإجراء"><div><span class="dki-step-icon"><i class="bi bi-chat-dots" aria-hidden="true"></i></span><small>01</small><strong>تقديم الطلب</strong></div><div><span class="dki-step-icon"><i class="bi bi-clipboard-check" aria-hidden="true"></i></span><small>02</small><strong>المراجعة</strong></div><div><span class="dki-step-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><small>03</small><strong>تسليم القطعة</strong></div><div><span class="dki-step-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></span><small>04</small><strong>إتمام الإجراء</strong></div></div>
 <div class="dki-policy-grid">
-<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></span><div><h3>مدة تقديم الطلب</h3><p>مثال: خلال سبعة أيام من الاستلام، وفق الشروط المعتمدة لاحقًا.</p></div></section>
-<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-box2-heart" aria-hidden="true"></i></span><div><h3>حالة القطعة</h3><p>مثال: أن تكون القطعة غير مستخدمة ومعها التغليف الأصلي.</p></div></section>
+<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></span><div><h3>مدة تقديم الطلب</h3><p>يرجى التواصل مع المتجر لمعرفة الشروط.</p></div></section>
+<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-box2-heart" aria-hidden="true"></i></span><div><h3>حالة القطعة</h3><p>يرجى التواصل مع المتجر لمعرفة الشروط.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-exclamation-diamond" aria-hidden="true"></i></span><div><h3>قطعة تالفة أو مختلفة</h3><p>احتفظي بصور القطعة والتغليف ورقم الطلب عند التواصل مع المتجر.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-earbuds" aria-hidden="true"></i></span><div><h3>الاستثناءات</h3><p>قد تخضع بعض القطع الشخصية لشروط خاصة لأسباب صحية، وفق السياسة النهائية.</p></div></section>
-<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-cash-stack" aria-hidden="true"></i></span><div><h3>استرداد المبلغ</h3><p>مثال: بعد قبول الطلب وفحص القطعة، تُراجع وسيلة رد المبلغ والمدة.</p></div></section>
+<section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-cash-stack" aria-hidden="true"></i></span><div><h3>استرداد المبلغ</h3><p>يرجى التواصل مع المتجر لمعرفة الشروط.</p></div></section>
 <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-truck" aria-hidden="true"></i></span><div><h3>رسوم الإرجاع</h3><p>تُحدد المسؤولية عن رسوم النقل حسب سبب الإرجاع والسياسة المعتمدة.</p></div></section>
 </div>
-<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>محتوى تجريبي غير معتمد؛ تُحدد الشروط والتفاصيل النهائية من إدارة المتجر.</span></div>
+<div class="dki-policy-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>لم تُنشر السياسة المعتمدة بعد.</span></div>
 @break
 @endswitch
 </article>
@@ -86,5 +86,5 @@
 @endpush
 
 @push('scripts')
-<script>{!! file_get_contents(resource_path('js/front/info/pages-preview.js')) !!}</script>
+<script>window.DarPages={rows:@json($pageRows??[]),delivery:@json($deliveryChoices??[])};</script><script>{!! file_get_contents(resource_path('js/front/info/pages-preview.js')) !!}</script>
 @endpush

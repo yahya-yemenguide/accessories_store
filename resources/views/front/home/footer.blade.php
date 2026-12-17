@@ -1,4 +1,5 @@
 @php
+$dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
 $footer=app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.footer');
 $contactFooter=app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.contact',['email'=>'tahakurdi@gmail.com']);
 @endphp
@@ -8,7 +9,7 @@ $contactFooter=app(\App\Services\Shared\Sales\SalesRules::class)->setting('marke
   <svg class="akf__wave" viewBox="0 0 1440 72" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="akfGold" x2="0" y2="1"><stop stop-color="#fff1cb"/><stop offset=".32" stop-color="#d29845"/><stop offset=".68" stop-color="#f5d99f"/><stop offset="1" stop-color="#a86629"/></linearGradient></defs><path d="M0 25 Q115 3 236 28 T480 30 Q610 38 720 12 Q830 38 960 30 T1204 28 T1440 25 L1440 72 H0Z" fill="#35180f"/><path d="M0 25 Q115 3 236 28 T480 30 Q610 38 720 12 Q830 38 960 30 T1204 28 T1440 25" stroke="url(#akfGold)" stroke-width="6" fill="none"/><path d="M0 17 Q115 -5 236 20 T480 22 Q610 30 720 4 Q830 30 960 22 T1204 20 T1440 17" stroke="#ffefc8" stroke-opacity=".65" stroke-width="1.5" fill="none"/></svg>
   <div class="akf__container">
     <div class="akf__brandline">
-      <a class="akf__brand" href="{{ url('/') }}" aria-label="دار الكردي للإكسسوارات - الرئيسية"><span class="akf__brand-inner"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="" width="80" height="78"><strong>دار الكردي</strong><small>للإكسسوارات</small></span></a>
+      <a class="akf__brand" href="{{ url('/') }}" aria-label="دار الكردي للإكسسوارات - الرئيسية"><span class="akf__brand-inner"><img src="{{ $dkIdentity['mark'] }}" alt="" width="80" height="78"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></span></a>
       <div class="akf__tagline"><span aria-hidden="true">✦</span> أناقة تليق بذوقك <span aria-hidden="true">✦</span></div>
     </div>
     <div class="akf__main"><div class="akf__columns">

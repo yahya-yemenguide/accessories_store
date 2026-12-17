@@ -1,4 +1,5 @@
 @php
+$dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
     $dkCustomer = auth()->check() && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user());
     $dkAccountUrl = $dkCustomer ? route('front.customer.panel',['section'=>'profile']) : route('front.account');
     $dkAccountLabel = $dkCustomer ? 'حسابي' : 'تسجيل الدخول';
@@ -14,8 +15,8 @@
             <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
         <a class="brand-logo kurdi-brand" href="{{ url('/') }}" aria-label="دار الكردي للإكسسوارات - الرئيسية">
-            <img class="kurdi-brand__mark" src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="" width="110" height="100">
-            <span class="kurdi-brand__type"><strong>دار الكردي</strong><small>للإكسسوارات</small></span>
+            <img class="kurdi-brand__mark" src="{{ $dkIdentity['mark'] }}" alt="" width="110" height="100">
+            <span class="kurdi-brand__type"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></span>
         </a>
         <nav class="mobile-actions" aria-label="روابط الحساب والتسوق">
             <a class="header-icon-btn cart-btn" href="{{ route('front.cart') }}" aria-label="حقيبة التسوق" title="حقيبة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>

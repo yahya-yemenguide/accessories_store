@@ -1,4 +1,7 @@
-{{-- دار الكردي | تصميم قسم الآراء فقط — دون تخزين أو نشر --}}
+@php
+$dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
+@endphp
+
 <section id="darReviews" class="dk-review" dir="rtl" aria-labelledby="dkReviewTitle">
   <div class="dk-review__ambient" aria-hidden="true"></div>
   <div class="dk-review__inner">
@@ -16,15 +19,12 @@
       <button class="dk-review__arrow dk-review__arrow--previous" type="button" data-dkr-prev aria-label="الرأي السابق"><span aria-hidden="true">❯</span></button>
       <div class="dk-review__stage" data-dkr-stage aria-live="polite">
         @php
-          $demoReviews = [
-            ['letter'=>'س','name'=>'عميلة تجريبية ١','kind'=>'رأي عام','stars'=>5,'message'=>'هنا بيظهر رأي العميلة بعد برمجة الموقع. هذا النص مجرد معاينة لشكل البطاقة الملكية وألوانها وتفاصيلها.'],
-            ['letter'=>'م','name'=>'عميلة تجريبية ٢','kind'=>'رأي عام','stars'=>4,'message'=>'هذي معاينة ثانية توضّح شكل النجوم ووسم المشتري الموثّق. الربط الفعلي بالطلبات بننفّذه في مرحلة البرمجة.'],
-            ['letter'=>'ر','name'=>'عميلة تجريبية ٣','kind'=>'رأي عام','stars'=>2,'message'=>'هذا مثال شكلي لرأي بنجمتين، عشان نوضّح إن الآراء السلبية والإيجابية بتظهر بنفس الشكل دون تمييز.'],
-            ['letter'=>'ن','name'=>'عميلة تجريبية ٤','kind'=>'رأي عام','stars'=>3,'message'=>'يمكن التنقّل بين الآراء بالسهمين أو بالسحب على الهاتف. الآراء المعروضة هنا أمثلة للتصميم وليست شهادات حقيقية.'],
-          ];
+          $reviewRows=\Illuminate\Support\Facades\DB::table('reviews as r')->join('users as u','u.id','=','r.user_id')->where('r.review_type','store')->whereNull('r.parent_id')->where('r.status_id',app(\App\Services\Shared\Sales\SalesRules::class)->id('reviews','published'))->whereBetween('r.rating',[1,5])->orderByDesc('r.is_pinned')->orderByDesc('r.id')->limit(30)->get(['r.rating','r.body','u.name']);
+          $demoReviews=$reviewRows->map(fn($r)=>['letter'=>mb_substr($r->name?:'ع',0,1),'name'=>$r->name,'kind'=>'رأي عام','stars'=>(int)$r->rating,'message'=>$r->body])->all();
         @endphp
+        @if(!$demoReviews)<p class="dk-review__copy" style="text-align:center">لا توجد آراء منشورة بعد.</p>@endif
         @foreach($demoReviews as $i => $review)
-          <article class="dk-review__card" data-dkr-card data-dkr-position="{{ $i === 0 ? 'center' : 'hidden' }}" aria-hidden="{{ $i === 0 ? 'false' : 'true' }}" aria-label="رأي تجريبي {{ $i+1 }}">
+          <article class="dk-review__card" data-dkr-card data-dkr-position="{{ $i === 0 ? 'center' : 'hidden' }}" aria-hidden="{{ $i === 0 ? 'false' : 'true' }}" aria-label="رأي {{ $i+1 }}">
             <svg class="dk-review__frame" viewBox="0 0 900 390" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="dkrFrame{{ $i }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a76d28"/><stop offset=".22" stop-color="#ffe6a5"/><stop offset=".5" stop-color="#ca9040"/><stop offset=".73" stop-color="#fff1bf"/><stop offset="1" stop-color="#a76b28"/></linearGradient>
@@ -39,12 +39,12 @@
             <div class="dk-review__card-layout">
               <div class="dk-review__jewel dk-review__store-identity" aria-label="دار الكردي للإكسسوارات">
                 <span class="dk-review__jewel-halo" aria-hidden="true"></span>
-                <img class="dk-review__store-logo" src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="شعار دار الكردي" width="140" height="128" loading="lazy">
-                <div class="dk-review__store-name"><strong>دار الكردي</strong><small>للإكسسوارات</small></div>
+                <img class="dk-review__store-logo" src="{{ $dkIdentity['mark'] }}" alt="شعار دار الكردي" width="140" height="128" loading="lazy">
+                <div class="dk-review__store-name"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></div>
               </div>
               <div class="dk-review__card-content">
                 <span class="dk-review__quote" aria-hidden="true">❞</span>
-                <div class="dk-review__stars" aria-label="تقييم تجريبي {{ $review['stars'] }} من خمس نجوم">{{ str_repeat('★', $review['stars']) }}<span class="dk-review__star-dim">{{ str_repeat('★', 5-$review['stars']) }}</span></div>
+                <div class="dk-review__stars" aria-label="تقييم {{ $review['stars'] }} من خمس نجوم">{{ str_repeat('★', $review['stars']) }}<span class="dk-review__star-dim">{{ str_repeat('★', 5-$review['stars']) }}</span></div>
                 <p class="dk-review__copy">{{ $review['message'] }}</p>
                 <div class="dk-review__card-top"><span class="dk-review__avatar">{{ $review['letter'] }}</span><div><strong>{{ $review['name'] }}</strong><span class="dk-review__buyer">{{ $review['kind'] }}</span></div></div>
               </div>
@@ -57,7 +57,7 @@
     <footer class="dk-review__footer"><div class="dk-review__dots" data-dkr-dots aria-label="التنقّل بين الآراء"></div><button type="button" class="dk-review__all-link" data-dkr-all>عرض جميع الآراء <span aria-hidden="true">←</span></button></footer>
   </div>
 
-  {{-- تصميم النافذة فقط: معاينة غير مرتبطة بقاعدة البيانات --}}
+  
   <div class="dk-review__modal" data-dkr-modal hidden>
     <div class="dk-review__shade" data-dkr-close></div>
     <div class="dk-review__dialog dk-review__dialog--royal dk-review__dialog--crown" role="dialog" aria-modal="true" aria-labelledby="dkReviewFormTitle" tabindex="-1">
@@ -74,8 +74,8 @@
       <button class="dk-review__dialog-close" type="button" data-dkr-close aria-label="إغلاق النافذة">×</button>
       <div class="dk-review__crown-content">
         <div class="dk-review__dialog-heading">
-          <img class="dk-review__dialog-brand-logo" src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" width="76" height="70" alt="شعار دار الكردي">
-          <span class="dk-review__dialog-brand-type"><strong>دار الكردي</strong><small>للإكسسوارات</small></span>
+          <img class="dk-review__dialog-brand-logo" src="{{ $dkIdentity['mark'] }}" width="76" height="70" alt="شعار دار الكردي">
+          <span class="dk-review__dialog-brand-type"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></span>
           <span class="dk-review__dialog-divider" aria-hidden="true">✧</span>
           <h3 id="dkReviewFormTitle">اكتبي رأيك في تجربتك</h3>
           <p class="dk-review__dialog-hint">رأيك يهمنا، ونسعد بمشاركتك تجربتك معنا</p>
@@ -84,16 +84,16 @@
           <form data-dkr-form class="dk-review__form dk-review__form--royal">
             <fieldset><legend>كيف تقيّمين تجربتك معنا؟</legend>
               <div class="dk-review__rating" data-dkr-rating role="radiogroup" aria-label="تقييم من نجمة إلى خمس نجوم">
-                <label><input type="radio" name="demo_rating" value="1"><span aria-hidden="true">★</span><span class="visually-hidden">نجمة</span></label>
-                <label><input type="radio" name="demo_rating" value="2"><span aria-hidden="true">★</span><span class="visually-hidden">نجمتان</span></label>
-                <label><input type="radio" name="demo_rating" value="3"><span aria-hidden="true">★</span><span class="visually-hidden">ثلاث نجوم</span></label>
-                <label><input type="radio" name="demo_rating" value="4"><span aria-hidden="true">★</span><span class="visually-hidden">أربع نجوم</span></label>
-                <label><input type="radio" name="demo_rating" value="5" checked><span aria-hidden="true">★</span><span class="visually-hidden">خمس نجوم</span></label>
+                <label><input type="radio" name="rating" value="1"><span aria-hidden="true">★</span><span class="visually-hidden">نجمة</span></label>
+                <label><input type="radio" name="rating" value="2"><span aria-hidden="true">★</span><span class="visually-hidden">نجمتان</span></label>
+                <label><input type="radio" name="rating" value="3"><span aria-hidden="true">★</span><span class="visually-hidden">ثلاث نجوم</span></label>
+                <label><input type="radio" name="rating" value="4"><span aria-hidden="true">★</span><span class="visually-hidden">أربع نجوم</span></label>
+                <label><input type="radio" name="rating" value="5" checked><span aria-hidden="true">★</span><span class="visually-hidden">خمس نجوم</span></label>
               </div>
             </fieldset>
             <label for="dkReviewContent">شاركينا رأيك <span aria-hidden="true">✎</span></label>
             <textarea id="dkReviewContent" rows="3" maxlength="300" required placeholder="اكتبي رأيك هنا..."></textarea>
-            <button type="submit" class="dk-review__button dk-review__button--primary">معاينة رأيي <span aria-hidden="true">✧</span></button>
+            <button type="submit" class="dk-review__button dk-review__button--primary">إرسال رأيي <span aria-hidden="true">✧</span></button>
             <output data-dkr-feedback aria-live="polite"></output>
           </form>
         </div>
