@@ -22,11 +22,9 @@
             <button type="button" class="desktop-nav-link dk-nav-dropdown__trigger" aria-expanded="false" aria-haspopup="true" aria-controls="dkDesktopCategoryMenu"><i class="bi bi-grid" aria-hidden="true"></i><span>الأقسام</span><i class="bi bi-chevron-down dk-nav-dropdown__chevron" aria-hidden="true"></i></button>
             <div class="dk-nav-dropdown__panel" id="dkDesktopCategoryMenu">
                 <a href="{{ url('/') }}#luxuryCategories" class="dk-nav-dropdown__all"><i class="bi bi-grid-3x3-gap"></i> جميع الأقسام</a>
-                <a href="{{ url('/') }}#dkCategoryPlated"><i class="bi bi-gem"></i> المطليات</a>
-                <a href="{{ url('/') }}#dkCategorySilver"><i class="bi bi-stars"></i> الفضيات</a>
-                <a href="{{ url('/') }}#dkCategoryWatches"><i class="bi bi-watch"></i> الساعات</a>
-                <a href="{{ url('/') }}#dkCategoryZircon"><i class="bi bi-brilliance"></i> الزركونات</a>
-                <a href="{{ url('/') }}#dkCategoryRings"><i class="bi bi-circle"></i> الخواتم</a>
+            @foreach(($storeCategories ?? app(\App\Services\Shared\Catalog\CatalogData::class)->categories(true)) as $category)
+            <a href="{{ route('front.products',['category'=>$category['id']]) }}"><i class="bi bi-gem"></i> {{ $category['name'] }}</a>
+            @endforeach
             </div>
         </div>
         <a class="desktop-nav-link" href="{{ url('/') }}#featuredProducts" data-nav-section="featuredProducts"><i class="bi bi-stars" aria-hidden="true"></i><span>المضاف حديثًا</span></a>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
-<script>try{document.documentElement.dataset.dkaCompact=localStorage.getItem("dk-account-compact")==="1"?"1":"0"}catch(e){document.documentElement.dataset.dkaCompact="0"}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#45261a"><title>@yield('title') | دار الكردي</title>
+<script>try{document.documentElement.dataset.dkaCompact=localStorage.getItem("dk-account-compact")==="1"?"1":"0"}catch(e){document.documentElement.dataset.dkaCompact="0"}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#45261a"><title>@yield('title') | دار الكردي</title>
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}"><link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">@foreach (['base.css' => 'common/base.css','header.css' => 'components/header.css','sidebar.css' => 'components/sidebar.css','hero.css' => 'home/hero.css','categories.css' => 'home/categories.css','royal-scrollbar.css' => 'common/royal-scrollbar.css','catalog-links.css' => 'catalog/catalog-links.css','customer-account.css' => 'customer/customer-account.css'] as $styleFile => $styleFilePath)
 <style>{!! file_get_contents(resource_path('css/front/'.$styleFilePath)) !!}</style>
@@ -14,7 +14,7 @@
     <link rel="apple-touch-icon" href="{{ asset('pwa-icons/royal-gold-v6-192.png') }}">
     <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
-<body class="front-body dk-account-page" data-catalog-url="{{ route('front.products') }}" data-dk-auth="{{ route('front.account') }}">
+<body class="front-body dk-account-page" data-catalog-url="{{ route('front.products') }}" data-cart-state="{{ route('front.cart.state') }}" data-cart-change="{{ route('front.cart.change') }}" data-cart-url="{{ route('front.cart') }}" data-brand-image="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" data-dk-auth="{{ route('front.account') }}">
 @include('front.components.royal-preloader')
 @php($tabs = ['profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'chat'=>['chat-dots','المحادثات','المحادثات'],'settings'=>['gear','الإعدادات','الإعدادات']])
 @include('front.components.sidebar')

@@ -10,7 +10,7 @@
         <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>SILVER EDIT</span></div>
         <h1 class="ys-hero__title"><span>بريق الفضة...</span><strong>أناقة لا تنتهي</strong></h1>
         <p class="ys-hero__copy">اكتشفي القلائد والخواتم والأساور الفضية بتفاصيل راقية تضيء إطلالتكِ.</p>
-        <a class="ys-hero__cta" href="#" aria-label="اكتشفي الفضيات — قريبًا"><span>اكتشفي الفضيات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        <a class="ys-hero__cta" href="{{ route('front.products', array_filter(['category'=>collect($storeCategories ?? [])->firstWhere('name','الفضيات')['id']??null])) }}" aria-label="اكتشفي الفضيات"><span>اكتشفي الفضيات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -24,7 +24,7 @@
         <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>GOLDEN TOUCH</span></div>
         <h2 class="ys-hero__title"><span>لمسات ذهبية...</span><strong>تليق بكِ</strong></h2>
         <p class="ys-hero__copy">مجموعة من المطليات الذهبية تجمع بين اللمعان الناعم والتصميم الأنيق.</p>
-        <a class="ys-hero__cta" href="#" aria-label="تصفّحي المطليات — قريبًا"><span>تصفّحي المطليات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        <a class="ys-hero__cta" href="{{ route('front.products', array_filter(['category'=>collect($storeCategories ?? [])->firstWhere('name','المطليات')['id']??null])) }}" aria-label="تصفّحي المطليات"><span>تصفّحي المطليات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -38,7 +38,7 @@
         <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>TIMELESS MOMENTS</span></div>
         <h2 class="ys-hero__title"><span>كل لحظة...</span><strong>تستحق الأناقة</strong></h2>
         <p class="ys-hero__copy">ساعات نسائية أنيقة بتفاصيل ذهبية وفضية تليق بكل مناسبة.</p>
-        <a class="ys-hero__cta" href="#" aria-label="اكتشفي الساعات — قريبًا"><span>اكتشفي الساعات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        <a class="ys-hero__cta" href="{{ route('front.products', array_filter(['category'=>collect($storeCategories ?? [])->firstWhere('name','الساعات')['id']??null])) }}" aria-label="اكتشفي الساعات"><span>اكتشفي الساعات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -52,7 +52,7 @@
         <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>THE SIGNATURE LOOK</span></div>
         <h2 class="ys-hero__title"><span>تفاصيل صغيرة...</span><strong>تصنع فرقًا كبيرًا</strong></h2>
         <p class="ys-hero__copy">حقائب أنيقة ونظارات راقية تمنح إطلالتك لمسة لا تُنسى.</p>
-        <a class="ys-hero__cta" href="#" aria-label="تسوّقي الآن — قريبًا"><span>تسوّقي الآن</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        <a class="ys-hero__cta" href="{{ route('front.products') }}" aria-label="تسوّقي الآن"><span>تسوّقي الآن</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -66,7 +66,7 @@
         <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>THE GIFT EDIT</span></div>
         <h2 class="ys-hero__title"><span>لأن أجمل الهدايا...</span><strong>من القلب</strong></h2>
         <p class="ys-hero__copy">أطقم إكسسوارات وهدايا مميزة بتغليف أنيق لكل لحظة تستحق الاحتفال.</p>
-        <a class="ys-hero__cta" href="#" aria-label="اختاري هديتك — قريبًا"><span>اختاري هديتك</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        <a class="ys-hero__cta" href="{{ route('front.products') }}" aria-label="اختاري هديتك"><span>اختاري هديتك</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -80,3 +80,4 @@
   </div>
   <span class="ys-hero__fine-line" aria-hidden="true"></span>
 </section>
+

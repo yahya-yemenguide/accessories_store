@@ -336,6 +336,15 @@ final class ManagementController extends Controller
 
     // Stored audit codes remain stable; captions are presentation labels, not database edits.
     private const AUDIT_LABELS = [
+        'admin.store.category.created'=>'إنشاء قسم',
+        'admin.store.category.updated'=>'تعديل قسم',
+        'admin.store.product.created'=>'إنشاء منتج',
+        'admin.store.product.updated'=>'تعديل منتج',
+        'admin.store.inventory.adjusted'=>'تعديل المخزون',
+        'admin.store.categories.visibility'=>'تغيير ظهور القسم',
+        'admin.store.products.visibility'=>'تغيير ظهور المنتج',
+        'admin.store.categories.archived'=>'أرشفة قسم',
+        'admin.store.products.archived'=>'أرشفة منتج',
         'auth.login'=>'تسجيل الدخول','auth.logout'=>'تسجيل الخروج',
         'auth.login_otp'=>'التحقق من رمز تسجيل الدخول','auth.login_failed'=>'محاولة تسجيل دخول فاشلة',
         'auth.login_otp_failed'=>'محاولة تحقق غير ناجحة','auth.register'=>'إنشاء حساب',
@@ -494,3 +503,4 @@ final class ManagementController extends Controller
             'metrics'=>$this->auditMetrics($global),'account_total'=>$accountTotal]);
     }
 }
+

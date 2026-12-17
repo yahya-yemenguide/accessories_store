@@ -1,9 +1,8 @@
 'use strict';
-const BASE=new URL('./',self.location.href), PREFIX='dk-pwa-'+BASE.pathname+'-', PAGES=PREFIX+'pages-v10', ASSETS=PREFIX+'assets-v8';
+const BASE=new URL('./',self.location.href), PREFIX='dk-pwa-'+BASE.pathname+'-', PAGES=PREFIX+'pages-v11', ASSETS=PREFIX+'assets-v8';
 const url=p=>new URL(p,BASE).href, inside=u=>u.origin===BASE.origin&&u.pathname.startsWith(BASE.pathname), path=u=>u.pathname.slice(BASE.pathname.length).replace(/\/$/,'');
-const publicPaths=['','products',...Array.from({length:7},(_,i)=>'products/'+(i+1)),'information',...['about','faq','privacy','terms','shipping','returns'].map(x=>'information/'+x)];
-// Account, auth, admin and checkout HTML are never cached, not even offline previews.
-const demoPaths=['cart'];const pages=[...publicPaths,...demoPaths];
+// Dynamic storefront and cart are never restored from old demo HTML.
+const publicPaths=[];const demoPaths=[];const pages=[];
 const isPage=u=>inside(u)&&!u.search&&pages.includes(path(u));
 const isAsset=u=>inside(u)&&/^(?:assets\/(?:images\/front|vendor|fonts)\/|pwa-icons\/|offline\.(?:css|js)$)/.test(path(u));
 const type=r=>(r.headers.get('Content-Type')||'').toLowerCase();

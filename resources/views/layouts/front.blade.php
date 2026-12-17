@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#3b1e13">
     <title>@yield('title', 'YourStore')</title>
     <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
@@ -19,7 +20,7 @@
     <link rel="apple-touch-icon" href="{{ asset('pwa-icons/royal-gold-v6-192.png') }}">
     <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
-<body class="front-body" data-catalog-url="{{ route('front.products') }}">
+<body class="front-body" data-catalog-url="{{ route('front.products') }}" data-cart-state="{{ route('front.cart.state') }}" data-cart-change="{{ route('front.cart.change') }}" data-cart-url="{{ route('front.cart') }}" data-brand-image="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}">
     @include('front.components.royal-preloader')
     @include('front.components.sidebar')
     <div class="front-page-shell" id="frontPageShell">
@@ -39,3 +40,4 @@
     <script>{!! file_get_contents(resource_path('js/front/pwa/pwa.js')) !!}</script>
 </body>
 </html>
+

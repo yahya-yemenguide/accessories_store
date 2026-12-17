@@ -9,6 +9,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('scroll', () => {
     if (!waiting) { waiting = true; window.requestAnimationFrame(updateScroll); }
   }, {passive:true});
-  // Visual-only search until the product search route is implemented.
-  document.getElementById('frontSearchForm')?.addEventListener('submit', (event) => event.preventDefault());
+
 });
+

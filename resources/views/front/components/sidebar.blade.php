@@ -20,11 +20,9 @@
           <button class="sidebar-link dk-sidebar-categories__toggle dk-royal-drawer__link dk-royal-drawer__toggle" type="button" aria-expanded="false" aria-controls="dkSidebarCategoryMenu"><span class="sidebar-item-icon"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i></span><span>الأقسام</span><i class="bi bi-chevron-down dk-royal-drawer__arrow" aria-hidden="true"></i></button>
           <div class="dk-sidebar-categories__list dk-royal-drawer__subnav" id="dkSidebarCategoryMenu" hidden>
             <a class="dk-sidebar-subnav" href="{{ url('/') }}#luxuryCategories"><i class="bi bi-grid" aria-hidden="true"></i>كل الأقسام</a>
-            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryPlated"><i class="bi bi-stars" aria-hidden="true"></i>المطليات</a>
-            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategorySilver"><i class="bi bi-gem" aria-hidden="true"></i>الفضيات</a>
-            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryWatches"><i class="bi bi-watch" aria-hidden="true"></i>الساعات</a>
-            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryZircon"><i class="bi bi-diamond" aria-hidden="true"></i>الزركونات</a>
-            <a class="dk-sidebar-subnav" href="{{ url('/') }}#dkCategoryRings"><i class="bi bi-circle" aria-hidden="true"></i>الخواتم</a>
+            @foreach(($storeCategories ?? app(\App\Services\Shared\Catalog\CatalogData::class)->categories(true)) as $category)
+            <a class="dk-sidebar-subnav" href="{{ route('front.products',['category'=>$category['id']]) }}"><i class="bi bi-gem"></i> {{ $category['name'] }}</a>
+            @endforeach
           </div>
         </div>
         @foreach ([['featuredProducts','bi-stars','المضاف حديثًا'],['akBestSellers','bi-award','الأكثر مبيعًا'],['akOffers','bi-tag','العروض والخصومات'],['darContact','bi-envelope-paper-heart','تواصل معنا']] as $item)

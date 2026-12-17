@@ -7,10 +7,7 @@
     @include('front.home.categories')
     @include('front.home.featured-products')
     @include('front.home.best-sellers')
-    <style>{!! file_get_contents(resource_path('css/front/home/stage1-featured.css')) !!}</style>
-    <script>{!! file_get_contents(resource_path('js/front/home/stage1-featured.js')) !!}</script>
-    @include('front.home.offers')
-    @include('front.home.reviews')
+    {{-- لا تُعرض عروض أو آراء غير منشورة. تُربط الأقسام في المرحلة التالية. --}}
     @include('front.home.why-choose')
     @include('front.home.contact')
     @include('front.home.footer')
@@ -42,3 +39,4 @@
         @endif
     @endforeach
 @endpush
+

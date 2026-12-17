@@ -32,7 +32,22 @@ Route::prefix('admin/user-management')->name('admin.management.')->middleware(Re
     Route::delete('profile/avatar',[ProfileController::class,'avatarRemove'])->name('avatar.remove')->block(60,60);
 });
 
+// Store endpoints are secured independently of the composite admin page.
+Route::prefix('admin/store-management')->name('admin.store.')->middleware(RequireAccountManagement::class)->group(function(){
+    $controller=\App\Http\Controllers\Admin\Store\StoreController::class;
+    Route::get('state',[$controller,'index'])->name('state');
+    Route::post('categories',[$controller,'category'])->name('category.create')->block(60,60);
+    Route::post('categories/{id}',[$controller,'category'])->whereNumber('id')->name('category.update')->block(60,60);
+    Route::post('products',[$controller,'product'])->name('product.create')->block(60,60);
+    Route::post('products/{id}',[$controller,'product'])->whereNumber('id')->name('product.update')->block(60,60);
+    Route::post('inventory/{id}',[$controller,'movement'])->whereNumber('id')->name('movement')->block(60,60);
+    Route::get('inventory/{id}/history',[$controller,'history'])->whereNumber('id')->name('history');
+    Route::patch('{kind}/{id}/visibility',[$controller,'visibility'])->whereIn('kind',['categories','products'])->whereNumber('id')->name('visibility')->block(60,60);
+    Route::delete('{kind}/{id}',[$controller,'archive'])->whereIn('kind',['categories','products'])->whereNumber('id')->name('archive')->block(60,60);
+});
+
 Route::middleware(RequireAdminAccount::class)->group(function () {
     Route::get('/admin/notifications',[DashboardController::class,'notifications'])->name('admin.notifications');
     Route::get('/admin/{section?}',[DashboardController::class,'index'])->name('admin.preview');
 });
+

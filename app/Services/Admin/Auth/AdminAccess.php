@@ -12,7 +12,7 @@ final class AdminAccess
     // view permission until the next phase separates and authorizes each operation.
     public const SECTIONS = [
         'dashboard'=>['dashboard.view'],
-        'store'=>['categories.view','products.view','inventory.view','reports.view'],
+        'store'=>['categories.view','products.view','inventory.view'],
         'sales'=>['orders.view','payments.view','refunds.view','returns.view','invoices.view','delivery.view'],
         'customers'=>['customers.view','employees.view','roles.view','audit.view'],
         'marketing'=>['offers.view','advertisements.view','content.view','pages.view'],
@@ -30,7 +30,7 @@ final class AdminAccess
     public static function canSeeSection(string $section,array $permissions): bool
     {
         if(!array_key_exists($section,self::SECTIONS))return false;
-        if($section==='customers')return (bool)array_intersect(self::SECTIONS[$section],$permissions);
+        if(in_array($section,['customers','store'],true))return (bool)array_intersect(self::SECTIONS[$section],$permissions);
         return !array_diff(self::SECTIONS[$section],$permissions);
     }
     public function section(User $u,string $section): bool
@@ -55,3 +55,4 @@ final class AdminAccess
         return $section === 'notifications' ? route('admin.notifications') : route('admin.preview',['section'=>$section]);
     }
 }
+
