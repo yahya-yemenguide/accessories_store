@@ -1,18 +1,21 @@
 {{-- دار الكردي | لماذا تختاريننا - أربع مزايا واقعية، دون صور خلفية أو ادعاءات تغليف. --}}
 @php
+    $why = app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.why');
     $whyFeatures = [
       ['type'=>'jewel','title'=>'تصاميم تأسر الأنظار','desc'=>'تشكيلة أنيقة تضيف لمسة جمال لكل إطلالة.'],
       ['type'=>'collection','title'=>'تشكيلة لكل الأذواق','desc'=>'خيارات متنوعة تناسب أسلوبك ومناسباتك.'],
       ['type'=>'offer','title'=>'عروض مميزة','desc'=>'فرص وتخفيضات على قطع مختارة عند توفر العروض.'],
       ['type'=>'delivery','title'=>'توصيل لحد بابك','desc'=>'تسوّقي إكسسواراتك بسهولة مع خدمة التوصيل المتاحة.'],
     ];
+    if($why!==null)$whyFeatures=array_map(fn($item)=>['type'=>['gem'=>'jewel','stars'=>'collection','tag'=>'offer','truck'=>'delivery'][$item['icon']]??'custom','icon'=>$item['icon'],'title'=>$item['title'],'desc'=>$item['description']],$why['items']);
 @endphp
+@if($why['visible'] ?? true)
 <section class="dkw-royal" id="darWhyChoose" dir="rtl" aria-labelledby="darWhyTitle">
   <div class="dkw-royal__inner">
     <header class="dkw-royal__heading">
       <span class="dkw-royal__crown" aria-hidden="true">♛</span>
-      <div class="dkw-royal__titleframe"><h2 id="darWhyTitle">لماذا تختارين دار الكردي؟</h2></div>
-      <p>تفاصيل أنيقة، خيارات متنوعة، وتجربة تسوّق تليق بذوقك.</p>
+      <div class="dkw-royal__titleframe"><h2 id="darWhyTitle">{{ $why['title'] ?? 'لماذا تختارين دار الكردي؟' }}</h2></div>
+      <p>{{ $why['description'] ?? 'تفاصيل أنيقة، خيارات متنوعة، وتجربة تسوّق تليق بذوقك.' }}</p>
     </header>
     <div class="dkw-royal__grid">
       @foreach ($whyFeatures as $feature)
@@ -36,6 +39,7 @@
             @case('delivery')
               <svg viewBox="0 0 200 155" role="presentation" focusable="false"><defs><linearGradient id="dkw-truck-g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0ba"/><stop offset=".5" stop-color="#d6a050"/><stop offset="1" stop-color="#835021"/></linearGradient></defs><rect x="23" y="53" width="101" height="57" rx="9" fill="url(#dkw-truck-g)" stroke="#fff3cd" stroke-width="3"/><rect x="30" y="61" width="87" height="40" rx="5" fill="#663019" stroke="#dba857" stroke-width="2"/><text x="74" y="88" text-anchor="middle" font-size="25" font-family="Georgia,serif" font-weight="bold" fill="#f8d597">DK</text><path d="M124 71H150L177 93V110H124Z" fill="url(#dkw-truck-g)" stroke="#fff3cd" stroke-width="3"/><path d="M136 78H147L161 91H136Z" fill="#e8f6f5" stroke="#c18b44" stroke-width="2"/><circle cx="56" cy="111" r="14" fill="#572d18" stroke="#f1c776" stroke-width="5"/><circle cx="148" cy="111" r="14" fill="#572d18" stroke="#f1c776" stroke-width="5"/><circle cx="56" cy="111" r="5" fill="#fff5da"/><circle cx="148" cy="111" r="5" fill="#fff5da"/><path d="M10 73h13M4 87h19M13 101h10" stroke="#d5a65a" stroke-width="4" stroke-linecap="round"/></svg>
               @break
+          @default <i class="bi bi-{{ $feature['icon'] ?? 'gem' }}" style="font-size:5rem;color:#c6944e"></i>
           @endswitch
           </div>
           <div class="dkw-royal__pedestal"><span></span></div>
@@ -48,3 +52,6 @@
     <div class="dkw-royal__signature" aria-hidden="true"><span></span>◆<span></span></div>
   </div>
 </section>
+
+
+@endif

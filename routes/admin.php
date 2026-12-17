@@ -56,8 +56,22 @@ Route::prefix('admin/sales-management')->name('admin.sales.')->middleware(Requir
     Route::get('proof/{id}',[$c,'proof'])->whereNumber('id')->name('proof');
     Route::get('invoice/{id}',[$c,'invoice'])->whereNumber('id')->name('invoice');
 });
+Route::prefix('admin/marketing-management')->middleware(RequireAccountManagement::class)->group(function(){
+    $c=\App\Http\Controllers\Admin\Marketing\MarketingController::class;
+    Route::get('offers',[$c,'offers']);
+    Route::post('offers/{id?}',[$c,'saveOffer'])->whereNumber('id')->block(60,60);
+    Route::post('offers/{id}/action',[$c,'offerAction'])->whereNumber('id')->block(60,60);
+    Route::get('ads',[$c,'ads']);
+    Route::post('ads/{id?}',[$c,'saveAd'])->whereNumber('id')->block(60,60);
+    Route::post('ads/{id}/action',[$c,'adAction'])->whereNumber('id')->block(60,60);
+    Route::get('content',[$c,'content']);
+    Route::post('content/{section}',[$c,'saveContent'])->whereIn('section',['hero','why','contact','footer'])->block(60,60);
+    Route::get('strip',[$c,'strip']);
+    Route::post('strip',[$c,'saveStrip'])->block(60,60);
+});
 Route::middleware(RequireAdminAccount::class)->group(function () {
     Route::get('/admin/notifications',[DashboardController::class,'notifications'])->name('admin.notifications');
     Route::get('/admin/{section?}',[DashboardController::class,'index'])->name('admin.preview');
 });
+
 

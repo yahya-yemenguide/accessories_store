@@ -1,3 +1,8 @@
+@php
+$footer=app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.footer');
+$contactFooter=app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.contact',['email'=>'tahakurdi@gmail.com']);
+@endphp
+@if($footer['visible'] ?? true)
 {{-- دار الكردي | Footer --}}
 <footer class="akf" id="darFooter" dir="rtl" aria-label="تذييل دار الكردي للإكسسوارات">
   <svg class="akf__wave" viewBox="0 0 1440 72" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="akfGold" x2="0" y2="1"><stop stop-color="#fff1cb"/><stop offset=".32" stop-color="#d29845"/><stop offset=".68" stop-color="#f5d99f"/><stop offset="1" stop-color="#a86629"/></linearGradient></defs><path d="M0 25 Q115 3 236 28 T480 30 Q610 38 720 12 Q830 38 960 30 T1204 28 T1440 25 L1440 72 H0Z" fill="#35180f"/><path d="M0 25 Q115 3 236 28 T480 30 Q610 38 720 12 Q830 38 960 30 T1204 28 T1440 25" stroke="url(#akfGold)" stroke-width="6" fill="none"/><path d="M0 17 Q115 -5 236 20 T480 22 Q610 30 720 4 Q830 30 960 22 T1204 20 T1440 17" stroke="#ffefc8" stroke-opacity=".65" stroke-width="1.5" fill="none"/></svg>
@@ -9,10 +14,20 @@
     <div class="akf__main"><div class="akf__columns">
         <section class="akf__column akf__about">
           <h3 class="akf__heading"><i class="bi bi-gem" aria-hidden="true"></i> عن المتجر</h3>
-          <p>دار الكردي للإكسسوارات، وجهتك لاختيار الإكسسوارات والقطع الأنيقة التي تعكس ذوقك وتكمّل إطلالتك.</p>
+          <p>{{ $footer['about'] ?? 'دار الكردي للإكسسوارات، وجهتك لاختيار الإكسسوارات والقطع الأنيقة التي تعكس ذوقك وتكمّل إطلالتك.' }}</p>
           <div class="akf__links"><a href="{{ route('front.info',['section'=>'about']) }}"><i class="bi bi-gem"></i> من نحن</a></div>
           <div class="akf__small-rule" aria-hidden="true">✧ ── ✦ ── ✧</div>
         </section>
+        @if($footer!==null)
+          @foreach($footer['groups'] as $group)
+          <section class="akf__column akf__fold">
+            <button type="button" class="akf__heading akf__toggle" aria-expanded="false" aria-controls="akfDynamic{{ $loop->index }}"><span><i class="bi bi-grid"></i> {{ $group['title'] }}</span><i class="bi bi-chevron-down akf__arrow"></i></button>
+            <nav class="akf__links" id="akfDynamic{{ $loop->index }}">
+              @foreach($group['items'] as $item)<a href="{{ \App\Services\Shared\Marketing\MarketingPublic::link($item['destination']) }}"><i class="bi bi-chevron-left"></i> {{ $item['text'] }}</a>@endforeach
+            </nav>
+          </section>
+          @endforeach
+        @else
         <section class="akf__column akf__fold">
           <button type="button" class="akf__heading akf__toggle" aria-expanded="false" aria-controls="akfNav"><span><i class="bi bi-grid" aria-hidden="true"></i> روابط المتجر</span><i class="bi bi-chevron-down akf__arrow" aria-hidden="true"></i></button>
           <nav class="akf__links" id="akfNav" aria-label="روابط المتجر">
@@ -31,12 +46,22 @@
           @endforeach
           </nav>
         </section>
+        @endif
         <section class="akf__column akf__fold">
           <button type="button" class="akf__heading akf__toggle" aria-expanded="false" aria-controls="akfSocial"><span><i class="bi bi-chat-heart" aria-hidden="true"></i> تواصل معنا</span><i class="bi bi-chevron-down akf__arrow" aria-hidden="true"></i></button>
-          <div class="akf__links akf__pending" id="akfSocial"><span><i class="bi bi-whatsapp" aria-hidden="true"></i> واتساب</span><span><i class="bi bi-instagram" aria-hidden="true"></i> إنستجرام</span><span><i class="bi bi-tiktok" aria-hidden="true"></i> تيك توك</span><span><i class="bi bi-envelope" aria-hidden="true"></i> البريد الإلكتروني</span></div>
+          <div class="akf__links" id="akfSocial">
+            @if(!empty($contactFooter['whatsapp']))<a href="https://wa.me/{{ ltrim(str_replace(' ','',$contactFooter['whatsapp']),'+') }}"><i class="bi bi-whatsapp"></i> واتساب</a>@endif
+            @foreach(['instagram'=>'إنستجرام','tiktok'=>'تيك توك','facebook'=>'فيسبوك'] as $key=>$name)
+              @if(!empty($contactFooter[$key]))<a href="{{ $contactFooter[$key] }}" rel="noopener noreferrer"><i class="bi bi-{{ $key }}"></i> {{ $name }}</a>@endif
+            @endforeach
+            @if(!empty($contactFooter['email']))<a href="mailto:{{ $contactFooter['email'] }}"><i class="bi bi-envelope"></i> البريد الإلكتروني</a>@endif
+          </div>
         </section>
       </div></div>
     <div class="akf__divider" aria-hidden="true"><span>✦</span></div>
-    <div class="akf__base"><p>© {{ date('Y') }} دار الكردي للإكسسوارات — جميع الحقوق محفوظة</p><div class="akf__credit"><span><i class="bi bi-code-slash" aria-hidden="true"></i> تصميم وتطوير الموقع بواسطة</span><strong lang="en">Manar Jomaan</strong><a href="tel:773229574" dir="ltr"><i class="bi bi-telephone" aria-hidden="true"></i> 773229574</a></div></div>
+    <div class="akf__base"><p>© {{ date('Y') }} دار الكردي للإكسسوارات — {{ $footer['copyright'] ?? 'جميع الحقوق محفوظة' }}</p><div class="akf__credit"><span><i class="bi bi-code-slash" aria-hidden="true"></i> تصميم وتطوير الموقع بواسطة</span><strong lang="en">Manar Jomaan</strong><a href="tel:773229574" dir="ltr"><i class="bi bi-telephone" aria-hidden="true"></i> 773229574</a></div></div>
   </div>
 </footer>
+
+
+@endif

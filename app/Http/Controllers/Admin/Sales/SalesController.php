@@ -12,19 +12,15 @@ final class SalesController extends Controller{
     public function __construct(private AccountManager $accounts,private AdminAccess $access,private OrderRead $read,private OrderWorkflow $workflow,private ReturnWorkflow $returns,private SalesRules $rules,private SalesSettings $settings){}
     private function canSettings($u):bool{return !array_diff(['settings.manage','financial_settings.manage','delivery.manage'],$this->access->permissions($u));}
     public function index(Request $r){
-        $d=$r->validate(['tab'=>'required|in:orders,payments,returns,reports','q'=>'nullable|string|max:100','state'=>'nullable|string|max:30','method'=>'nullable|in:cash,transfer,pickup,delivery','from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d']);
+        $d=$r->validate(['tab'=>'required|in:orders,payments,returns,reports','q'=>'nullable|string|max:100','state'=>'nullable|string|max:30','method'=>'nullable|in:cash,transfer,pickup,delivery,return,exchange','from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d']);
         $permissions=$this->access->permissions($r->user());$tab=$d['tab'];
         $allowed=match($tab){'orders'=>['orders.view'],'payments'=>['payments.view','refunds.view','invoices.view'],'returns'=>['returns.view'],'reports'=>['reports.view']};
         abort_unless(array_intersect($allowed,$permissions),403);
         $settings=$this->canSettings($r->user())?$this->rules->choices():null;
         if($tab==='reports'){
-            $from=$d['from']??now()->subDays(29)->toDateString();$to=$d['to']??now()->toDateString();abort_if($from>$to,422,'الفترة غير صحيحة.');
-            $range=[$from.' 00:00:00',$to.' 23:59:59'];$orders=DB::table('orders')->whereBetween('created_at',$range);
-            $delivered=DB::table('orders')->whereBetween('delivered_at',$range)->where('status_id',$this->rules->id('orders','delivered'));
-            $paid=DB::table('payments')->whereBetween('paid_at',$range)->where('status_id',$this->rules->id('payments','paid'))->sum('amount');
-            $cost=DB::table('order_items as i')->join('orders as o','o.id','=','i.order_id')->whereBetween('o.delivered_at',$range)->where('o.status_id',$this->rules->id('orders','delivered'))->selectRaw('COALESCE(SUM(i.unit_cost * i.quantity),0) AS amount')->value('amount');
-            $refund=DB::table('refunds')->whereBetween('processed_at',$range)->where('status_id',$this->rules->id('refunds','completed'))->sum('amount');
-            return response()->json(['permissions'=>$permissions,'settings'=>$settings,'report'=>['الطلبات الجديدة'=>(clone $orders)->count(),'الطلبات المسلّمة'=>(clone $delivered)->count(),'قيمة الطلبات المسلّمة'=>(float)(clone $delivered)->sum('grand_total'),'تكلفة القطع المسلّمة قبل المرتجعات'=>(float)$cost,'المبالغ المحصلة'=>(float)$paid,'المبالغ المستردة'=>(float)$refund,'صافي التحصيل'=>(float)$paid-(float)$refund,'المرتجعات المكتملة'=>DB::table('return_requests')->whereBetween('completed_at',$range)->count()]]);
+            $from=$d['from']??now('Asia/Aden')->subDays(29)->toDateString();$to=$d['to']??now('Asia/Aden')->toDateString();abort_if($from>$to,422,'الفترة غير صحيحة.');
+            $report=app(\App\Services\Admin\Sales\SalesReports::class)->data($from,$to);
+            return response()->json(['permissions'=>$permissions,'settings'=>$settings,'report'=>$report])->header('Cache-Control','private, no-store');
         }
         $q=$this->read->query();if($tab==='payments'&&!in_array('payments.view',$permissions,true)){
             $q->where(function($sub)use($permissions){
@@ -34,11 +30,28 @@ final class SalesController extends Controller{
         }
         if($tab==='returns')$q->whereExists(fn($x)=>$x->selectRaw('1')->from('return_requests as r')->join('order_items as i','i.id','=','r.order_item_id')->whereColumn('i.order_id','o.id'));
         if(!empty($d['q']))$q->where(fn($x)=>$x->where('o.order_number','like','%'.$d['q'].'%')->orWhere('o.recipient_name','like','%'.$d['q'].'%'));
-        if(!empty($d['state']))$q->where($tab==='payments'?'ps.code':'s.code',$d['state']);
-        if(!empty($d['method']))$q->where(in_array($d['method'],['cash','transfer'])?'o.payment_method':'o.delivery_method',$d['method']);
+        if(!empty($d['state'])&&$tab!=='returns')$q->where($tab==='payments'?'ps.code':'s.code',$d['state']);
+        if(!empty($d['method'])&&$tab!=='returns')$q->where(in_array($d['method'],['cash','transfer'])?'o.payment_method':'o.delivery_method',$d['method']);
+        if($tab==='returns'){
+            $q->whereExists(function($x)use($d){$x->selectRaw('1')->from('return_requests as rr')->join('order_items as ii','ii.id','=','rr.order_item_id')->join('statuses as rs','rs.id','=','rr.status_id')->whereColumn('ii.order_id','o.id');if(!empty($d['state']))$x->where('rs.code',$d['state']);if(!empty($d['method']))$x->where('rr.type',$d['method']);});
+        }
+
+        $summary=[];
+        if($tab==='orders') {
+            $summary['total']=(clone $q)->count();
+            foreach(['review','confirmed','preparing','ready','shipping','delivered','cancelled'] as $state)$summary[$state]=(clone $q)->where('s.code',$state)->count();
+        }elseif($tab==='payments'&&in_array('payments.view',$permissions,true)){
+            $ids=(clone $q)->select('o.id');$pays=DB::table('payments')->whereIn('order_id',clone $ids);$refund=DB::table('refunds')->whereIn('order_id',clone $ids);
+            $summary=['paid'=>(float)(clone $pays)->where('status_id',$this->rules->id('payments','paid'))->sum('amount'),'pending'=>(float)(clone $pays)->where('status_id',$this->rules->id('payments','pending_review'))->sum('amount'),'cash'=>(float)(clone $pays)->where('method','cash')->where('status_id',$this->rules->id('payments','paid'))->sum('amount')];
+            if(in_array('refunds.view',$permissions,true)){$summary['refund']=(float)(clone $refund)->where('status_id',$this->rules->id('refunds','completed'))->sum('amount');$summary['due']=(float)(clone $refund)->where('status_id',$this->rules->id('refunds','pending'))->sum('amount');$summary['cash_refund']=(float)(clone $refund)->where('refund_method','cash')->where('status_id',$this->rules->id('refunds','completed'))->sum('amount');}
+        }elseif($tab==='returns'){
+            $cases=DB::table('return_requests as rr')->join('order_items as ii','ii.id','=','rr.order_item_id')->join('statuses as rs','rs.id','=','rr.status_id')->whereIn('ii.order_id',(clone $q)->select('o.id'));
+            if(!empty($d['state']))$cases->where('rs.code',$d['state']);if(!empty($d['method']))$cases->where('rr.type',$d['method']);
+            $summary=['total'=>(clone $cases)->count(),'review'=>(clone $cases)->where('rs.code','review')->count(),'returns'=>(clone $cases)->where('rr.type','return')->count(),'exchanges'=>(clone $cases)->where('rr.type','exchange')->count()];
+        }
         $metric=(clone $q)->count();$stats=(clone $q)->select($tab==='payments'?'ps.name as label':'s.name as label')->selectRaw('COUNT(*) as count')->groupBy($tab==='payments'?'ps.name':'s.name')->get();$p=$q->orderByDesc('o.id')->paginate(20);
         $items=$p->getCollection()->map(function($o)use($permissions,$tab){$a=$this->read->data($o,false);if(!in_array('payments.view',$permissions,true))$a['payments']=[];if(!in_array('refunds.view',$permissions,true))$a['refunds']=[];if(!in_array('returns.view',$permissions,true))$a['returns']=[];if(!in_array('invoices.view',$permissions,true))$a['invoices']=[];if(!in_array('orders.view',$permissions,true)){$a['items']=[];$a['address']=null;$a['phone']=null;$a['notes']=null;$a['history']=[];}return $a;});
-        return response()->json(['items'=>$items,'total'=>$metric,'stats'=>$stats,'page'=>$p->currentPage(),'pages'=>$p->lastPage(),'permissions'=>$permissions,'settings'=>$settings])->header('Cache-Control','private, no-store');
+        return response()->json(['items'=>$items,'total'=>$metric,'stats'=>$stats,'summary'=>$summary,'page'=>$p->currentPage(),'pages'=>$p->lastPage(),'permissions'=>$permissions,'settings'=>$settings])->header('Cache-Control','private, no-store');
     }
     public function action(Request $r,int $id){
         $d=$r->validate(['op'=>'required|in:advance,cancel,approve,reject,cash,refund,return_step,schedule','related'=>'nullable|integer','note'=>'nullable|string|max:500','reference'=>'nullable|string|max:100','step'=>'nullable|in:accept,reject,receive,complete','restock'=>'nullable|integer|min:0','condition'=>'nullable|in:unchecked,good,damaged','cash_confirmed'=>'nullable|boolean','appointment'=>'nullable|date_format:Y-m-d\\TH:i']);

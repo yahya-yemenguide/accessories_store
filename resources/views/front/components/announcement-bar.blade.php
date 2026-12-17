@@ -1,18 +1,17 @@
+@php($strip = app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.strip',['visible'=>false,'items'=>[],'speed'=>20]))
+@if(!empty($strip['visible']) && !empty($strip['items']))
 <div class="announcement-bar" aria-label="أخبار وعروض المتجر">
   <div class="announcement-window" aria-live="off">
-    <div class="announcement-marquee" id="announcementMarquee">
+    <div class="announcement-marquee" id="announcementMarquee" style="animation-duration:{{ (int)$strip['speed'] }}s">
       @for ($repeat = 0; $repeat < 2; $repeat++)
         <div class="announcement-sequence" @if ($repeat === 1) aria-hidden="true" @endif>
-          <span class="announcement-item"><i class="bi bi-gift" aria-hidden="true"></i> اكتشفي تشكيلتنا الجديدة بخصومات مميزة</span>
-          <span class="announcement-sparkle" aria-hidden="true">✦</span>
-          <span class="announcement-item"><i class="bi bi-truck" aria-hidden="true"></i> شحن سريع لجميع المناطق</span>
-          <span class="announcement-sparkle" aria-hidden="true">✦</span>
-          <span class="announcement-item"><i class="bi bi-shield-check" aria-hidden="true"></i> تسوق آمن وموثوق</span>
-          <span class="announcement-sparkle" aria-hidden="true">✦</span>
-          <span class="announcement-item"><i class="bi bi-gift-fill" aria-hidden="true"></i> تغليف أنيق وهدايا مميزة</span>
-          <span class="announcement-sparkle" aria-hidden="true">✦</span>
+          @foreach($strip['items'] as $item)
+            <span class="announcement-item"><i class="bi bi-{{ $item['icon'] }}" aria-hidden="true"></i> {{ $item['text'] }}</span>
+            <span class="announcement-sparkle" aria-hidden="true">✦</span>
+          @endforeach
         </div>
       @endfor
     </div>
   </div>
 </div>
+@endif

@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
       card.style.setProperty('--silk-ry','0deg');
     });
   });
-  // Real buttons for an accessible details dialog, with existing sample prices.
+  // Original details modal; the published offer comes from the server.
   const dialog=section.querySelector('#silkOffersDialog');
   section.querySelectorAll('[data-silk-detail]').forEach(button=>{
     button.addEventListener('click',()=>{
@@ -163,9 +163,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const title=dialog.querySelector('#silkOffersDialogTitle');
       const desc=dialog.querySelector('#silkOffersDialogDescription');
       if(title)title.textContent=button.dataset.name||'';
-      if(desc)desc.textContent='خصم '+(button.dataset.off||'')+'٪ — السعر المعروض '+(button.dataset.price||'')+' ر.ي';
+      if(desc)desc.textContent=[button.dataset.label,button.dataset.description,button.dataset.conditions,button.dataset.code?'الكوبون: '+button.dataset.code:''].filter(Boolean).join(' • ');const link=dialog.querySelector('#silkOfferLink');if(link)link.href=button.dataset.url;
       if(typeof dialog.showModal==='function')dialog.showModal();
     });
   });
   update();
 });
+

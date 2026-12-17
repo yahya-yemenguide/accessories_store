@@ -31,7 +31,7 @@ final class OrderWorkflow
             }
         }
         $this->status($o,$to,$actor,null,$extra);
-        if($to==='delivered')$this->invoice($o,$actor);
+        if($to==='delivered'){DB::table('offer_redemptions')->where('order_id',$o->id)->where('status_id',$this->rules->id('offer_redemptions','reserved'))->update(['status_id'=>$this->rules->id('offer_redemptions','redeemed'),'updated_at'=>now()]);$this->invoice($o,$actor);}
     }
     public function paymentStatus(object $o,string $code):void {DB::table('orders')->where('id',$o->id)->update(['payment_status_id'=>$this->rules->id('order_payment',$code),'updated_at'=>now()]);}
     public function paymentReview(object $o,int $paymentId,int $actor,bool $approve,?string $reason):void{
@@ -68,6 +68,7 @@ final class OrderWorkflow
             }
             $this->paymentStatus($o,'unpaid');
         }
+        DB::table('offer_redemptions')->where('order_id',$o->id)->where('status_id',$this->rules->id('offer_redemptions','reserved'))->update(['status_id'=>$this->rules->id('offer_redemptions','released'),'released_at'=>now(),'updated_at'=>now()]);
         $this->status($o,'cancelled',$actor,$reason,['cancelled_at'=>now(),'cancellation_reason'=>$reason]);
     }
     public function refund(object $o,object $p,int $value,?int $return,string $reason):void{

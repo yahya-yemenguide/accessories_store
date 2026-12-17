@@ -9,12 +9,15 @@ use App\Http\Middleware\Front\RequireCustomerAccount;
 use App\Http\Controllers\Front\Customer\AccountController;
 
 Route::get('/', [HomeController::class, 'index']);
+Route::post('/contact', [\App\Http\Controllers\Front\Marketing\ContactController::class,'send'])->middleware('throttle:3,1')->name('front.contact.send');
+Route::get('/advertisement/{id}',fn(int $id, \App\Services\Shared\Marketing\MarketingPublic $marketing)=>$marketing->click($id))->whereNumber('id')->middleware('throttle:90,1')->name('front.ad.click');
 
 Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::get('/customer/panel/{section?}',[AccountController::class,'index'])->name('front.customer.panel');
     Route::get('/customer/notifications',[AccountController::class,'notifications'])->name('front.notifications');
     $sales=\App\Http\Controllers\Front\Sales\CheckoutController::class;
     Route::get('/checkout',[$sales,'index'])->name('front.checkout');
+    Route::post('/checkout/quote',[$sales,'quote'])->name('front.checkout.quote')->middleware('throttle:90,1');
     Route::post('/checkout',[$sales,'submit'])->name('front.checkout.submit')->middleware('throttle:10,1')->block(60,60);
     Route::get('/order-success',[$sales,'success'])->name('front.order.success');
     Route::get('/customer/orders/state',[$sales,'orders'])->name('front.orders.state');
@@ -48,4 +51,5 @@ Route::get('/dk-offline-fonts', function () {
     }
     return response()->json(array_values(array_unique($files)));
 });
+
 

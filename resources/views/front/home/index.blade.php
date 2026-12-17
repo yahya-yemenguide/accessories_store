@@ -7,7 +7,7 @@
     @include('front.home.categories')
     @include('front.home.featured-products')
     @include('front.home.best-sellers')
-    {{-- لا تُعرض عروض أو آراء غير منشورة. تُربط الأقسام في المرحلة التالية. --}}
+    @include('front.home.offers')
     @include('front.home.why-choose')
     @include('front.home.contact')
     @include('front.home.footer')
@@ -39,4 +39,5 @@
         @endif
     @endforeach
 @endpush
+
 

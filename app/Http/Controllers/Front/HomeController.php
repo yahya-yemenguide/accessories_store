@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
 
 class HomeController extends Controller
 {
-    public function index(Request $request, AccountService $accounts, CatalogData $catalog): Response|RedirectResponse
+    public function index(Request $request, AccountService $accounts, CatalogData $catalog, \App\Services\Shared\Marketing\MarketingPublic $marketing): Response|RedirectResponse
     {
         if (!$request->user()
             && ($request->isSecure() || app()->environment('local','testing'))
@@ -24,7 +24,9 @@ class HomeController extends Controller
         $products=collect($catalog->products(true));
         $featured=$products->sortByDesc(fn($p)=>[$p['featured'],$p['id']])->take(12)->values()->all();
         $royalBestSellers=$products->filter(fn($p)=>$p['sold']>0)->sortByDesc('sold')->take(12)->values()->all();
-        return response()->view('front.home.index',compact('storeCategories','featured','royalBestSellers'))->header('Cache-Control','private, no-store');
+        $liveOffers=$marketing->offers();$liveAds=$marketing->ads($request);
+        return response()->view('front.home.index',compact('storeCategories','featured','royalBestSellers','liveOffers','liveAds'))->header('Cache-Control','private, no-store');
     }
 }
+
 
