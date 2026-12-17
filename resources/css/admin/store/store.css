@@ -178,3 +178,130 @@ body.ds-editor-open{overflow:hidden}.ds-dialog{position:fixed;inset:0;margin:aut
 @media(max-width:600px){#dkStore .ds-stage-preview{grid-template-columns:1fr}#dkStore .ds-stage-copy{grid-column:1;grid-row:auto}#dkStore .ds-stage-photo{max-height:260px;aspect-ratio:4/3}#dkStore .ds-stage-photo img{object-fit:contain}}
 
 #dkStore .dk-product__media>.ds-stage-gold{top:auto;bottom:10px;inset-inline-end:10px}
+
+/* Royal empty state: exclusive to an empty collection, not its product cards. */
+.dk-store #dsRows.ds-empty-mode {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-flow: row !important;
+  grid-auto-columns: auto !important;
+  justify-items: center;
+  align-items: center;
+  gap: 0;
+  overflow: visible !important;
+  padding: 12px 3px 14px;
+  scroll-snap-type: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+.dk-store .ds-empty-royal {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(14px, 3cqw, 20px);
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+  padding: 18px 22px;
+  min-height: 112px;
+  text-align: start;
+  border: 1px solid #d1b17a;
+  border-radius: 23px;
+  background: radial-gradient(ellipse at 92% 0%, #fffbed 0%, transparent 64%),
+              linear-gradient(145deg, #fffdf8 0%, #f5e9d3 100%);
+  box-shadow: inset 0 0 0 4px #fffdf891, 0 5px 0 -1px #b78b4a26, 0 9px 22px #6d481512;
+  color: var(--ds-ink);
+}
+.dk-store .ds-empty-royal::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 5px;
+  border: 1px solid #b88a462d;
+  border-radius: 18px;
+  pointer-events: none;
+}
+.dk-store .ds-empty-royal__medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 64px;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 21px;
+  border: 1px solid #b89151;
+  background: linear-gradient(145deg, #fff1c5 4%, #f1d99e 38%, #c6954a 84%, #dcb877);
+  box-shadow: inset 0 0 0 3px #ffedbc88, inset 0 -3px 5px #88541b24, 0 3px 7px #7b4a1f25;
+  color: #8b2340;
+}
+.dk-store .ds-empty-royal__medal > i {
+  font-size: 27px;
+  line-height: 1;
+  text-shadow: 0 1px #fff2c9a8;
+}
+.dk-store .ds-empty-royal__spark {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: -6px;
+  font-size: 19px;
+  line-height: 1;
+  color: #c99748;
+  text-shadow: 0 1px 2px #fff8de;
+}
+.dk-store .ds-empty-royal__copy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dk-store .ds-empty-royal__copy h3 {
+  margin: 0;
+  font-size: clamp(14px, 4cqw, 17px);
+  line-height: 1.65;
+  font-weight: 800;
+  color: var(--ds-ink);
+  letter-spacing: normal;
+}
+.dk-store .ds-empty-royal__reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid #c8a46c;
+  border-radius: 11px;
+  color: #694720;
+  background: linear-gradient(145deg, #fff4d7, #edd3a2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dk-store .ds-empty-royal__reset:focus-visible {
+  outline: 2px solid var(--ds-ruby);
+  outline-offset: 2px;
+}
+.is-dark .dk-store .ds-empty-royal,
+[data-theme=dark] .dk-store .ds-empty-royal {
+  border-color: #b58b506e;
+  background: radial-gradient(ellipse at 95% 0%, #5a3d24 0%, transparent 65%),
+              linear-gradient(145deg, #38271d, #291b16);
+  box-shadow: inset 0 0 0 4px #f7d69b0b, 0 5px 0 -1px #1c100b60, 0 9px 22px #0002;
+}
+.is-dark .dk-store .ds-empty-royal::after,
+[data-theme=dark] .dk-store .ds-empty-royal::after { border-color: #d4aa6326; }
+@media (max-width: 600px) {
+  .dk-store #dsRows.ds-empty-mode { padding: 10px 0 13px; }
+  .dk-store .ds-empty-royal { max-width: none; min-height: 96px; padding: 15px 17px; gap: 14px; border-radius: 20px; }
+  .dk-store .ds-empty-royal::after { border-radius: 15px; }
+  .dk-store .ds-empty-royal__medal { flex-basis: 54px; inline-size: 54px; block-size: 54px; border-radius: 17px; }
+  .dk-store .ds-empty-royal__medal > i { font-size: 24px; }
+}
