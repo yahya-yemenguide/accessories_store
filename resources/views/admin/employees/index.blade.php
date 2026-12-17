@@ -1,5 +1,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.4/build/css/intlTelInput.css">
-<style>{!! file_get_contents(resource_path('css/admin/employees/employees.css')) !!}</style>
+<style>{!! file_get_contents(resource_path('css/admin/employees/employees.css')) !!}
+#epDialog .ep-phone-wrap input[name="phone"]::placeholder{font-weight:400!important;font-size:.88em!important;color:currentColor!important;opacity:.48!important}
+</style>
 <section id="epPanel" class="cu-panel ep-panel" hidden aria-label="الموظفون">
 <div id="epMetrics" class="cu-metrics" aria-label="إحصائيات الموظفين"></div>
 <div class="cu-toolbar ep-toolbar"><label class="cu-search"><i class="bi bi-search"></i><input id="epSearch" type="search" placeholder="بحث بالاسم أو الرقم أو البريد" aria-label="بحث عن موظف"></label><select id="epRole" aria-label="الدور الوظيفي"></select><select id="epStatus" aria-label="حالة الموظف"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="suspended">موقوف</option></select><button type="button" id="epAdd" class="cu-gold"><i class="bi bi-person-plus-fill"></i> إضافة موظف</button></div>

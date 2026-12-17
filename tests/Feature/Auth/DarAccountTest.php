@@ -139,6 +139,34 @@ final class DarAccountTest extends TestCase
         Mail::assertNotSent(LoginVerification::class);
     }
 
+    public function test_new_employee_must_verify_and_change_temporary_password_before_assigned_panel(): void
+    {
+        DB::table('roles')->insert(['id'=>2,'code'=>'employee_access','status_id'=>3]);
+        DB::table('permissions')->insert(['id'=>2,'code'=>'employees.view','is_active'=>true]);
+        DB::table('role_permissions')->insert(['role_id'=>2,'permission_id'=>2]);
+        $u=$this->account(true,true,false);$u->account_type='employee';$u->role_id=2;$u->save();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertOk()->assertJsonPath('stage','login-verify');
+        $this->assertGuest();
+        $this->getJson(route('admin.management.employees'))->assertUnauthorized();
+        $this->postJson(route('auth.verify'),['code'=>$this->code(LoginVerification::class)])->assertOk()->assertJsonPath('stage','force-password');
+        $this->assertGuest();
+        $this->getJson(route('admin.management.employees'))->assertUnauthorized();
+        $data=['password'=>'New-employee-2026!','password_confirmation'=>'New-employee-2026!'];
+        $this->postJson(route('auth.force-password'),$data)->assertOk()->assertJsonPath('stage','done')->assertJsonPath('redirect',route('admin.preview',['section'=>'customers']));
+        $this->assertAuthenticatedAs($u);
+        $this->assertFalse($u->fresh()->must_change_password);
+        $this->assertNotNull($u->fresh()->email_verified_at);
+        $this->assertTrue(Hash::check($data['password'],$u->fresh()->password));
+        $this->get(route('admin.preview',['section'=>'system']))->assertForbidden();
+        $this->postJson(route('auth.logout'))->assertOk();
+        $this->assertGuest();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertUnprocessable();
+        $this->assertGuest();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>$data['password']])->assertOk()->assertJsonPath('stage','login-verify');
+        $this->postJson(route('auth.verify'),['code'=>$this->code(LoginVerification::class)])->assertOk()->assertJsonPath('stage','done');
+        $this->assertAuthenticatedAs($u);
+    }
+
     public function test_existing_pending_customer_can_activate_after_password_and_email_proof(): void
     {
         $u=$this->account(false,false,false);

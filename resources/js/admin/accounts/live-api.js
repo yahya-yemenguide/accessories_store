@@ -4,7 +4,7 @@ const root=document.getElementById('dkCustomers')||document.getElementById('dap'
 const api=root.dataset.api;
 async function request(path,method='GET',data){
  const token=document.querySelector('meta[name="csrf-token"]');const res=await fetch(api+'/'+path,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-TOKEN':token?.content||'',...(data!==undefined&&!(data instanceof FormData)?{'Content-Type':'application/json'}:{})},...(data!==undefined?{body:data instanceof FormData?data:JSON.stringify(data)}:{})});
- let v={};try{v=await res.json()}catch{}if(!res.ok){const errors=Object.values(v.errors||{}).flat();throw Error(res.status===401||res.status===419?'انتهت الجلسة؛ حدّث الصفحة ثم سجّل الدخول.':res.status===403?'لا تملك صلاحية هذه العملية.':errors.length?errors.join(' — '):res.status>=500?'تعذر إتمام العملية؛ راجع سجل الخادم.':v.message||'تعذر إتمام العملية.')}
+ let v={};try{v=await res.json()}catch{}if(!res.ok){const errors=Object.values(v.errors||{}).flat();const error=Error(res.status===401||res.status===419?'انتهت الجلسة؛ حدّث الصفحة ثم سجّل الدخول.':res.status===403?'لا تملك صلاحية هذه العملية.':errors.length?errors.join(' — '):res.status>=500?'تعذر إتمام العملية؛ راجع سجل الخادم.':v.message||'تعذر إتمام العملية.');error.fields=v.errors||{};throw error}
  if(v.csrf_token&&token)token.content=v.csrf_token;return v;
 }
 // Real server pagination. The original gold rail is reused; no new layout or bulk preload.

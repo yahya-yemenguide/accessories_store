@@ -3,11 +3,12 @@ namespace App\Http\Controllers\Admin\Accounts;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Admin\Accounts\AccountManager;
+use App\Mail\Admin\Accounts\EmployeeInvitation;
+use App\Services\Admin\Accounts\{AccountManager,EmployeeFieldValidator};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{DB,Hash,Mail,Log};
+use Illuminate\Support\Facades\{DB,Hash,Mail,Log,RateLimiter};
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
+
 
 final class ManagementController extends Controller
 {
@@ -16,7 +17,7 @@ final class ManagementController extends Controller
     private function filters(Request $r): array
     {
         return $r->validate(['q'=>'nullable|string|max:150','page'=>'nullable|integer|min:1|max:100000',
-            'status'=>'nullable|string|max:30','sort'=>'nullable|in:new,name,orders','role'=>'nullable|integer|min:1',
+            'status'=>'nullable|string|max:30','sort'=>'nullable|in:new,name,orders,spend','role'=>'nullable|integer|min:1',
             'type'=>'nullable|string|max:100','result'=>'nullable|in:success,failed,denied',
             'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d|after_or_equal:from']);
     }
@@ -116,7 +117,10 @@ final class ManagementController extends Controller
         if($employee)$row+=['username'=>$u->username,'role_id'=>(int)$u->role_id,'role'=>$u->role_code==='owner'?'الأدمن':$u->role_name,'role_active'=>(int)$u->role_status===$this->m->stateId('roles','active'),
             'first'=>$u->first_name,'last'=>$u->last_name,'hire_date'=>$u->hire_date,'number'=>$u->employee_number,'system'=>$u->account_type==='admin'||$u->role_code==='owner',
             'must_change'=>(bool)$u->must_change_password,'permission_count'=>DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')->where('rp.role_id',$u->role_id)->where('p.is_active',true)->count()];
-        else $row+=['phone_alt'=>$u->phone_alt,'orders_count'=>isset($u->orders_count)?(int)$u->orders_count:null];
+        else $row+=['phone_alt'=>$u->phone_alt,'orders_count'=>isset($u->orders_count)?(int)$u->orders_count:null,
+            'completed_count'=>isset($u->completed_count)?(int)$u->completed_count:null,
+            'net_spend'=>isset($u->net_spend)?(string)$u->net_spend:null,
+            'mixed_currency'=>(bool)($u->mixed_currency??false)];
         return $row;
     }
     private function users(Request $r,bool $employee)
@@ -124,10 +128,25 @@ final class ManagementController extends Controller
         $actor=$r->user();$part=$employee?'employees':'customers';$this->m->require($actor,$part.'.view');
         $f=$this->filters($r);$perms=$this->m->access->permissions($actor);$canCreate=$employee&&$this->m->permits($perms,'employees.create');$canEdit=$employee&&$this->m->permits($perms,'employees.edit');$canStatus=$this->m->permits($perms,$part.'.status');$manage=$canCreate||$canEdit||$canStatus;
         $base=DB::table('users as u')->whereNull('u.deleted_at')->whereIn('u.account_type',$employee?['employee','admin']:['customer']);
+        if(!$employee)$base->whereNull('u.role_id');
         $q=(clone $base)->leftJoin('statuses as s','s.id','=','u.status_id')->select('u.*','s.code as state_code');
         if($employee)$q->leftJoin('roles as r','r.id','=','u.role_id')->addSelect('r.name as role_name','r.code as role_code','r.status_id as role_status');
         $orders=!$employee&&in_array('customers.orders',$perms,true);$addresses=!$employee&&in_array('customers.addresses',$perms,true);
-        if($orders)$q->selectSub(DB::table('orders')->selectRaw('count(*)')->whereColumn('user_id','u.id'),'orders_count');
+        if($orders){
+            $q->selectSub(DB::table('orders')->selectRaw('count(*)')->whereColumn('user_id','u.id'),'orders_count');
+            $q->selectSub(DB::table('orders as oc')->join('statuses as os','os.id','=','oc.status_id')
+                ->join('status_groups as og','og.id','=','os.group_id')->whereColumn('oc.user_id','u.id')
+                ->where('og.code','orders')->where('os.code','delivered')->selectRaw('count(*)'),'completed_count');
+            // Net actual paid ledger for delivered orders, less completed refunds, in YER.
+            // Do not mix currencies or estimate an exchange rate. Flag mixed-currency history instead.
+            $ledger=DB::query()->fromSub($this->purchaseLedger('payments','paid',false)
+                ->unionAll($this->purchaseLedger('refunds','completed',true)),'pl')
+                ->selectRaw("pl.user_id, SUM(CASE WHEN pl.currency_code='YER' THEN pl.signed_amount ELSE 0 END) AS net_yer, SUM(CASE WHEN pl.currency_code<>'YER' THEN 1 ELSE 0 END) AS foreign_count")
+                ->groupBy('pl.user_id');
+            $q->leftJoinSub($ledger,'sp','sp.user_id','=','u.id')
+                ->selectRaw('CASE WHEN COALESCE(sp.foreign_count,0)>0 THEN NULL ELSE COALESCE(sp.net_yer,0) END AS net_spend')
+                ->selectRaw('CASE WHEN COALESCE(sp.foreign_count,0)>0 THEN 1 ELSE 0 END AS mixed_currency');
+        }
         if(!empty($f['q']))$q->where(function($b)use($f,$employee){
             $search='%'.$f['q'].'%';$b->where('u.name','like',$search)->orWhere('u.email','like',$search)->orWhere('u.phone','like',$search);
             if($employee)$b->orWhere('u.username','like',$search)->orWhere('u.employee_number','like',$search);
@@ -139,6 +158,7 @@ final class ManagementController extends Controller
         if($employee&&!empty($f['role']))$q->where('u.role_id',$f['role']);
         if(($f['sort']??'')==='name')$q->orderBy('u.name');
         elseif($orders&&($f['sort']??'')==='orders')$q->orderByDesc('orders_count');
+        elseif($orders&&($f['sort']??'')==='spend')$q->orderBy('mixed_currency')->orderByDesc('net_spend');
         else $q->orderByDesc('u.created_at');
         $q->orderByDesc('u.id');
         $active=$this->m->stateId('accounts','active');$suspended=$this->m->stateId('accounts','suspended');
@@ -150,31 +170,49 @@ final class ManagementController extends Controller
             'assignable'=>$employee&&$manage?array_map(function($x){$x['permissions']=DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')->where('rp.role_id',$x['id'])->where('p.is_active',true)->pluck('p.name')->all();return $x;},$this->m->assignable($actor)):[],
         ]);
     }
+    private function purchaseLedger(string $table,string $status,bool $refund)
+    {
+        return DB::table($table.' as tx')->join('orders as po','po.id','=','tx.order_id')
+            ->join('statuses as ts','ts.id','=','tx.status_id')->join('status_groups as tg','tg.id','=','ts.group_id')
+            ->join('statuses as os','os.id','=','po.status_id')->join('status_groups as og','og.id','=','os.group_id')
+            ->where('tg.code',$table)->where('ts.code',$status)->where('og.code','orders')->where('os.code','delivered')
+            ->select('po.user_id','tx.currency_code')->selectRaw(($refund?'-tx.amount':'tx.amount').' as signed_amount');
+    }
+
     public function employees(Request $r){return $this->users($r,true);}
     public function customers(Request $r){return $this->users($r,false);}
+
+    public function validateEmployeeFields(Request $r)
+    {
+        $actor=$r->user();
+        $this->m->require($actor,'employees.view',$r->filled('employee_id')?'employees.edit':'employees.create');
+        $d=$r->validate([
+            'employee_id'=>'nullable|integer|min:1',
+            'fields'=>'required|array:first,last,username,email,phone|min:1|max:5',
+            'fields.*'=>'nullable|string|max:255',
+        ]);
+        $id=isset($d['employee_id'])?(int)$d['employee_id']:null;
+        $this->m->require($actor,'employees.view',$id===null?'employees.create':'employees.edit');
+        if($id!==null)$this->m->assertEmployee($actor,User::query()->findOrFail($id));
+        $results=EmployeeFieldValidator::check($d['fields'],$id);
+        return response()->json(['fields'=>$results])->header('Cache-Control','no-store, private');
+    }
 
     public function saveEmployee(Request $r,?int $id=null)
     {
         $cap=$id===null?'employees.create':'employees.edit';$this->m->require($r->user(),'employees.view',$cap);
-        $d=$r->validate([
-            'first'=>'required|string|max:100','last'=>'required|string|max:100',
-            'username'=>['required','string','regex:/^[a-zA-Z0-9_.-]+$/D','max:100',Rule::unique('users','username')->ignore($id)],
-            'email'=>['required','email','max:255',Rule::unique('users','email')->ignore($id)],
-            'phone'=>'nullable|string|max:40|regex:/^[+0-9 ()-]+$/','hire_date'=>'nullable|date_format:Y-m-d',
+        $r->merge(EmployeeFieldValidator::normalized($r->only(EmployeeFieldValidator::FIELDS)));
+        $d=$r->validate(array_merge(EmployeeFieldValidator::rules(),[
+            'hire_date'=>'nullable|date_format:Y-m-d',
             'role_id'=>'required|integer|min:1','notify'=>'nullable|boolean',
-            'password'=>$id===null?['nullable','string','min:12','max:72','regex:/[A-Za-z]/','regex:/[0-9]/',function($attribute,$value,$fail){if(strlen($value)>72)$fail('كلمة المرور طويلة جدًا.');}]:['prohibited'],
-        ]);
-        $d['username']=strtolower(trim($d['username']));$d['email']=mb_strtolower(trim($d['email']));
-        if(trim($d['first'])===''||trim($d['last'])==='')$this->m->field('first','أدخل الاسم الأول والأخير.');
+            'password'=>$id===null?['bail','nullable','string','min:12','max:72','regex:/[A-Za-z]/','regex:/[0-9]/',function($attribute,$value,$fail){if(strlen($value)>72)$fail('كلمة المرور طويلة جدًا.');}]:['prohibited'],
+            'password_confirmation'=>$id===null?['sometimes','same:password']:['prohibited'],
+        ]),EmployeeFieldValidator::messages());
         $result=$this->m->write($r,'employees.view',$cap,function($actor)use($r,$id,$d){
             $role=$this->m->assertAssignable($actor,(int)$d['role_id']);
             $u=$id===null?new User():User::query()->lockForUpdate()->findOrFail($id);
             if($id!==null)$this->m->assertEmployee($actor,$u);
-            foreach(['username','email'] as $field){
-                $q=DB::table('users')->whereRaw('LOWER('.$field.') = ?',[$d[$field]]);
-                if($id!==null)$q->where('id','!=',$id);
-                if($q->exists())$this->m->field($field,'هذه القيمة مستخدمة بالفعل.');
-            }
+            EmployeeFieldValidator::assertAvailable($d,$id);
             $old=$id!==null?['name'=>$u->name,'role_id'=>$u->role_id,'status_id'=>$u->status_id]:[];
             $revoke=$id!==null&&($u->email!==$d['email']||$u->role_id!==(int)$role->id||$u->username!==$d['username']);
             if($id!==null&&$u->email!==$d['email'])$u->email_verified_at=null;
@@ -193,18 +231,54 @@ final class ManagementController extends Controller
             $this->m->audit($r,$actor,$id===null?'employee.created':'employee.updated','users',$u->id,
                 $id===null?'إنشاء حساب موظف':'تعديل بيانات موظف',$old,['name'=>$u->name,'role_id'=>$u->role_id,'status_id'=>$u->status_id]);
             return ['message'=>$id===null?'تم إنشاء حساب الموظف.':'تم تحديث حساب الموظف.','id'=>$u->id,'username'=>$u->username,
-                'temporary_password'=>$temporary,'email'=>$u->email];
+                'temporary_password'=>$temporary,'email'=>$u->email,'name'=>$u->name];
         });
-        if($id===null&&!empty($d['notify'])){
-            try{
-                if(in_array(config('mail.default'),['array','log'],true))throw new \RuntimeException('Mail not configured');
-                $email=$result['email'];$url=route('front.account');
-                Mail::raw("تم إنشاء حسابك في دار الكردي. سجّل الدخول من ".$url." باسم المستخدم ".$result['username'].". احصل على كلمة المرور المؤقتة من المسؤول عبر قناة خاصة؛ ستحتاج التحقق من بريدك وتغييرها عند أول دخول.",fn($m)=>$m->to($email)->subject('دعوة حساب دار الكردي'));
-                $result['notice']='sent';
-            }catch(\Throwable $e){Log::warning('Employee invitation notification failed');$result['notice']='failed';}
-        }
-        unset($result['email']);
+        // Always attempt the invitation after committing the employee account.
+        // Never roll back a real account or claim delivery if the mail transport fails.
+        if($id===null)$result['notice']=$this->sendEmployeeInvitation($result);
+
+        unset($result['email'],$result['name']);
         return response()->json($result)->header('Cache-Control','no-store, private');
+    }
+
+    private function sendEmployeeInvitation(array $result): string
+    {
+        try{
+            if(in_array(config('mail.default'),['array','log'],true))throw new \RuntimeException('Mail transport is not configured');
+            Mail::to($result['email'])->send(new EmployeeInvitation(
+                $result['name'],$result['username'],$result['temporary_password'],route('front.account')
+            ));
+            return 'sent';
+        }catch(\Throwable $e){
+            // No password, recipient, message body or mail exception containing credentials in logs.
+            Log::warning('Employee invitation delivery failed',['employee_id'=>$result['id']]);
+            return 'failed';
+        }
+    }
+
+    public function resendEmployeeInvitation(Request $r,int $id)
+    {
+        $actor=$r->user();$this->m->require($actor,'employees.view','employees.edit');
+        $rate='dar:employee:invitation:'.hash('sha256',$actor->id.'|'.$id);
+        abort_if(RateLimiter::tooManyAttempts($rate,3),429,'تم طلب عدة دعوات. حاول بعد عشر دقائق.');
+        $result=$this->m->write($r,'employees.view','employees.edit',function($actor)use($r,$id){
+            $u=User::query()->lockForUpdate()->findOrFail($id);
+            $this->m->assertEmployee($actor,$u);
+            $this->m->assertAssignable($actor,(int)$u->role_id);
+            abort_unless($u->must_change_password && $u->status_id===$this->m->stateId('accounts','active'),422,
+                'إعادة الدعوة متاحة للموظف النشط الذي لم يُكمل تغيير كلمة المرور عند أول دخول فقط.');
+            $temporary=bin2hex(random_bytes(16)).'A1!';
+            $u->password=Hash::make($temporary);
+            // Rotate the temporary credential and invalidate outstanding login proofs/sessions.
+            $this->m->revoke($u);
+            $this->m->audit($r,$actor,'employee.invitation.renewed','users',$u->id,'تجديد دعوة حساب الموظف');
+            return ['id'=>$u->id,'name'=>$u->name,'email'=>$u->email,'username'=>$u->username,
+                'temporary_password'=>$temporary,'message'=>'تم تجديد بيانات الدخول المؤقتة.'];
+        });
+        RateLimiter::hit($rate,600);
+        $result['notice']=$this->sendEmployeeInvitation($result);
+        unset($result['email'],$result['name']);
+        return response()->json($result)->header('Cache-Control','private, no-store');
     }
 
     public function userState(Request $r,string $kind,int $id)
@@ -243,14 +317,18 @@ final class ManagementController extends Controller
     {
         $actor=$r->user();$this->m->require($actor,'customers.view');
         $u=User::query()->where('account_type','customer')->whereNull('role_id')->findOrFail($id);
-        $addresses=null;if(in_array('customers.addresses',$this->m->access->permissions($actor),true))$addresses=DB::table('customer_addresses')->where('user_id',$u->id)->orderByDesc('is_default')
-            ->limit(100)->get(['label','country','city','district','street','landmark','building','floor','apartment','is_default']);
-        $orders=null;
+        $addresses=null;if(in_array('customers.addresses',$this->m->access->permissions($actor),true))$addresses=DB::table('customer_addresses as ca')->leftJoin('delivery_regions as dr','dr.id','=','ca.region_id')
+            ->where('ca.user_id',$u->id)->orderByDesc('ca.is_default')->orderBy('ca.id')
+            ->get(['ca.label','ca.country','dr.name as governorate','ca.city','ca.district','ca.street','ca.landmark','ca.building','ca.floor','ca.apartment','ca.notes','ca.is_default']);
+        $orders=null;$paging=null;
         if(in_array('customers.orders',$this->m->access->permissions($actor),true)){
-            $orders=DB::table('orders as o')->leftJoin('statuses as s','s.id','=','o.status_id')->where('o.user_id',$u->id)
-                ->orderByDesc('o.created_at')->limit(50)->get(['o.order_number','o.grand_total','o.currency_code','o.created_at','s.name as status','s.code as status_code']);
+            $r->validate(['orders_page'=>'nullable|integer|min:1|max:100000']);
+            $p=DB::table('orders as o')->leftJoin('statuses as s','s.id','=','o.status_id')->where('o.user_id',$u->id)
+                ->orderByDesc('o.created_at')->orderByDesc('o.id')->paginate(8,
+                    ['o.order_number','o.grand_total','o.currency_code','o.created_at','s.name as status','s.code as status_code'],'orders_page');
+            $orders=$p->items();$paging=['page'=>$p->currentPage(),'pages'=>$p->lastPage(),'total'=>$p->total()];
         }
-        return response()->json(['addresses'=>$addresses,'orders'=>$orders]);
+        return response()->json(['addresses'=>$addresses,'orders'=>$orders,'orders_paging'=>$paging]);
     }
 
     // Stored audit codes remain stable; captions are presentation labels, not database edits.
@@ -270,6 +348,7 @@ final class ManagementController extends Controller
         'admin.accounts.employee.created'=>'إنشاء حساب موظف',
         'admin.accounts.employee.updated'=>'تعديل بيانات موظف',
         'admin.accounts.employee.status'=>'تغيير حالة موظف',
+        'admin.accounts.employee.invitation.renewed'=>'تجديد دعوة حساب موظف',
         'admin.accounts.role.created'=>'إنشاء دور وظيفي',
         'admin.accounts.role.updated'=>'تعديل الدور والصلاحيات',
         'admin.accounts.role.status'=>'تغيير حالة الدور',

@@ -13,8 +13,10 @@ Route::prefix('admin/user-management')->name('admin.management.')->middleware(Re
     Route::delete('roles/{id}',[ManagementController::class,'deleteRole'])->whereNumber('id')->name('roles.delete')->block(60,60);
     Route::get('employees',[ManagementController::class,'employees'])->name('employees');
     Route::get('employees/{id}',[ManagementController::class,'employeeDetail'])->whereNumber('id')->name('employees.detail');
+    Route::post('employees/validate',[ManagementController::class,'validateEmployeeFields'])->name('employees.validate')->middleware('throttle:120,1');
     Route::post('employees',[ManagementController::class,'saveEmployee'])->name('employees.create')->block(60,60);
     Route::put('employees/{id}',[ManagementController::class,'saveEmployee'])->whereNumber('id')->name('employees.update')->block(60,60);
+    Route::post('employees/{id}/invitation',[ManagementController::class,'resendEmployeeInvitation'])->whereNumber('id')->name('employees.invitation')->block(60,60);
     Route::patch('{kind}/{id}/status',[ManagementController::class,'userState'])->whereIn('kind',['customers','employees'])->whereNumber('id')->name('users.status')->block(60,60);
     Route::get('customers',[ManagementController::class,'customers'])->name('customers');
     Route::get('customers/{id}',[ManagementController::class,'customerDetail'])->whereNumber('id')->name('customers.detail');

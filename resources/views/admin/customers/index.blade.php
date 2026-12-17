@@ -3,7 +3,7 @@ $managementPermissions=app(\App\Services\Admin\Auth\AdminAccess::class)->permiss
 $managementTabs=array_filter(['customers'=>['people','العميلات'],'employees'=>['person-gear','الموظفون'],'roles'=>['shield-check','الأدوار والصلاحيات'],'audit'=>['clipboard-data','سجل العمليات']],fn($item,$key)=>in_array(($key==='audit'?'audit':$key).'.view',$managementPermissions,true),ARRAY_FILTER_USE_BOTH);
 @endphp
 <style>{!! file_get_contents(resource_path('css/admin/customers/customers.css')) !!}</style>
-<div id="dkCustomers" dir="rtl" data-api="{{ url('/admin/user-management') }}" data-tabs="{{ implode(',',array_keys($managementTabs)) }}" data-sales="{{ route('admin.preview',['section'=>'sales']) }}" data-chat="{{ route('admin.preview',['section'=>'engagement']) }}">
+<div id="dkCustomers" dir="rtl" data-api="{{ url('/admin/user-management') }}" data-tabs="{{ implode(',',array_keys($managementTabs)) }}" data-sales="{{ \App\Services\Admin\Auth\AdminAccess::canSeeSection('sales',$managementPermissions) ? route('admin.preview',['section'=>'sales']) : '' }}" data-chat="{{ \App\Services\Admin\Auth\AdminAccess::canSeeSection('engagement',$managementPermissions) ? route('admin.preview',['section'=>'engagement']) : '' }}">
 @include('admin.components.section-portal',['portalTitle'=>'إدارة المستخدمين','portalIcon'=>'people-fill','portalItems'=>array_values($managementTabs)])
 <div data-user-management id="cuBody">
 <script>{!! file_get_contents(resource_path('js/admin/accounts/live-api.js')) !!}</script>

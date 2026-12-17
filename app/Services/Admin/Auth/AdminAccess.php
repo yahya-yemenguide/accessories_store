@@ -23,7 +23,7 @@ final class AdminAccess
 
     public function permissions(User $u): array
     {
-        if (!$this->status->staff($u)||!$this->status->active($u)||$u->must_change_password) return [];
+        if (!$this->status->staff($u)||!$this->status->active($u)||$u->must_change_password||!$u->email_verified_at) return [];
         return DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')
             ->where('rp.role_id',$u->role_id)->where('p.is_active',true)->pluck('p.code')->all();
     }
@@ -35,7 +35,7 @@ final class AdminAccess
     }
     public function section(User $u,string $section): bool
     {
-        return $this->status->staff($u)&&$this->status->active($u)&&!$u->must_change_password&&array_key_exists($section,self::SECTIONS)
+        return $this->status->staff($u)&&$this->status->active($u)&&!$u->must_change_password&&$u->email_verified_at&&array_key_exists($section,self::SECTIONS)
             && self::canSeeSection($section,$this->permissions($u));
     }
     public function destination(User $u, ?array $intended = null): string
