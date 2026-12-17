@@ -1,11 +1,34 @@
 <?php
 use Illuminate\Support\Facades\Route;
-
 use App\Http\Controllers\Admin\Dashboard\DashboardController;
-use App\Http\Middleware\Admin\RequireAdminAccount;
+use App\Http\Controllers\Admin\Accounts\{ManagementController,ProfileController};
+use App\Http\Middleware\Admin\{RequireAdminAccount,RequireAccountManagement};
 
-// Pending sign-in is deliberately not an authenticated staff session yet.
-
+// JSON endpoints enforce individual permissions, independent of composite page access.
+Route::prefix('admin/user-management')->name('admin.management.')->middleware(RequireAccountManagement::class)->group(function(){
+    Route::get('roles',[ManagementController::class,'roles'])->name('roles');
+    Route::post('roles',[ManagementController::class,'saveRole'])->name('roles.create')->block(60,60);
+    Route::put('roles/{id}',[ManagementController::class,'saveRole'])->whereNumber('id')->name('roles.update')->block(60,60);
+    Route::patch('roles/{id}/status',[ManagementController::class,'roleState'])->whereNumber('id')->name('roles.status')->block(60,60);
+    Route::delete('roles/{id}',[ManagementController::class,'deleteRole'])->whereNumber('id')->name('roles.delete')->block(60,60);
+    Route::get('employees',[ManagementController::class,'employees'])->name('employees');
+    Route::get('employees/{id}',[ManagementController::class,'employeeDetail'])->whereNumber('id')->name('employees.detail');
+    Route::post('employees',[ManagementController::class,'saveEmployee'])->name('employees.create')->block(60,60);
+    Route::put('employees/{id}',[ManagementController::class,'saveEmployee'])->whereNumber('id')->name('employees.update')->block(60,60);
+    Route::patch('{kind}/{id}/status',[ManagementController::class,'userState'])->whereIn('kind',['customers','employees'])->whereNumber('id')->name('users.status')->block(60,60);
+    Route::get('customers',[ManagementController::class,'customers'])->name('customers');
+    Route::get('customers/{id}',[ManagementController::class,'customerDetail'])->whereNumber('id')->name('customers.detail');
+    Route::get('audit',[ManagementController::class,'audit'])->name('audit');
+    Route::get('profile',[ProfileController::class,'show'])->name('profile');
+    Route::patch('profile',[ProfileController::class,'update'])->name('profile.update')->block(60,60);
+    Route::post('profile/password',[ProfileController::class,'password'])->name('profile.password')->block(60,60);
+    Route::post('profile/sessions',[ProfileController::class,'sessions'])->name('profile.sessions')->block(60,60);
+    Route::post('profile/email/start',[ProfileController::class,'emailStart'])->name('profile.email.start')->block(60,60);
+    Route::post('profile/email/verify',[ProfileController::class,'emailVerify'])->name('profile.email.verify')->block(60,60);
+    Route::get('profile/avatar',[ProfileController::class,'avatar'])->name('avatar');
+    Route::post('profile/avatar',[ProfileController::class,'avatarUpdate'])->name('avatar.update')->block(60,60);
+    Route::delete('profile/avatar',[ProfileController::class,'avatarRemove'])->name('avatar.remove')->block(60,60);
+});
 
 Route::middleware(RequireAdminAccount::class)->group(function () {
     Route::get('/admin/notifications',[DashboardController::class,'notifications'])->name('admin.notifications');

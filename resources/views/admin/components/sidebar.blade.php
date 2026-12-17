@@ -7,7 +7,7 @@
   <div class="da-ornament" aria-hidden="true"><span></span><b class="da-ruby"></b><span></span></div>
   <nav class="da-nav" aria-label="الأقسام الرئيسية">
     @foreach($adminSections as $key=>$item)
-      @continue(!auth()->check() || array_diff(\App\Services\Admin\Auth\AdminAccess::SECTIONS[$key], $darPermissions))
+      @continue(!auth()->check() || !\App\Services\Admin\Auth\AdminAccess::canSeeSection($key, $darPermissions))
       <a class="da-link {{ $section === $key ? 'is-active' : '' }}" href="{{ url('/admin/'.$key) }}" title="{{ $item[1] }}" @if($section === $key) aria-current="page" @endif><span class="da-link-icon"><i class="bi bi-{{ $item[0] }}" aria-hidden="true"></i></span><span class="da-link-label">{{ $item[1] }}</span>@if($section === $key)<b class="da-ruby da-active-ruby" aria-hidden="true"></b>@endif</a>
     @endforeach
   </nav>

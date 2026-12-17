@@ -4,7 +4,7 @@
   <svg class="da-royal-edge" viewBox="0 0 1200 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="daPearlEdge"><stop class="da-edge-start" offset="0"/><stop class="da-edge-middle" offset=".5"/><stop class="da-edge-end" offset="1"/></linearGradient><linearGradient id="daGoldEdge"><stop stop-color="#ecc58c"/><stop offset=".5" stop-color="#bd8234"/><stop offset="1" stop-color="#ecc58c"/></linearGradient></defs><path d="M0 0H1200V5C1010 23 826 13 650 13C621 13 615 25 600 30C585 25 579 13 550 13C374 13 190 23 0 5Z" fill="url(#daPearlEdge)"/><path d="M0 5C190 23 374 13 550 13C579 13 585 25 600 30C615 25 621 13 650 13C826 13 1010 23 1200 5" fill="none" stroke="url(#daGoldEdge)" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>
   <span class="da-royal-jewel" aria-hidden="true">✦</span>
   <div class="da-header-start"><button type="button" class="da-icon da-menu" id="daMenu" aria-controls="daSidebar" aria-expanded="false" aria-label="فتح القائمة الجانبية"><span class="da-menu-glyph" aria-hidden="true"><span></span><span></span><span></span><b></b></span></button></div>
-  <form class="da-search" role="search" id="daSearch" data-base="{{ url('/admin') }}" aria-label="البحث في الإدارة">
+  <form class="da-search" role="search" id="daSearch" data-base="{{ url('/admin') }}" data-account-tabs="{{ implode(',',array_values(array_filter(['customers','employees','roles','audit'],fn($key)=>in_array($key.'.view',app(\App\Services\Admin\Auth\AdminAccess::class)->permissions(auth()->user()),true)))) }}" aria-label="البحث في الإدارة">
     <input type="search" name="q" placeholder="ابحث في المتجر..." aria-label="البحث في الإدارة" autocomplete="off" aria-controls="dasResults" aria-expanded="false">
     <button type="submit" aria-label="بحث"><i class="bi bi-search" aria-hidden="true"></i></button>
     <div id="dasResults" class="das-results" hidden aria-label="نتائج البحث"><div class="das-top"><strong>نتائج البحث</strong><button type="button" id="dasClose" aria-label="إغلاق البحث"><i class="bi bi-x-lg"></i></button></div><div id="dasList" class="das-list"></div><p id="dasStatus" role="status" aria-live="polite"></p></div>
@@ -21,7 +21,7 @@
         <footer class="dan-footer"><a class="dan-gold" href="{{ route('admin.notifications') }}">عرض جميع الإشعارات <i class="bi bi-chevron-left"></i></a></footer>
       </dialog>
     </div>
-    <div class="da-account"><a class="da-profile" href="{{ url('/admin/profile') }}" aria-label="الملف الشخصي"><span class="da-avatar"><i class="bi bi-person-fill"></i></span><span class="da-profile-text"><strong>الإدارة</strong></span></a></div>
+    <div class="da-account"><a class="da-profile" href="{{ url('/admin/profile') }}" aria-label="الملف الشخصي"><span class="da-avatar">@if(is_string(auth()->user()->avatar) && preg_match('/\Aadmin-avatars\/[a-f0-9]{40}\.(jpg|png|webp)\z/D',auth()->user()->avatar))<img src="{{ route('admin.management.avatar',['v'=>sha1(auth()->user()->avatar)]) }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">@else<i class="bi bi-person-fill"></i>@endif</span><span class="da-profile-text"><strong data-live-profile-name>{{ auth()->user()->name }}</strong></span></a></div>
   </div>
 </header>
 

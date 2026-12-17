@@ -25,6 +25,6 @@ final class AccountStatus
     }
     public function fingerprint(User $u): string
     {
-        return hash_hmac('sha256',implode('|',[$u->id,$u->getAuthPassword(),$u->email,$u->account_type,$u->role_id,$u->status_id]),(string)config('app.key'));
+        return hash_hmac('sha256',implode('|',[$u->id,$u->getAuthPassword(),$u->email,$u->account_type,$u->role_id,$u->status_id,$u->getRememberToken()]),(string)config('app.key'));
     }
 }

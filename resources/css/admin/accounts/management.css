@@ -1,0 +1,18 @@
+#dkCustomers .dk-live-pages{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 12px;color:var(--cu-muted);font-size:12px}
+#dkCustomers .dk-live-pages button{min-height:36px;padding:5px 12px;border-radius:10px}
+#dkCustomers .dk-live-form{display:grid;gap:12px;min-width:0}
+#dkCustomers .dk-live-form label:not(.dk-live-check){display:grid;gap:5px;font-size:13px;font-weight:700}
+#dkCustomers .dk-live-form input:not([type=checkbox]),#dkCustomers .dk-live-form textarea,#dkCustomers .dk-live-form select{width:100%;min-width:0;padding:10px;border:1px solid var(--cu-edge);color:var(--cu-ink);background:var(--cu-surface);border-radius:10px;font:inherit}
+#dkCustomers .dk-live-check{display:flex;align-items:center;gap:8px;font-size:13px;overflow-wrap:anywhere}
+#dkCustomers .dk-live-check input{accent-color:#a67a39;flex:none}
+#dkCustomers .dk-live-error{color:#ab2340;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
+.is-dark #dkCustomers .dk-live-error{color:#ffb0bc}
+#dkCustomers .dk-live-secret{direction:ltr;user-select:all;overflow-wrap:anywhere;padding:12px;border:1px solid var(--cu-edge);border-radius:12px;background:var(--cu-card);font-family:monospace;text-align:center}
+#dkCustomers .dk-live-description{color:var(--cu-muted);font-size:12px;line-height:1.65;margin:0}
+#dkCustomers .cu-card .cu-state{max-width:92px;text-align:center;white-space:normal}
+#dkCustomers .dk-live-form details{border:1px solid var(--cu-edge);border-radius:12px;padding:10px}
+#dkCustomers .dk-live-form details summary{font-weight:750;cursor:pointer}
+#dkCustomers .dk-live-form details .dk-live-check{padding:7px 3px}
+#dkCustomers .dk-live-pages button:disabled,#dkCustomers button[disabled]{opacity:.55;cursor:not-allowed}
+
+#dkCustomers .cu-menu[popover]{margin:0;inset:auto;position:fixed;overflow:visible}

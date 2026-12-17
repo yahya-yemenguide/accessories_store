@@ -469,7 +469,7 @@ final class AccountService
     public function logout(Request $r)
     {
         if ($u=$r->user()) $this->audit($r,'auth.logout','success',$u);
-        $this->clear($r);Auth::logout();$r->session()->invalidate();$r->session()->regenerateToken();
+        $this->clear($r);Auth::guard()->logoutCurrentDevice();$r->session()->invalidate();$r->session()->regenerateToken();
         return $r->expectsJson()?response()->json(['redirect'=>route('front.account')]):redirect()->route('front.account');
     }
 }

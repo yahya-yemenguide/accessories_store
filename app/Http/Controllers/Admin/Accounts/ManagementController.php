@@ -1,0 +1,272 @@
+<?php
+namespace App\Http\Controllers\Admin\Accounts;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\Admin\Accounts\AccountManager;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{DB,Hash,Mail,Log};
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+final class ManagementController extends Controller
+{
+    public function __construct(private AccountManager $m) {}
+
+    private function filters(Request $r): array
+    {
+        return $r->validate(['q'=>'nullable|string|max:150','page'=>'nullable|integer|min:1|max:100000',
+            'status'=>'nullable|string|max:30','sort'=>'nullable|in:new,name,orders','role'=>'nullable|integer|min:1',
+            'type'=>'nullable|string|max:100','result'=>'nullable|in:success,failed,denied',
+            'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d|after_or_equal:from']);
+    }
+    private function page($q,callable $map): array
+    {
+        $p=$q->paginate(24);
+        return ['items'=>$p->getCollection()->map($map)->values()->all(),'page'=>$p->currentPage(),'pages'=>$p->lastPage(),'total'=>$p->total()];
+    }
+    private function roleRow(object $r,User $actor,bool $manage): array
+    {
+        return ['id'=>(int)$r->id,'name'=>$r->name,'code'=>$r->code,'description'=>$r->description,
+            'active'=>(int)$r->status_id===$this->m->stateId('roles','active'),'system'=>$this->m->protectedRole($r),
+            'employee_count'=>(int)($r->employee_count??0),'permissions'=>DB::table('role_permissions')->where('role_id',$r->id)->pluck('permission_id')->map(fn($x)=>(int)$x)->all(),
+            'editable'=>$manage&&$this->m->canManageRole($actor,$r)];
+    }
+
+    public function roles(Request $r)
+    {
+        $actor=$r->user();$this->m->require($actor,'roles.view');$f=$this->filters($r);
+        $manage=in_array('roles.manage',$this->m->access->permissions($actor),true);
+        $active=$this->m->stateId('roles','active');
+        $q=$this->m->visibleRoles(DB::table('roles as r'),'r')->select('r.*')->selectSub(DB::table('users')->selectRaw('count(*)')->whereColumn('role_id','r.id')->whereNull('deleted_at'),'employee_count');
+        if(!empty($f['q']))$q->where(fn($b)=>$b->where('r.name','like','%'.$f['q'].'%')->orWhere('r.description','like','%'.$f['q'].'%'));
+        if(in_array($f['status']??'',['active','inactive'],true))$q->where('r.status_id',$f['status']==='active'?'=':'!=',$active);
+        $q->orderByDesc('r.is_system')->orderBy('r.name');
+        $perms=DB::table('permissions')->where('is_active',true)->orderBy('module')->orderBy('code')->get(['id','code','module','name']);
+        $allowed=$this->m->access->permissions($actor);$owner=$this->m->owner($actor);
+        return response()->json($this->page($q,fn($x)=>$this->roleRow($x,$actor,$manage))+[
+            'manage'=>$manage,'permissions'=>$perms->map(fn($p)=>['id'=>(int)$p->id,'code'=>$p->code,'module'=>$p->module,'name'=>$p->name,
+                'grantable'=>$owner||(in_array($p->code,$allowed,true)&&!in_array($p->code,['roles.manage','employees.manage','employees.create','employees.edit','employees.status'],true))])->all(),
+            'metrics'=>[$this->m->visibleRoles(DB::table('roles'))->count(),$this->m->visibleRoles(DB::table('roles'))->where('status_id',$active)->count(),$this->m->visibleRoles(DB::table('roles'))->where('status_id','!=',$active)->count(),$perms->count()],
+        ]);
+    }
+
+    public function saveRole(Request $r,?int $id=null)
+    {
+        $this->m->require($r->user(),'roles.view','roles.manage');
+        $data=$r->validate(['name'=>'required|string|max:100','description'=>'nullable|string|max:500','active'=>'required|boolean','permissions'=>'required|array|min:1|max:300','permissions.*'=>'required|integer|distinct|min:1']);
+        $name=trim($data['name']);if($name==='')$this->m->field('name','أدخل اسم الدور.');
+        $result=$this->m->write($r,'roles.view','roles.manage',function($actor)use($r,$id,$data,$name){
+            $role=$id===null?null:$this->m->role($id);
+            if($role){abort_unless($this->m->visibleRoles(DB::table('roles'))->where('id',$id)->exists(),404);$this->m->assertRole($actor,$role);}
+            $ids=$this->m->permissionsForRole($actor,$data['permissions']);
+            $q=DB::table('roles')->where('name',$name);if($id!==null)$q->where('id','!=',$id);
+            if(($id!==null&&$q->exists())||$this->m->visibleRoles(clone $q)->exists())$this->m->field('name','يوجد دور بهذا الاسم.');
+            // Only reuse an unused legacy starter with the same name; it is not a real assigned role.
+            $placeholder=$id===null?$q->lockForUpdate()->first():null;
+            $status=$this->m->stateId('roles',$data['active']?'active':'inactive');
+            $old=$role?['name'=>$role->name,'status_id'=>(int)$role->status_id,'permissions'=>$this->m->roleCodes((int)$role->id)]:[];
+            $values=['name'=>$name,'description'=>$data['description']??null,'status_id'=>$status,'updated_at'=>now()];
+            $rid=$role?(int)$role->id:($placeholder?(int)$placeholder->id:(int)DB::table('roles')->insertGetId($values+['code'=>'custom_'.Str::lower(Str::random(20)),'is_system'=>false,'created_at'=>now()]));
+            if($placeholder)DB::table('roles')->where('id',$rid)->update($values+['code'=>'custom_'.Str::lower(Str::random(20))]);
+            if($role)DB::table('roles')->where('id',$rid)->update($values);
+            $this->m->syncPermissions($rid,$ids,$actor->id);
+            $new=['name'=>$name,'status_id'=>$status,'permissions'=>$this->m->roleCodes($rid)];
+            if($role&&($old['status_id']!==$status||array_diff($old['permissions'],$new['permissions'])||array_diff($new['permissions'],$old['permissions'])))$this->m->revokeRole($rid);
+            $this->m->audit($r,$actor,$role?'role.updated':'role.created','roles',$rid,$role?'تعديل دور وصلاحيات':'إنشاء دور',$old,$new);
+            return ['message'=>'تم حفظ الدور.','id'=>$rid];
+        });
+        return response()->json($result);
+    }
+
+    public function roleState(Request $r,int $id)
+    {
+        $this->m->require($r->user(),'roles.view','roles.manage');$d=$r->validate(['active'=>'required|boolean']);
+        return response()->json($this->m->write($r,'roles.view','roles.manage',function($actor)use($r,$id,$d){
+            $role=$this->m->role($id);abort_unless($this->m->visibleRoles(DB::table('roles'))->where('id',$id)->exists(),404);$this->m->assertRole($actor,$role);
+            $state=$this->m->stateId('roles',$d['active']?'active':'inactive');
+            if((int)$role->status_id!==$state){
+                DB::table('roles')->where('id',$id)->update(['status_id'=>$state,'updated_at'=>now()]);
+                $this->m->revokeRole($id);
+                $this->m->audit($r,$actor,'role.status','roles',$id,'تغيير حالة الدور',['status_id'=>$role->status_id],['status_id'=>$state]);
+            }
+            return ['message'=>'تم تحديث حالة الدور.'];
+        }));
+    }
+
+    public function deleteRole(Request $r,int $id)
+    {
+        $this->m->require($r->user(),'roles.view','roles.manage');
+        return response()->json($this->m->write($r,'roles.view','roles.manage',function($actor)use($r,$id){
+            $role=$this->m->role($id);abort_unless($this->m->visibleRoles(DB::table('roles'))->where('id',$id)->exists(),404);$this->m->assertRole($actor,$role);
+            if(DB::table('users')->where('role_id',$id)->exists())$this->m->field('role','لا يمكن حذف دور مرتبط بحساب. غيّر الدور للحسابات أولًا أو أوقف الدور.');
+            $this->m->audit($r,$actor,'role.deleted','roles',$id,'حذف دور غير مستخدم',['name'=>$role->name,'permissions'=>$this->m->roleCodes($id)]);
+            DB::table('roles')->where('id',$id)->delete();
+            return ['message'=>'تم حذف الدور.'];
+        }));
+    }
+
+    private function userRow(object $u,User $actor,bool $manage,bool $employee): array
+    {
+        $state=$u->state_code??'unknown';
+        $row=['id'=>(int)$u->id,'name'=>$u->name,'email'=>$u->email,'phone'=>$u->phone,'state'=>$state,'verified'=>$u->email_verified_at!==null,
+              'created_at'=>$u->created_at,'last_login_at'=>$u->last_login_at,'reason'=>$u->suspension_reason,
+              'editable'=>$manage&&($employee?$this->m->canManageEmployee($actor,$u):true)];
+        if($employee)$row+=['username'=>$u->username,'role_id'=>(int)$u->role_id,'role'=>$u->role_name,'role_active'=>(int)$u->role_status===$this->m->stateId('roles','active'),
+            'first'=>$u->first_name,'last'=>$u->last_name,'hire_date'=>$u->hire_date,'number'=>$u->employee_number,'system'=>$u->account_type==='admin'||$u->role_code==='owner',
+            'must_change'=>(bool)$u->must_change_password,'permission_count'=>DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')->where('rp.role_id',$u->role_id)->where('p.is_active',true)->count()];
+        else $row+=['phone_alt'=>$u->phone_alt,'orders_count'=>isset($u->orders_count)?(int)$u->orders_count:null];
+        return $row;
+    }
+    private function users(Request $r,bool $employee)
+    {
+        $actor=$r->user();$part=$employee?'employees':'customers';$this->m->require($actor,$part.'.view');
+        $f=$this->filters($r);$perms=$this->m->access->permissions($actor);$canCreate=$employee&&$this->m->permits($perms,'employees.create');$canEdit=$employee&&$this->m->permits($perms,'employees.edit');$canStatus=$this->m->permits($perms,$part.'.status');$manage=$canCreate||$canEdit||$canStatus;
+        $base=DB::table('users as u')->whereNull('u.deleted_at')->whereIn('u.account_type',$employee?['employee','admin']:['customer']);
+        $q=(clone $base)->leftJoin('statuses as s','s.id','=','u.status_id')->select('u.*','s.code as state_code');
+        if($employee)$q->leftJoin('roles as r','r.id','=','u.role_id')->addSelect('r.name as role_name','r.code as role_code','r.status_id as role_status');
+        $orders=!$employee&&in_array('customers.orders',$perms,true);$addresses=!$employee&&in_array('customers.addresses',$perms,true);
+        if($orders)$q->selectSub(DB::table('orders')->selectRaw('count(*)')->whereColumn('user_id','u.id'),'orders_count');
+        if(!empty($f['q']))$q->where(function($b)use($f,$employee){
+            $search='%'.$f['q'].'%';$b->where('u.name','like',$search)->orWhere('u.email','like',$search)->orWhere('u.phone','like',$search);
+            if($employee)$b->orWhere('u.username','like',$search)->orWhere('u.employee_number','like',$search);
+        });
+        if(in_array($f['status']??'',['active','suspended','pending','archived'],true))$q->where('s.code',$f['status']);
+        if($employee&&!empty($f['role']))$q->where('u.role_id',$f['role']);
+        if(($f['sort']??'')==='name')$q->orderBy('u.name');
+        elseif($orders&&($f['sort']??'')==='orders')$q->orderByDesc('orders_count');
+        else $q->orderByDesc('u.created_at');
+        $q->orderByDesc('u.id');
+        $active=$this->m->stateId('accounts','active');$suspended=$this->m->stateId('accounts','suspended');
+        $metrics=[(clone $base)->count(),(clone $base)->where('u.status_id',$active)->count(),
+            (clone $base)->where('u.status_id',$suspended)->count(),$employee?(clone $base)->distinct()->count('u.role_id'):(clone $base)->where('u.created_at','>=',now()->startOfMonth())->count()];
+        return response()->json($this->page($q,fn($u)=>$this->userRow($u,$actor,$manage,$employee))+[
+            'manage'=>$manage,'create'=>$canCreate,'edit'=>$canEdit,'status'=>$canStatus,'metrics'=>$metrics,'orders'=>$orders,'addresses'=>$addresses,
+            'roles'=>$employee?$this->m->visibleRoles(DB::table('roles'))->orderBy('name')->get(['id','name','status_id','is_system'])->map(fn($x)=>['id'=>(int)$x->id,'name'=>$x->name,'active'=>(int)$x->status_id===$this->m->stateId('roles','active'),'is_system'=>(bool)$x->is_system])->all():[],
+            'assignable'=>$employee&&$manage?array_map(function($x){$x['permissions']=DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')->where('rp.role_id',$x['id'])->where('p.is_active',true)->pluck('p.name')->all();return $x;},$this->m->assignable($actor)):[],
+        ]);
+    }
+    public function employees(Request $r){return $this->users($r,true);}
+    public function customers(Request $r){return $this->users($r,false);}
+
+    public function saveEmployee(Request $r,?int $id=null)
+    {
+        $cap=$id===null?'employees.create':'employees.edit';$this->m->require($r->user(),'employees.view',$cap);
+        $d=$r->validate([
+            'first'=>'required|string|max:100','last'=>'required|string|max:100',
+            'username'=>['required','string','regex:/^[a-zA-Z0-9_.-]+$/D','max:100',Rule::unique('users','username')->ignore($id)],
+            'email'=>['required','email','max:255',Rule::unique('users','email')->ignore($id)],
+            'phone'=>'nullable|string|max:40|regex:/^[+0-9 ()-]+$/','hire_date'=>'nullable|date_format:Y-m-d',
+            'role_id'=>'required|integer|min:1','notify'=>'nullable|boolean',
+            'password'=>$id===null?['nullable','string','min:12','max:72','regex:/[A-Za-z]/','regex:/[0-9]/',function($attribute,$value,$fail){if(strlen($value)>72)$fail('كلمة المرور طويلة جدًا.');}]:['prohibited'],
+        ]);
+        $d['username']=strtolower(trim($d['username']));$d['email']=mb_strtolower(trim($d['email']));
+        if(trim($d['first'])===''||trim($d['last'])==='')$this->m->field('first','أدخل الاسم الأول والأخير.');
+        $result=$this->m->write($r,'employees.view',$cap,function($actor)use($r,$id,$d){
+            $role=$this->m->assertAssignable($actor,(int)$d['role_id']);
+            $u=$id===null?new User():User::query()->lockForUpdate()->findOrFail($id);
+            if($id!==null)$this->m->assertEmployee($actor,$u);
+            foreach(['username','email'] as $field){
+                $q=DB::table('users')->whereRaw('LOWER('.$field.') = ?',[$d[$field]]);
+                if($id!==null)$q->where('id','!=',$id);
+                if($q->exists())$this->m->field($field,'هذه القيمة مستخدمة بالفعل.');
+            }
+            $old=$id!==null?['name'=>$u->name,'role_id'=>$u->role_id,'status_id'=>$u->status_id]:[];
+            $revoke=$id!==null&&($u->email!==$d['email']||$u->role_id!==(int)$role->id||$u->username!==$d['username']);
+            if($id!==null&&$u->email!==$d['email'])$u->email_verified_at=null;
+            $u->first_name=trim($d['first']);$u->last_name=trim($d['last']);$u->name=$u->first_name.' '.$u->last_name;
+            $u->username=$d['username'];$u->email=$d['email'];$u->phone=$d['phone']??null;
+            $u->hire_date=$d['hire_date']??($id===null?now()->toDateString():$u->hire_date);$u->role_id=(int)$role->id;
+            $temporary=null;
+            if($id===null){
+                $temporary=$d['password']??(bin2hex(random_bytes(12)).'A!');
+                $u->account_type='employee';$u->status_id=$this->m->stateId('accounts','active');
+                $u->password=Hash::make($temporary);$u->must_change_password=true;$u->email_verified_at=null;
+                $u->employee_number='EMP-'.strtoupper(Str::random(10));
+            }
+            $u->save();
+            if($revoke)$this->m->revoke($u);
+            $this->m->audit($r,$actor,$id===null?'employee.created':'employee.updated','users',$u->id,
+                $id===null?'إنشاء حساب موظف':'تعديل بيانات موظف',$old,['name'=>$u->name,'role_id'=>$u->role_id,'status_id'=>$u->status_id]);
+            return ['message'=>$id===null?'تم إنشاء حساب الموظف.':'تم تحديث حساب الموظف.','id'=>$u->id,'username'=>$u->username,
+                'temporary_password'=>$temporary,'email'=>$u->email];
+        });
+        if($id===null&&!empty($d['notify'])){
+            try{
+                if(in_array(config('mail.default'),['array','log'],true))throw new \RuntimeException('Mail not configured');
+                $email=$result['email'];$url=route('front.account');
+                Mail::raw("تم إنشاء حسابك في دار الكردي. سجّل الدخول من ".$url." باسم المستخدم ".$result['username'].". احصل على كلمة المرور المؤقتة من المسؤول عبر قناة خاصة؛ ستحتاج التحقق من بريدك وتغييرها عند أول دخول.",fn($m)=>$m->to($email)->subject('دعوة حساب دار الكردي'));
+                $result['notice']='sent';
+            }catch(\Throwable $e){Log::warning('Employee invitation notification failed');$result['notice']='failed';}
+        }
+        unset($result['email']);
+        return response()->json($result)->header('Cache-Control','no-store, private');
+    }
+
+    public function userState(Request $r,string $kind,int $id)
+    {
+        abort_unless(in_array($kind,['employees','customers'],true),404);$employee=$kind==='employees';
+        $this->m->require($r->user(),$kind.'.view',$kind.'.status');
+        $d=$r->validate(['active'=>'required|boolean','reason'=>'nullable|string|max:500']);
+        return response()->json($this->m->write($r,$kind.'.view',$kind.'.status',function($actor)use($r,$id,$d,$employee){
+            $u=User::query()->lockForUpdate()->findOrFail($id);
+            if($employee)$this->m->assertEmployee($actor,$u);
+            else abort_unless($u->account_type==='customer'&&$u->role_id===null,403,'هذا ليس حساب عميلة.');
+            $current=$u->status_id;
+            $allowed=array_map(fn($s)=>$this->m->stateId('accounts',$s),['active','suspended','pending']);
+            abort_unless(in_array($current,$allowed,true),409,'لا يمكن تعديل حساب مؤرشف بهذه العملية.');
+            if($d['active']&&$employee)$this->m->assertAssignable($actor,$u->role_id);
+            $next=$this->m->stateId('accounts',$d['active']?(!$employee&&!$u->email_verified_at?'pending':'active'):'suspended');
+            if($current!==$next){
+                $u->status_id=$next;$u->suspension_reason=$d['active']?null:($d['reason']??null);
+                $this->m->revoke($u);
+                $this->m->audit($r,$actor,$employee?'employee.status':'customer.status','users',$u->id,'تحديث حالة الحساب',['status_id'=>$current],['status_id'=>$next]);
+            }
+            return ['message'=>'تم تحديث حالة الحساب.'];
+        }));
+    }
+
+    public function employeeDetail(Request $r,int $id)
+    {
+        $this->m->require($r->user(),'employees.view');
+        $u=User::query()->whereIn('account_type',['employee','admin'])->findOrFail($id);
+        $permissions=DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')
+            ->where('rp.role_id',$u->role_id)->where('p.is_active',true)->orderBy('p.module')->get(['p.code','p.name','p.module']);
+        return response()->json(['permissions'=>$permissions]);
+    }
+
+    public function customerDetail(Request $r,int $id)
+    {
+        $actor=$r->user();$this->m->require($actor,'customers.view');
+        $u=User::query()->where('account_type','customer')->whereNull('role_id')->findOrFail($id);
+        $addresses=null;if(in_array('customers.addresses',$this->m->access->permissions($actor),true))$addresses=DB::table('customer_addresses')->where('user_id',$u->id)->orderByDesc('is_default')
+            ->limit(100)->get(['label','country','city','district','street','landmark','building','floor','apartment','is_default']);
+        $orders=null;
+        if(in_array('customers.orders',$this->m->access->permissions($actor),true)){
+            $orders=DB::table('orders as o')->leftJoin('statuses as s','s.id','=','o.status_id')->where('o.user_id',$u->id)
+                ->orderByDesc('o.created_at')->limit(50)->get(['o.order_number','o.grand_total','o.currency_code','o.created_at','s.name as status','s.code as status_code']);
+        }
+        return response()->json(['addresses'=>$addresses,'orders'=>$orders]);
+    }
+
+    public function audit(Request $r)
+    {
+        $this->m->require($r->user(),'audit.view');$f=$this->filters($r);
+        $base=DB::table('audit_logs as a')->where(fn($b)=>$b->where('a.action_code','like','auth.%')->orWhere('a.action_code','like','admin.accounts.%'));
+        $q=(clone $base)->leftJoin('users as u','u.id','=','a.actor_id')->select('a.id','a.action_code','a.entity_type','a.entity_id','a.description','a.result','a.created_at','u.name as actor','a.old_values','a.new_values');
+        if(!empty($f['q']))$q->where(fn($b)=>$b->where('a.description','like','%'.$f['q'].'%')->orWhere('a.action_code','like','%'.$f['q'].'%')->orWhere('u.name','like','%'.$f['q'].'%'));
+        if(!empty($f['type']))$q->where('a.action_code',$f['type']);
+        if(!empty($f['result']))$q->where('a.result',$f['result']);
+        if(!empty($f['from']))$q->where('a.created_at','>=',$f['from'].' 00:00:00');
+        if(!empty($f['to']))$q->where('a.created_at','<=',$f['to'].' 23:59:59');
+        $q->orderByDesc('a.id');
+        return response()->json($this->page($q,function($x){
+            // Never expose arbitrary historical payloads from other modules or authentication.
+            $own=str_starts_with($x->action_code,'admin.accounts.');
+            $x->old_values=$own?json_decode($x->old_values??'null',true):null;
+            $x->new_values=$own?json_decode($x->new_values??'null',true):null;
+            return $x;
+        })+['types'=>(clone $base)->distinct()->pluck('a.action_code'),'metrics'=>[(clone $base)->count(),(clone $base)->where('a.created_at','>=',now()->startOfDay())->count(),
+            (clone $base)->where('a.result','success')->count(),(clone $base)->where('a.result','!=','success')->count()]]);
+    }
+}

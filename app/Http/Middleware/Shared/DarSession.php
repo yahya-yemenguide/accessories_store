@@ -13,7 +13,7 @@ class DarSession
     {
         $u=$request->user(); $hadUser=$u!==null;
         if($u && (!$this->access->active($u)||$u->must_change_password||!$u->email_verified_at||!hash_equals($this->access->fingerprint($u),(string)$request->session()->get('dar.login.fingerprint','')))) {
-            Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();
+            Auth::guard()->logoutCurrentDevice(); $request->session()->invalidate(); $request->session()->regenerateToken();
         }
         $response=$next($request);
         // Every authenticated page and every authentication route must stay out of PWA caches.

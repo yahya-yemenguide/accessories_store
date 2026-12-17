@@ -84,7 +84,7 @@ class DarAlKurdiFoundationSeeder extends Seeder
                 'inventory'=>['view','adjust'], 'orders'=>['view','transition','cancel','schedule'],
                 'payments'=>['view','approve','reject','cash'], 'refunds'=>['view','process'],
                 'returns'=>['view','transition'], 'invoices'=>['view','issue'],
-                'customers'=>['view','manage'], 'employees'=>['view','manage'], 'roles'=>['view','manage'],
+                'customers'=>['view','manage','addresses','orders','status'], 'employees'=>['view','manage','create','edit','status'], 'roles'=>['view','manage'],
                 'offers'=>['view','manage'], 'advertisements'=>['view','manage'], 'content'=>['view','manage'],
                 'pages'=>['view','manage'], 'navigation'=>['view','manage'], 'statuses'=>['view','manage'],
                 'settings'=>['view','manage'], 'financial_settings'=>['view','manage'], 'delivery'=>['view','manage'],
@@ -99,7 +99,7 @@ class DarAlKurdiFoundationSeeder extends Seeder
                     $permissions[$code] = $this->ensure('permissions',['code'=>$code],['name'=>$code,'module'=>$module,'is_active'=>true]);
                 }
             }
-            $roles = ['owner'=>'مدير المتجر','sales'=>'مسؤول المبيعات','inventory'=>'مسؤول المخزون','support'=>'خدمة العملاء','marketing'=>'مسؤول التسويق'];
+            $roles = ['owner'=>'مدير المتجر'];
             foreach ($roles as $code=>$name) {
                 $new = !DB::table('roles')->where('code',$code)->exists();
                 $rid = $this->ensure('roles',['code'=>$code],['name'=>$name,'status_id'=>$ids['roles']['active'],'is_system'=>$code==='owner']);

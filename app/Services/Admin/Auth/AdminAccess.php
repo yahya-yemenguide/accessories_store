@@ -14,7 +14,7 @@ final class AdminAccess
         'dashboard'=>['dashboard.view'],
         'store'=>['categories.view','products.view','inventory.view','reports.view'],
         'sales'=>['orders.view','payments.view','refunds.view','returns.view','invoices.view','delivery.view'],
-        'customers'=>['customers.view','employees.view','roles.view'],
+        'customers'=>['customers.view','employees.view','roles.view','audit.view'],
         'marketing'=>['offers.view','advertisements.view','content.view','pages.view'],
         'engagement'=>['chat.view','support.view','reviews.view'],
         'system'=>['settings.view','financial_settings.view','delivery.view','navigation.view','statuses.view','audit.view','backups.view','notifications.view','pages.view'],
@@ -27,10 +27,16 @@ final class AdminAccess
         return DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')
             ->where('rp.role_id',$u->role_id)->where('p.is_active',true)->pluck('p.code')->all();
     }
+    public static function canSeeSection(string $section,array $permissions): bool
+    {
+        if(!array_key_exists($section,self::SECTIONS))return false;
+        if($section==='customers')return (bool)array_intersect(self::SECTIONS[$section],$permissions);
+        return !array_diff(self::SECTIONS[$section],$permissions);
+    }
     public function section(User $u,string $section): bool
     {
         return $this->status->staff($u)&&$this->status->active($u)&&!$u->must_change_password&&array_key_exists($section,self::SECTIONS)
-            && !array_diff(self::SECTIONS[$section],$this->permissions($u));
+            && self::canSeeSection($section,$this->permissions($u));
     }
     public function destination(User $u, ?array $intended = null): string
     {
