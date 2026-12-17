@@ -251,7 +251,10 @@ final class ManagementController extends Controller
             return 'sent';
         }catch(\Throwable $e){
             // No password, recipient, message body or mail exception containing credentials in logs.
-            Log::warning('Employee invitation delivery failed',['employee_id'=>$result['id']]);
+            Log::warning('Employee invitation delivery failed',[
+                'employee_id'=>$result['id'],
+                'exception_type'=>get_class($e),
+            ]);
             return 'failed';
         }
     }
