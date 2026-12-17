@@ -4,7 +4,7 @@ const field=n=>form.elements.namedItem(n),val=n=>field(n)?.value||'',set=(n,v)=>
 const uuid=()=>globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=crypto.getRandomValues(new Uint8Array(1))[0]%16;return (c==='x'?r:(r&3)|8).toString(16)});
 const subtotal=items.reduce((a,x)=>a+Math.round(x.price*100)*x.qty,0)/100;
 const region=()=>data.regions.find(x=>String(x.id)===String(val('savedAddress')?data.addresses.find(a=>String(a.id)===val('savedAddress'))?.region_id:val('governorate')));
-const fee=()=>val('deliveryMethod')==='pickup'?0:val('deliveryMethod')==='delivery'&&region()?Number(data.fee??data.areas?.find(a=>String(a.id)===String(val('area')))?.delivery_fee??region().delivery_fee):null;
+const fee=()=>val('deliveryMethod')==='pickup'?0:val('deliveryMethod')==='delivery'&&region()?Number(data.fee??data.areas?.find(a=>String(a.id)===String(val('savedAddress')?data.addresses.find(x=>String(x.id)===val('savedAddress'))?.area_id:val('area')))?.delivery_fee??region().delivery_fee):null;
 const qkey=()=>JSON.stringify([val('deliveryMethod'),val('governorate'),val('area'),val('savedAddress'),val('coupon').trim().toUpperCase()]);
 const currentQuote=()=>quoteKey===qkey()?quote:null;
 const total=()=>Number(currentQuote()?.total??Math.round((subtotal+(fee()??0))*100)/100);

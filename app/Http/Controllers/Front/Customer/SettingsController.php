@@ -3,8 +3,9 @@ namespace App\Http\Controllers\Front\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Shared\Sales\SalesRules;
+use App\Services\Shared\Auth\AccountAccess;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{DB,Hash,Mail};
+use Illuminate\Support\Facades\{Auth,DB,Hash,Mail};
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -18,11 +19,14 @@ final class SettingsController extends Controller
     public function password(Request $r)
     {
         $r->validate(['current'=>'required|string','next'=>'required|string|min:8|max:72|different:current','repeat'=>'required|same:next']);
-        $this->verifyPassword($r);
-        $u=$r->user();$u->password=Hash::make($r->input('next'));$u->setRememberToken(Str::random(60));$u->save();
-        $r->session()->regenerate();
+        $u=DB::transaction(function()use($r){
+            $u=User::query()->lockForUpdate()->findOrFail($r->user()->id);
+            if(!Hash::check((string)$r->input('current'),$u->getAuthPassword()))throw ValidationException::withMessages(['current'=>'كلمة المرور الحالية غير صحيحة.']);
+            $u->password=Hash::make($r->input('next'));$u->setRememberToken(Str::random(60));$u->save();return $u;
+        });
         $r->session()->forget('dar.customer.email_change');
-        return ['message'=>'تم تغيير كلمة المرور.'];
+        $this->refreshSession($r,$u);
+        return ['message'=>'تم تغيير كلمة المرور.','csrf'=>$r->session()->token()];
     }
     public function emailStart(Request $r)
     {
@@ -42,14 +46,20 @@ final class SettingsController extends Controller
         if(!$s||$s['id']!==$u->id||$s['expires']<now()->timestamp||$s['attempts']>=5||!hash_equals($s['password'],$this->fingerprint($u))){$r->session()->forget($key);abort(422,'انتهت صلاحية الرمز. اطلبي رمزًا جديدًا.');}
         $s['attempts']++;$r->session()->put($key,$s);
         if(!Hash::check((string)$r->input('otp'),$s['hash']))abort(422,'رمز التحقق غير صحيح.');
-        DB::transaction(function()use($u,$s){
+        $u=DB::transaction(function()use($u,$s){
             $locked=User::query()->lockForUpdate()->findOrFail($u->id);
             if(!hash_equals($s['password'],$this->fingerprint($locked)))abort(422,'تغيّرت بيانات الحساب، اطلبي رمزًا جديدًا.');
             if(DB::table('users')->where('email',$s['email'])->exists())abort(422,'البريد مستخدم مسبقًا.');
-            $locked->email=$s['email'];$locked->email_verified_at=now();$locked->setRememberToken(Str::random(60));$locked->save();
+            $locked->email=$s['email'];$locked->email_verified_at=now();$locked->setRememberToken(Str::random(60));$locked->save();return $locked;
         });
-        $r->session()->forget($key);$r->session()->regenerate();
-        return ['message'=>'تم تأكيد البريد الإلكتروني الجديد.'];
+        $r->session()->forget($key);$this->refreshSession($r,$u);
+        return ['message'=>'تم تأكيد البريد الإلكتروني الجديد.','csrf'=>$r->session()->token()];
+    }
+    private function refreshSession(Request $r,User $u):void
+    {
+        Auth::guard()->setUser($u);
+        $r->session()->regenerate();
+        $r->session()->put('dar.login.fingerprint',app(AccountAccess::class)->fingerprint($u));
     }
     public function support(Request $r,SalesRules $rules)
     {

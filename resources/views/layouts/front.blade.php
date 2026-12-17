@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="icon" href="{{ app(\App\Services\Shared\System\StoreIdentity::class)->data()['icon'] }}">
+<meta name="dar-live-base" content="{{ url('/') }}">
+<script>{!! file_get_contents(resource_path('js/shared/dar-live.js')) !!}</script>
+@if(auth()->check() && auth()->user()->account_type === 'customer' && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user()))
+<script>window.DarCustomerPreferences = @json(app(\App\Services\Front\Customer\CustomerPreferences::class)->get((int) auth()->id()));try{localStorage.setItem('dkc-settings-v1',JSON.stringify(window.DarCustomerPreferences))}catch(e){}</script>
+@endif
+
     <meta name="theme-color" content="#3b1e13">
     <title>@yield('title', 'YourStore')</title>
     <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>

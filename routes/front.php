@@ -23,6 +23,15 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::get('/customer/chat/state',[$engagement,'chat']);
     Route::post('/customer/chat/action',[$engagement,'chatAction'])->middleware('throttle:90,1')->block(60,60);
     Route::post('/customer/reviews',[$engagement,'review'])->middleware('throttle:10,1')->block(60,60);
+    $profile=\App\Http\Controllers\Front\Customer\ProfileController::class;
+    Route::get('/customer/profile/state',[$profile,'state'])->name('front.customer.profile.state');
+    Route::post('/customer/profile/save',[$profile,'save'])->middleware('throttle:20,1')->block(30,30);
+    Route::get('/customer/profile/avatar',[$profile,'avatar'])->name('front.customer.avatar');
+    Route::post('/customer/profile/avatar',[$profile,'saveAvatar'])->middleware('throttle:8,1')->block(30,30);
+    Route::post('/customer/addresses/{id?}',[$profile,'saveAddress'])->whereNumber('id')->middleware('throttle:30,1')->block(30,30);
+    Route::post('/customer/addresses/{id}/action',[$profile,'addressAction'])->whereNumber('id')->middleware('throttle:30,1')->block(30,30);
+    Route::get('/customer/preferences',[$profile,'preferences'])->name('front.customer.preferences');
+    Route::post('/customer/preferences',[$profile,'savePreferences'])->middleware('throttle:60,1')->block(30,30);
     $settings=\App\Http\Controllers\Front\Customer\SettingsController::class;
     Route::post('/customer/settings/password',[$settings,'password'])->middleware('throttle:5,1')->block(30,30);
     Route::post('/customer/settings/email/start',[$settings,'emailStart'])->middleware('throttle:3,2')->block(30,30);

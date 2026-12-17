@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
-<script>try{document.documentElement.dataset.dkaCompact=localStorage.getItem("dk-account-compact")==="1"?"1":"0"}catch(e){document.documentElement.dataset.dkaCompact="0"}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#45261a"><title>@yield('title') | دار الكردي</title>
+<script>try{document.documentElement.dataset.dkaCompact=localStorage.getItem("dk-account-compact")==="1"?"1":"0"}catch(e){document.documentElement.dataset.dkaCompact="0"}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="icon" href="{{ app(\App\Services\Shared\System\StoreIdentity::class)->data()['icon'] }}">
+<meta name="dar-live-base" content="{{ url('/') }}">
+<script>{!! file_get_contents(resource_path('js/shared/dar-live.js')) !!}</script>
+@if(auth()->check() && auth()->user()->account_type === 'customer' && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user()))
+<script>window.DarCustomerPreferences = @json(app(\App\Services\Front\Customer\CustomerPreferences::class)->get((int) auth()->id()));try{localStorage.setItem('dkc-settings-v1',JSON.stringify(window.DarCustomerPreferences))}catch(e){}</script>
+@endif
+<meta name="theme-color" content="#45261a"><title>@yield('title') | دار الكردي</title>
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}"><link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">@foreach (['base.css' => 'common/base.css','header.css' => 'components/header.css','sidebar.css' => 'components/sidebar.css','hero.css' => 'home/hero.css','categories.css' => 'home/categories.css','royal-scrollbar.css' => 'common/royal-scrollbar.css','catalog-links.css' => 'catalog/catalog-links.css','customer-account.css' => 'customer/customer-account.css'] as $styleFile => $styleFilePath)
 <style>{!! file_get_contents(resource_path('css/front/'.$styleFilePath)) !!}</style>

@@ -16,7 +16,7 @@ final class CheckoutService
     public function data(Request $r):array {
         $u=$r->user();$this->cart->mergeGuest($r);
         return $this->rules->choices()+['items'=>$this->cart->state($r)['items'],'recipient'=>$u->name,'phone'=>$u->phone??'',
-            'addresses'=>DB::table('customer_addresses')->where('user_id',$u->id)->orderByDesc('is_default')->get()];
+            'addresses'=>DB::table('customer_addresses')->where('user_id',$u->id)->whereIn('region_id',DB::table('delivery_regions')->where('is_active',true)->select('id'))->where(fn($q)=>$q->whereNull('area_id')->orWhereIn('area_id',DB::table('delivery_areas')->where('is_active',true)->select('id')))->orderByDesc('is_default')->get()];
     }
     public function quote(Request $r,array $d):array {
         $u=$r->user();$items=$this->cart->state($r)['items'];$rows=[];$subtotal=0;
@@ -69,14 +69,14 @@ final class CheckoutService
                     if(!empty($d['savedAddress'])){
                         $saved=DB::table('customer_addresses')->where('user_id',$u->id)->where('id',$d['savedAddress'])->first();if(!$saved)$this->rules->fail('العنوان غير موجود.');
                         $region=(int)$saved->region_id;$area=$saved->area_id;$addressId=$saved->id;
-                        $address=['city'=>$saved->city,'district'=>$saved->district,'street'=>$saved->street,'landmark'=>$saved->landmark,'notes'=>$saved->notes];
+                        $address=['city'=>$saved->city,'district'=>$saved->district,'street'=>$saved->street,'landmark'=>$saved->landmark,'building'=>$saved->building,'floor'=>$saved->floor,'apartment'=>$saved->apartment,'notes'=>$saved->notes];
                     }else{
                         $region=(int)($d['governorate']??0);$area=!empty($d['area'])?(int)$d['area']:null;
                         if(!trim($d['city']??'')||!trim($d['district']??''))$this->rules->fail('أكملي عنوان التوصيل.');
                         $address=['city'=>$d['city'],'district'=>$d['district'],'street'=>$d['street']??null,'landmark'=>$d['landmark']??null,'notes'=>$d['addressExtra']??null];
                         $this->rules->fee($region);
                         if($area&&!DB::table('delivery_areas')->where('id',$area)->where('region_id',$region)->where('is_active',1)->exists())$this->rules->fail('المديرية غير متاحة.');
-                        if(!empty($d['saveAddress']))$addressId=DB::table('customer_addresses')->insertGetId($address+['user_id'=>$u->id,'label'=>$d['label']??'عنوان التوصيل','country'=>'اليمن','region_id'=>$region,'area_id'=>$area,'is_default'=>false,'created_at'=>now(),'updated_at'=>now()]);
+                        if(!empty($d['saveAddress']))$addressId=DB::table('customer_addresses')->insertGetId($address+['user_id'=>$u->id,'label'=>$d['label']??'عنوان التوصيل','country'=>'اليمن','region_id'=>$region,'area_id'=>$area,'is_default'=>!DB::table('customer_addresses')->where('user_id',$u->id)->exists(),'created_at'=>now(),'updated_at'=>now()]);
                     }
                     $fee=$this->rules->fee($region,$area?(int)$area:null);
                     if($area&&!DB::table('delivery_areas')->where('id',$area)->where('region_id',$region)->where('is_active',1)->exists())$this->rules->fail('المديرية غير متاحة.');
