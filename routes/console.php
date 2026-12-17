@@ -67,3 +67,25 @@ Artisan::command('dar:owner-check {--reset-password : Explicitly reset the exist
     $this->info('Owner password reset. Sign in with the new temporary password, complete email OTP, then choose a permanent password.');
     return 0;
 })->purpose('Diagnose the existing owner account or explicitly reset its password');
+
+// Local/hosting CLI only: encrypted DB snapshots. Restore requires maintenance mode.
+Artisan::command('dar:backup-create {name?}', function(){
+    $row=app(\App\Services\Admin\System\BackupService::class)->create($this->argument('name')?:'نسخة يدوية');
+    $this->info('Backup saved: '.\Illuminate\Support\Facades\Storage::disk('local')->path($row->file_path));
+});
+Artisan::command('dar:backup-restore {file}', function(){
+    if(!app()->isDownForMaintenance()){$this->error('Run php artisan down first.');return 1;}
+    if(!$this->confirm('Replace database contents using this verified backup? A safety snapshot will be created first.',false))return 0;
+    app(\App\Services\Admin\System\BackupService::class)->restore($this->argument('file'));
+    $this->info('Restored. Verify access and data before running php artisan up.');return 0;
+});
+Artisan::command('dar:backup-auto', function(){
+    $rules=app(\App\Services\Shared\Sales\SalesRules::class);
+    if(!$rules->setting('backup.auto_enabled',false))return 0;
+    if(now('Asia/Aden')->format('H:i')<$rules->setting('backup.schedule','02:00'))return 0;
+    $start=now('Asia/Aden')->startOfDay()->setTimezone(config('app.timezone'));
+    if(DB::table('backups')->where('backup_type','auto')->where('started_at','>=',$start)->where('status_id',$rules->id('backups','completed'))->exists())return 0;
+    app(\App\Services\Admin\System\BackupService::class)->create('نسخة تلقائية '.now('Asia/Aden')->format('Y-m-d'),null,'auto');
+    return 0;
+});
+\Illuminate\Support\Facades\Schedule::command('dar:backup-auto')->everyMinute()->withoutOverlapping(60);

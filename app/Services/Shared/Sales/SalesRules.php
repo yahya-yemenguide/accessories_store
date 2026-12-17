@@ -31,7 +31,7 @@ final class SalesRules
     public function reference(string $prefix): string{return $prefix.'-'.now()->format('ymd').'-'.strtoupper(Str::random(12));}
     public function choices(): array {
         $regions=DB::table('delivery_regions')->where('is_active',true)->orderBy('sort_order')->orderBy('name')->get(['id','name','delivery_fee']);
-        $areas=DB::table('delivery_areas')->where('is_active',true)->whereIn('region_id',$regions->pluck('id'))->orderBy('name')->get(['id','region_id','name']);
+        $areas=DB::table('delivery_areas')->where('is_active',true)->whereIn('region_id',$regions->pluck('id'))->orderBy('name')->get(['id','region_id','name','delivery_fee']);
         $wallets=DB::table('wallet_accounts as a')->join('wallets as w','w.id','=','a.wallet_id')->where('a.is_active',true)->where('w.is_active',true)->orderBy('a.sort_order')->get(['a.id','w.name','a.account_name','a.account_number','a.instructions']);
         return ['regions'=>$regions,'areas'=>$areas,'wallets'=>$wallets,'delivery'=>(bool)$this->setting('delivery.enabled',false)&&$regions->isNotEmpty(),
             'pickup'=>(bool)$this->setting('pickup.enabled',false)&&trim((string)$this->setting('pickup.location',''))!=='',
@@ -39,10 +39,12 @@ final class SalesRules
             'cash'=>(bool)$this->setting('payment.cash_enabled',false),'transfer'=>(bool)$this->setting('payment.transfer_enabled',false)&&$wallets->isNotEmpty(),
             'fee'=>$this->setting('delivery.flat_fee',null)];
     }
-    public function fee(int $regionId): int {
+    public function fee(int $regionId,?int $areaId=null): int {
         $region=DB::table('delivery_regions')->where('id',$regionId)->where('is_active',true)->first();
         if(!$region)$this->fail('منطقة التوصيل غير متاحة.','region_id');
-        return $this->minor($this->setting('delivery.flat_fee',null)??$region->delivery_fee);
+        $area=$areaId?DB::table('delivery_areas')->where('id',$areaId)->where('region_id',$regionId)->where('is_active',true)->first():null;
+        if($areaId&&!$area)$this->fail('المنطقة غير متاحة.','area');
+        return $this->minor($this->setting('delivery.flat_fee',null)??$area?->delivery_fee??$region->delivery_fee);
     }
     public function history(string $table,string $foreign,int $id,?int $from,int $to,?int $actor,?string $note=null):void {
         DB::table($table)->insert([$foreign=>$id,'from_status_id'=>$from,'to_status_id'=>$to,'changed_by'=>$actor,'note'=>$note,'created_at'=>now()]);

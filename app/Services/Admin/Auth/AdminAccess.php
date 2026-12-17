@@ -17,7 +17,7 @@ final class AdminAccess
         'customers'=>['customers.view','employees.view','roles.view','audit.view'],
         'marketing'=>['offers.view','advertisements.view'],
         'engagement'=>['chat.view','support.view','reviews.view'],
-        'system'=>['settings.view','financial_settings.view','delivery.view','navigation.view','statuses.view','audit.view','backups.view','notifications.view','pages.view'],
+        'system'=>['settings.view','financial_settings.view','delivery.view','backups.view','notifications.view','pages.view','content.view'],
         'notifications'=>['notifications.view'], 'profile'=>[],
     ];
 
@@ -30,7 +30,7 @@ final class AdminAccess
     public static function canSeeSection(string $section,array $permissions): bool
     {
         if(!array_key_exists($section,self::SECTIONS))return false;
-        if(in_array($section,['customers','store','sales','marketing'],true))return (bool)array_intersect(self::SECTIONS[$section],$permissions);
+        if(in_array($section,['customers','store','sales','marketing','system','engagement'],true))return (bool)array_intersect(self::SECTIONS[$section],$permissions);
         return !array_diff(self::SECTIONS[$section],$permissions);
     }
     public function section(User $u,string $section): bool

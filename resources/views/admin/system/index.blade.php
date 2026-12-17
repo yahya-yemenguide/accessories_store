@@ -1,7 +1,9 @@
 <style>{!! file_get_contents(resource_path('css/admin/system/system.css')) !!}</style>
-<div id="dkSystem" dir="rtl" data-assets="{{ asset('assets/images/front') }}">
+@php($sysPerm=app(\App\Services\Admin\Auth\AdminAccess::class)->permissions(auth()->user()))
+<div id="dkSystem" dir="rtl" data-perms="{{ implode(',',$sysPerm) }}"  data-assets="{{ asset('assets/images/front') }}">
 @include('admin.components.section-portal',['portalTitle'=>'إدارة النظام','portalIcon'=>'shield-check','portalItems'=>[['gear','المنصة'],['wallet2','المالية'],['truck','التوصيل والاستلام'],['bell','الإشعارات'],['database','النسخ والاستعادة']]])
 <section data-system-panel="0" class="ds-platform">
+@if(in_array('settings.view',$sysPerm,true))
 <details class="ds-identity-fold">
 <summary><span class="ds-identity-medal"><i class="bi bi-gem"></i></span><strong>هوية المنصة</strong><i class="bi bi-chevron-down ds-identity-arrow" aria-hidden="true"></i></summary>
 <form id="dsForm">
@@ -12,12 +14,13 @@
 <article class="ds-image"><div class="ds-preview ds-icon-preview"><img id="dsIcon" alt="أيقونة المتصفح"></div><div><h3>أيقونة المتصفح</h3><label class="ds-upload"><i class="bi bi-image"></i> تغيير الأيقونة<input id="dsIconInput" type="file" accept="image/png,image/jpeg,image/webp"></label></div></article>
 </div></div><footer class="ds-footer"><span id="dsStatus" role="status"></span><button class="ds-gold" type="submit"><i class="bi bi-check2-circle"></i> حفظ التعديلات</button></footer>
 </form></details>
-@include('admin.content.index')
-@include('admin.system.pages')
+@endif
+@if(in_array('content.view',$sysPerm,true)) @include('admin.content.index') @endif
+@if(in_array('pages.view',$sysPerm,true)) @include('admin.system.pages') @endif
 </section>
-@include('admin.system.financial')
-@include('admin.system.delivery')
-@include('admin.system.notifications')
-@include('admin.system.backup')
+@if(in_array('financial_settings.view',$sysPerm,true)) @include('admin.system.financial') @endif
+@if(in_array('delivery.view',$sysPerm,true)) @include('admin.system.delivery') @endif
+@if(in_array('notifications.view',$sysPerm,true)) @include('admin.system.notifications') @endif
+@if(in_array('backups.view',$sysPerm,true)) @include('admin.system.backup') @endif
 </div>
 <script>{!! file_get_contents(resource_path('js/admin/system/system.js')) !!}</script>

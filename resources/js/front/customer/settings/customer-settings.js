@@ -3,41 +3,25 @@ function buildForm(title,fields,submit,handler,inline=false,draftName=null){
  if(!inline)$('#dksDialogTitle').textContent=title;const body=inline?$('[data-security-form]'):$('.dks-dialog-body');body.replaceChildren();const form=E('form','dks-form');const status=E('p','dks-form-status');status.setAttribute('role','status');
  fields.forEach(f=>{const label=E('label','dks-field');label.append(E('span','',f[1]));const wrap=E('div','dks-input-wrap');const input=E(f[2]==='textarea'?'textarea':f[2]==='select'?'select':'input');input.name=f[0];if(input.tagName==='INPUT')input.type=f[2];if(f[2]==='select')f[3].forEach(v=>{const op=E('option','',v);op.value=v;input.append(op)});input.required=true;if(f[2]==='password'){input.autocomplete=f[0]==='current'?'current-password':'new-password';if(f[0]!=='current')input.minLength=8;}if(f[2]==='email')input.autocomplete='email';if(f[0]==='otp'){input.inputMode='numeric';input.pattern='[0-9]{6}';input.maxLength=6;input.autocomplete='one-time-code'}if(f[2]==='textarea')input.maxLength=1500;wrap.append(input);if(f[2]==='password'){const eye=E('button','dks-eye');eye.type='button';eye.setAttribute('aria-label','إظهار كلمة المرور');eye.append(E('i','bi bi-eye'));eye.onclick=()=>{input.type=input.type==='password'?'text':'password';eye.firstChild.className=input.type==='password'?'bi bi-eye':'bi bi-eye-slash';eye.setAttribute('aria-label',input.type==='password'?'إظهار كلمة المرور':'إخفاء كلمة المرور')};wrap.append(eye)}label.append(wrap);form.append(label)});
  const actions=E('div','dks-dialog-actions');const cancel=E('button','','إلغاء');cancel.type='button';cancel.onclick=()=>{if(inline){form.reset();status.textContent='';form.querySelectorAll('.dks-eye').forEach(b=>{const i=b.previousElementSibling;if(i.type==='text')b.click()})}else {if(draftName)D?.clear(draftName);dialog.close()}};const ok=E('button','',submit);ok.type='submit';actions.append(cancel,ok);form.append(status,actions);form.onsubmit=e=>{e.preventDefault();handler(Object.fromEntries(new FormData(form)),status,form)};body.append(form);if(draftName)D?.bindForm(form,draftName,['subject','message']);if(!inline&&!dialog.open)dialog.showModal();}
-const unavailable=(v,status,form)=>{status.textContent='حفظ كلمة المرور غير متاح حاليًا.';form.querySelectorAll('input[autocomplete="current-password"],input[autocomplete="new-password"]').forEach(i=>i.value='')};
-function confirmAction(title,message,label,fn){modal(title,message,fn);$('.dks-dialog-actions button:last-child').textContent=label;}
 const access=root.querySelector('[data-dks-access]');
-let linked=false, second=false;
-function accessAction(name){
- if(!access)return;
- const status=access.querySelector('[data-dks-access-status]');
- if(access.dataset.local!=='1'){status.textContent='هذه الخدمة غير متاحة قبل الربط البرمجي.';return;}
- const titles={google:linked?'إلغاء ربط Google':'ربط حساب Google',session:'إنهاء جلسة',all:'إنهاء الجلسات الأخرى','2fa':second?'إيقاف التحقق بخطوتين':'تفعيل التحقق بخطوتين'};
- confirmAction(titles[name],'معاينة فقط؛ لن يُعدّل أي حساب أو جهاز حقيقي.','تأكيد المعاينة',()=>{
-  if(name==='google'){linked=!linked;access.querySelector('[data-dks-google]').textContent=linked?'مرتبط — معاينة':'غير مرتبط — مثال';access.querySelector('[data-dks-access-action="google"]').textContent=linked?'إلغاء الربط':'ربط';}
-  else if(name==='2fa'){second=!second;access.querySelector('[data-dks-2fa]').textContent=second?'مفعّل — معاينة':'غير مفعّل — معاينة';access.querySelector('[data-dks-access-action="2fa"]').textContent=second?'إيقاف':'تفعيل';}
-  else{access.querySelector('[data-dks-device]').hidden=true;access.querySelector('[data-dks-access-action="all"]').disabled=true;}
-  status.textContent='اكتملت معاينة الإجراء.';dialog.close();
- });
-}
-access?.querySelectorAll('[data-dks-access-action]').forEach(b=>b.onclick=()=>accessAction(b.dataset.dksAccessAction));
+async function submitLive(path,data,status,form,done){const button=form.querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;try{const result=await window.DarLive.post(path,data);done(result);return true}catch(e){status.textContent=e.message||'تعذر تنفيذ العملية.';return false}finally{button.disabled=false}}
 function security(name){
  const formHost=$('[data-security-form]');
- if(access)access.hidden=name!=='access';
- formHost.hidden=name==='access';
- ui?.set('settings','security-tab',name);
+ if(access)access.hidden=name!=='access';formHost.hidden=name==='access';ui?.set('settings','security-tab',name);
  all('[data-security]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.security===name)));
- if(name==='access'){formHost.replaceChildren();return;}
- if(name==='password')buildForm('',[['current','كلمة المرور الحالية','password'],['next','كلمة المرور الجديدة','password'],['repeat','تأكيد كلمة المرور الجديدة','password']],'حفظ كلمة المرور',(v,s,f)=>{if(v.next!==v.repeat){s.textContent='كلمتا المرور غير متطابقتين.';return;}if(v.current===v.next){s.textContent='اختاري كلمة مرور مختلفة.';return;}unavailable(v,s,f)},true);
- else buildForm('',[['current','كلمة المرور الحالية (بيانات اختبار)','password'],['email','البريد الإلكتروني الجديد','email']],'إرسال رمز التحقق',(v,s,f)=>{
-  if(access?.dataset.local!=='1'){s.textContent='إرسال رمز التحقق غير متاح قبل الربط البرمجي.';f.reset();return;}
-  f.reset();
-  buildForm('',[['otp','رمز التحقق (123456 للمعاينة)','text']],'تأكيد البريد الجديد',(data,status,form)=>{if(data.otp!=='123456'){status.textContent='رمز المعاينة غير صحيح.';return;}form.reset();status.textContent='اكتملت المعاينة؛ لم يتغير البريد ولم تُرسل رسالة.';},true);
-  const back=E('button','dks-email-back','تعديل البريد / طلب رمز جديد');back.type='button';back.onclick=()=>security('email');$('[data-security-form]').append(back);
- },true);
+ if(name==='access'){formHost.replaceChildren();return}
+ if(name==='password')buildForm('',[['current','كلمة المرور الحالية','password'],['next','كلمة المرور الجديدة','password'],['repeat','تأكيد كلمة المرور الجديدة','password']],'حفظ كلمة المرور',(v,s,f)=>{if(v.next!==v.repeat){s.textContent='كلمتا المرور غير متطابقتين.';return}submitLive('customer/settings/password',v,s,f,d=>{f.reset();s.textContent=d.message});},true);
+ else buildForm('',[['current','كلمة المرور الحالية','password'],['email','البريد الإلكتروني الجديد','email']],'إرسال رمز التحقق',(v,s,f)=>submitLive('customer/settings/email/start',v,s,f,d=>{
+  let interval;
+  buildForm('',[['otp','رمز التحقق','text']],'تأكيد البريد الجديد',(data,status,form)=>submitLive('customer/settings/email/confirm',data,status,form,result=>{clearInterval(interval);form.reset();status.textContent=result.message;location.reload()}),true);
+  const back=E('button','dks-email-back','طلب رمز جديد');back.type='button';back.onclick=()=>{clearInterval(interval);security('email')};formHost.append(back);
+  const status=formHost.querySelector('.dks-form-status'),until=Date.now()+d.seconds*1000;
+  const tick=()=>{if(!status.isConnected){clearInterval(interval);return}const sec=Math.max(0,Math.ceil((until-Date.now())/1000));status.textContent=sec?'الرمز صالح لمدة '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'انتهت صلاحية الرمز.';if(!sec)clearInterval(interval)};tick();interval=setInterval(tick,1000);
+ }),true);
 }
 all('[data-security]').forEach(b=>b.onclick=()=>security(b.dataset.security));const securityTab=ui?.get('settings','security-tab');security(['email','access'].includes(securityTab)?securityTab:'password');
 function action(name,title){switch(name){
- case 'report':case 'support':supportMode=name;ui?.set('settings','support-open',name);buildForm(title,[['subject','الموضوع','text'],['message','الرسالة','textarea']],'إرسال تجربة محلية',(v,s,f)=>{const k='dk-stage2-contact-preview-v1',isReport=name==='report';if(!v.subject.trim()||!v.message.trim()){s.textContent='أكملي الموضوع والرسالة.';return}const item={id:'MSG-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)).slice(0,8).toUpperCase(),name:'عميلة تجريبية',phone:'000000000',email:'',subject:isReport?'بلاغ تجريبي عن مشكلة':'استفسار تجريبي لخدمة العملاء',message:'رسالة اختبار من إعدادات العميلة؛ لم يُحفظ النص الفعلي أو أي بيانات شخصية.',type:isReport?'complaint':'contact',status:'new',at:Date.now(),reply:'',note:''};try{const old=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify([item,...(Array.isArray(old)?old:[])].slice(0,100)));f.reset();D?.clear('settings-'+name);s.textContent='تم إنشاء رسالة اختبار في صندوق الأدمن على نفس المتصفح؛ لم تُرسل رسالتكِ الفعلية.';}catch{s.textContent='تعذر حفظ المعاينة.'}},false,'settings-'+name);const hint=E('p','dks-form-status','معاينة فقط: تُحفظ مسودتكِ مؤقتًا في هذه الجلسة، ويُنشأ مثال محلي دون إرسال النص الفعلي أو بياناتكِ.');$('.dks-dialog-body .dks-form').prepend(hint);break;
+ case 'report':case 'support':supportMode=name;ui?.set('settings','support-open',name);buildForm(title,[['subject','الموضوع','text'],['message','الرسالة','textarea']],'إرسال', (v,s,f)=>submitLive('customer/settings/support',{...v,type:name==='report'?'complaint':'contact'},s,f,d=>{f.reset();D?.clear('settings-'+name);s.textContent=d.message+' '+d.reference;}),false,'settings-'+name);break;
  case 'faq':modal(title,'كيف أتابع طلبي؟ من صفحة طلباتي، اختاري تتبع الطلب.');break;
  default:modal(title,'لم تُنشر هذه السياسة بعد.');
  }}

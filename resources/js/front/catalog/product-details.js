@@ -7,7 +7,7 @@
  buy.addEventListener('click',async()=>{if(busy||!chosen())return;busy=true;render();try{await window.DarCart.change({variant_id:Number(chosen().value),qty,op:'add'});toast('تمت إضافة القطعة إلى الحقيبة.')}catch(e){toast(e.message)}finally{busy=false;render()}});
  function heart(on){fav.setAttribute('aria-pressed',String(on));fav.querySelector('i').className=on?'bi bi-heart-fill':'bi bi-heart'}
  document.addEventListener('DOMContentLoaded',()=>heart(window.DarCatalogFavorites?.read().includes(id)||false));
- fav.addEventListener('click',()=>heart(window.DarCatalogFavorites.toggle(id)));
+ fav.addEventListener('click',async()=>heart(await window.DarCatalogFavorites.toggle(id)));window.addEventListener('dar:favorites',()=>heart(window.DarCatalogFavorites.read().includes(id)));
  $('[data-share]').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);toast('تم نسخ الرابط.')}}catch{}});
  const gallery=[...root.querySelectorAll('[data-gallery-src]')];let index=0,start=null,swiped=false;
  function select(i){if(!gallery.length)return;index=(i+gallery.length)%gallery.length;photo.src=gallery[index].dataset.gallerySrc;gallery.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===index)))}

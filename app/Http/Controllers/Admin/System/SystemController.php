@@ -1,0 +1,105 @@
+<?php
+namespace App\Http\Controllers\Admin\System;
+
+use App\Http\Controllers\Controller;
+use App\Services\Admin\Accounts\AccountManager;
+use App\Services\Shared\Engagement\Media;
+use App\Services\Shared\Sales\SalesRules;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+final class SystemController extends Controller
+{
+    public const REGIONS=['أمانة العاصمة','صنعاء','عدن','تعز','إب','الحديدة','حضرموت','ذمار','لحج','أبين','الضالع','شبوة','مأرب','الجوف','حجة','صعدة','عمران','المحويت','ريمة','البيضاء','المهرة','سقطرى'];
+    public const PAGES=['about','faq','privacy','terms','shipping','returns'];
+    public function __construct(private AccountManager $accounts,private SalesRules $rules,private Media $media){}
+    private function perm(string $k):string{return match($k){'identity'=>'settings','delivery'=>'delivery','financial'=>'financial_settings','pages'=>'pages','notifications'=>'notifications',default=>abort(404)};}
+    private function put(string $key,mixed $data,$actor,string $type='json'):void{
+        $this->rules->put($key,$data,$actor,'إعدادات المتجر',$type);
+        if(str_starts_with($key,'notifications.')||str_starts_with($key,'backup.'))DB::table('store_settings')->where('setting_key',$key)->update(['is_public'=>false]);
+    }
+    public function read(Request $r,string $kind)
+    {
+        $this->accounts->require($r->user(),$this->perm($kind).'.view');
+        $data=$this->get($kind);return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))];
+    }
+    public function get(string $kind):array
+    {
+        if($kind==='identity')return app(\App\Services\Shared\System\StoreIdentity::class)->data();
+        if($kind==='pages')return collect(self::PAGES)->mapWithKeys(fn($p)=>[$p=>$this->rules->setting('pages.'.$p,[])])->all();
+        if($kind==='notifications')return $this->rules->setting('notifications.admin',[]);
+        if($kind==='delivery'){
+            $regions=DB::table('delivery_regions')->get();$areas=DB::table('delivery_areas')->get()->groupBy('region_id');$out=[];$flat=$this->rules->setting('delivery.flat_fee');
+            foreach(array_unique(array_merge(self::REGIONS,$regions->pluck('name')->all())) as $name){
+                $r=$regions->firstWhere('name',$name);$out[$name]=['enabled'=>(bool)($r->is_active??false),'fee'=>(float)($flat??$r->delivery_fee??0),'areas'=>$r?$areas->get($r->id,collect())->map(fn($a)=>['name'=>$a->name,'fee'=>(float)($flat??$a->delivery_fee??$r->delivery_fee),'enabled'=>(bool)$a->is_active])->all():[]];
+            }return ['delivery'=>(bool)$this->rules->setting('delivery.enabled',false),'pickup'=>(bool)$this->rules->setting('pickup.enabled',false),'pickupAddress'=>$this->rules->setting('pickup.location',''),'custom'=>(bool)$this->rules->setting('delivery.custom_schedule',false),'days'=>$this->rules->setting('delivery.days',[0,1,2,3,4,5,6]),'open'=>$this->rules->setting('delivery.open','08:00'),'close'=>$this->rules->setting('delivery.close','23:59'),'regions'=>$out];
+        }
+        if($kind==='financial'){
+            $w=DB::table('wallets')->orderBy('id')->get();$a=DB::table('wallet_accounts')->orderBy('id')->get();
+            $removed=$this->rules->setting('financial.archived',['wallets'=>[],'accounts'=>[]]);
+            return ['wallets'=>$w->reject(fn($v)=>in_array((string)$v->id,$removed['wallets']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'name'=>$v->name,'logo'=>$v->logo?(str_starts_with($v->logo,'wallets/')?$this->media->url($v->logo):asset($v->logo)):'','active'=>(bool)$v->is_active])->values()->all(),'accounts'=>$a->reject(fn($v)=>in_array((string)$v->id,$removed['accounts']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'wallet'=>(string)$v->wallet_id,'name'=>$v->account_name,'number'=>$v->account_number,'active'=>(bool)$v->is_active])->values()->all(),'rates'=>$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false])];
+        }abort(404);
+    }
+    public function save(Request $r,string $kind)
+    {
+        $perm=$this->perm($kind);
+        return $this->accounts->write($r,$perm.'.view',$perm.'.manage',function($actor)use($r,$kind){
+            if(in_array($kind,['financial','delivery'],true)){$version=$r->validate(['version'=>'required|string|size:64'])['version'];$current=hash('sha256',json_encode($this->get($kind),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));abort_unless(hash_equals($current,$version),409,'عُدلت الإعدادات من جلسة أخرى. أعيدي تحميل الصفحة.');}
+            if($kind==='identity'){
+                $d=$r->validate(['name'=>'required|string|max:100','logo'=>'nullable|string|max:2800000','icon'=>'nullable|string|max:2800000']);
+                $this->put('identity.store_name',trim($d['name']),$actor,'string');$this->put('identity.store_subtitle','',$actor,'string');
+                foreach(['logo','icon'] as $k)if(!empty($d[$k])&&str_starts_with($d[$k],'data:'))$this->put('identity.'.$k,$this->media->store($d[$k],'identity'),$actor,'string');
+            }elseif($kind==='pages'){
+                $d=$r->validate(['page'=>'required|in:'.implode(',',self::PAGES),'rows'=>'present|array|max:50','rows.*.title'=>'required|string|max:200','rows.*.text'=>'required|string|max:4000']);
+                $this->put('pages.'.$d['page'],$d['rows'],$actor);
+            }elseif($kind==='notifications'){
+                $d=$r->validate(['prefs'=>'required|array','prefs.*'=>'boolean']);$allowed=array_map(fn($k)=>'admin.'.$k,['orders','payments','stock','returns','messages','reviews']);
+                $this->put('notifications.admin',array_intersect_key($d['prefs'],array_flip($allowed)),$actor);
+            }elseif($kind==='delivery'){
+                $d=$r->validate(['delivery'=>'required|boolean','pickup'=>'required|boolean','pickupAddress'=>'nullable|string|max:180','custom'=>'required|boolean','days'=>'required|array|min:1|max:7','days.*'=>'integer|between:0,6','open'=>'required|date_format:H:i','close'=>'required|date_format:H:i|after:open','regions'=>'required|array|max:30','regions.*.enabled'=>'required|boolean','regions.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas'=>'present|array|max:80','regions.*.areas.*.name'=>'required|string|max:80','regions.*.areas.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas.*.enabled'=>'required|boolean']);
+                abort_unless($d['delivery']||$d['pickup'],422,'فعّلي طريقة استلام واحدة على الأقل.');
+                abort_if($d['pickup']&&!trim($d['pickupAddress']??''),422,'أدخلي عنوان الاستلام.');
+                abort_if($d['delivery']&&!collect($d['regions'])->contains(fn($v)=>$v['enabled']),422,'فعّلي محافظة واحدة على الأقل.');
+                $valid=array_unique(array_merge(self::REGIONS,DB::table('delivery_regions')->pluck('name')->all()));$fees=[];
+                foreach($d['regions'] as $name=>$v){
+                    abort_unless(in_array($name,$valid,true),422);
+                    $row=DB::table('delivery_regions')->where('name',$name)->first();
+                    $values=['name'=>$name,'is_active'=>$v['enabled'],'delivery_fee'=>$v['fee'],'updated_at'=>now()];
+                    if($row){$id=$row->id;DB::table('delivery_regions')->where('id',$id)->update($values);}else $id=DB::table('delivery_regions')->insertGetId($values+['code'=>'ye-'.substr(hash('sha256',$name),0,16),'created_at'=>now()]);
+                    if($v['enabled'])$fees[]=(float)$v['fee'];
+                    $names=[];foreach($v['areas'] as $a){$n=trim($a['name']);abort_if(in_array($n,$names,true)||!$n,422,'اسم المنطقة مكرر.');$names[]=$n;DB::table('delivery_areas')->updateOrInsert(['region_id'=>$id,'name'=>$n],['delivery_fee'=>$a['fee'],'is_active'=>$a['enabled'],'updated_at'=>now()]);if($a['enabled']&&$v['enabled'])$fees[]=(float)$a['fee'];}
+                    DB::table('delivery_areas')->where('region_id',$id)->whereNotIn('name',$names)->update(['is_active'=>false,'updated_at'=>now()]);
+                }
+                foreach(['delivery.enabled'=>$d['delivery'],'pickup.enabled'=>$d['pickup'],'pickup.location'=>trim($d['pickupAddress']??''),'delivery.custom_schedule'=>$d['custom'],'delivery.days'=>array_values(array_unique($d['days'])),'delivery.open'=>$d['open'],'delivery.close'=>$d['close'],'delivery.flat_fee'=>count(array_unique($fees))===1?reset($fees):null] as $key=>$v)$this->put($key,$v,$actor,is_bool($v)?'boolean':(is_string($v)?'string':'json'));
+            }else{
+                $d=$r->validate(['wallets'=>'present|array|max:100','wallets.*.id'=>'required|string|max:100','wallets.*.name'=>'required|string|max:70','wallets.*.logo'=>'nullable|string|max:2800000','wallets.*.active'=>'required|boolean','accounts'=>'present|array|max:200','accounts.*.id'=>'required|string|max:100','accounts.*.wallet'=>'required|string|max:100','accounts.*.name'=>'required|string|max:80','accounts.*.number'=>'required|regex:/^[0-9]{1,9}$/','accounts.*.active'=>'required|boolean','rates'=>'required|array','rates.currency'=>'required|in:YER,SAR,USD','rates.auto'=>'required|boolean','rates.northUsd'=>'nullable|numeric|min:0.01|max:100000','rates.northSar'=>'nullable|numeric|min:0.01|max:100000','rates.southUsd'=>'nullable|numeric|min:0.01|max:100000','rates.southSar'=>'nullable|numeric|min:0.01|max:100000']);
+                abort_if($d['rates']['auto'],422,'مصدر أسعار الصرف التلقائي غير مربوط. استخدمي الأسعار اليدوية.');
+                $map=[];$walletIds=[];$accountIds=[];
+                foreach($d['wallets'] as $w){
+                    abort_if(isset($map[$w['id']]),422);
+                    $old=ctype_digit($w['id'])?DB::table('wallets')->where('id',$w['id'])->first():null;
+                    $logo=$w['logo']??null;$path=$logo&&str_starts_with($logo,'data:')?$this->media->store($logo,'wallets'):($old->logo??null);
+                    $values=['name'=>$w['name'],'logo'=>$path,'is_active'=>$w['active'],'updated_at'=>now()];
+                    if($old){DB::table('wallets')->where('id',$old->id)->update($values);$id=$old->id;}else $id=DB::table('wallets')->insertGetId($values+['code'=>'wallet-'.Str::random(16),'created_at'=>now()]);
+                    $map[$w['id']]=$id;$walletIds[]=$id;
+                }
+                foreach($d['accounts'] as $a){
+                    abort_unless(isset($map[$a['wallet']]),422,'المحفظة غير متاحة.');$wid=$map[$a['wallet']];
+                    $existing=ctype_digit($a['id'])?DB::table('wallet_accounts')->where('id',$a['id'])->first():null;
+                    $duplicate=DB::table('wallet_accounts')->where('wallet_id',$wid)->where('account_number',$a['number']);if($existing)$duplicate->where('id','!=',$existing->id);
+                    if(!$existing)$existing=$duplicate->first();else abort_if($duplicate->exists(),422,'الحساب موجود مسبقًا.');
+                    $values=['wallet_id'=>$wid,'account_name'=>$a['name'],'account_number'=>$a['number'],'is_active'=>$a['active'],'updated_at'=>now()];
+                    if($existing){DB::table('wallet_accounts')->where('id',$existing->id)->update($values);$id=$existing->id;}else $id=DB::table('wallet_accounts')->insertGetId($values+['created_at'=>now()]);
+                    $accountIds[]=$id;
+                }
+                $aw=DB::table('wallets')->whereNotIn('id',$walletIds)->pluck('id')->map(fn($id)=>(string)$id)->all();$aa=DB::table('wallet_accounts')->whereNotIn('id',$accountIds)->pluck('id')->map(fn($id)=>(string)$id)->all();
+                DB::table('wallets')->whereIn('id',$aw)->update(['is_active'=>false,'updated_at'=>now()]);DB::table('wallet_accounts')->whereIn('id',$aa)->update(['is_active'=>false,'updated_at'=>now()]);
+                $this->put('financial.archived',['wallets'=>$aw,'accounts'=>$aa],$actor);$oldRates=$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false]);$rates=$d['rates'];unset($oldRates['updated']);if($oldRates!=$rates)$this->put('financial.rates',array_merge($rates,['updated'=>now()->toISOString()]),$actor);
+            }
+            $this->rules->audit($r,$actor,'system.'.$kind,'store_settings',0,'تحديث إعدادات النظام');
+            $data=$this->get($kind);return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))];
+        });
+    }
+    public function publicMedia(string $encoded){$path=base64_decode(strtr($encoded,'-_','+/'),true);abort_unless($path&&preg_match('~^(identity|wallets)/~',$path),404);return $this->media->response($path);}
+}

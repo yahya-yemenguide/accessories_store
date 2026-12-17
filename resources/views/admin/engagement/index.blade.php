@@ -1,6 +1,8 @@
-<div id="dkEngagement" dir="rtl">
+@php($engPerm=app(\App\Services\Admin\Auth\AdminAccess::class)->permissions(auth()->user()))
+<div id="dkEngagement" dir="rtl" data-review="{{ in_array('reviews.view',$engPerm,true)?1:0 }}" data-chat="{{ in_array('chat.view',$engPerm,true)?1:0 }}" data-support="{{ in_array('support.view',$engPerm,true)?1:0 }}">
 @include('admin.components.section-portal', ['portalTitle'=>'تفاعل العميلات','portalIcon'=>'chat-dots','portalItems'=>[['heart-fill','آراء العميلات'],['star','التقييمات والتعليقات'],['chat-dots','المحادثات']]])
-@include('admin.opinions.index')
-@include('admin.reviews.index')
-@include('admin.chat.index')
+@if(in_array('reviews.view',$engPerm,true)) @include('admin.opinions.index') @endif
+@if(in_array('reviews.view',$engPerm,true)) @include('admin.reviews.index') @endif
+@if(in_array('chat.view',$engPerm,true)||in_array('support.view',$engPerm,true)) @include('admin.chat.index') @endif
 </div>
+<script>(()=>{const r=document.getElementById('dkEngagement'),nodes=[...r.querySelectorAll('.dsp-node')];const allowed=[r.dataset.review==='1',r.dataset.review==='1',r.dataset.chat==='1'||r.dataset.support==='1'];nodes.forEach((n,i)=>n.hidden=!allowed[i]);const first=allowed.indexOf(true);if(first>=0){nodes[first]?.click();const chat=r.querySelector('#rvChat');if(chat)chat.hidden=first!==2;}})();</script>

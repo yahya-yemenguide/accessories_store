@@ -69,6 +69,28 @@ Route::prefix('admin/marketing-management')->middleware(RequireAccountManagement
     Route::get('strip',[$c,'strip']);
     Route::post('strip',[$c,'saveStrip'])->block(60,60);
 });
+Route::prefix('admin/engagement-live')->middleware(RequireAccountManagement::class)->group(function(){
+    $c=\App\Http\Controllers\Admin\Engagement\EngagementController::class;
+    Route::get('chat',[$c,'chat']); Route::post('chat/{id}',[$c,'chatAction'])->whereNumber('id')->block(60,60);
+    Route::get('chat/{id}/orders',[$c,'chatOrders'])->whereNumber('id');
+    Route::post('templates',[$c,'templates'])->block(60,60);
+    Route::get('reviews',[$c,'reviews']); Route::post('reviews/{id}',[$c,'reviewAction'])->whereNumber('id')->block(60,60);
+    Route::get('tickets',[$c,'tickets']); Route::post('tickets/{id}',[$c,'ticketAction'])->whereNumber('id')->block(60,60);
+});
+Route::prefix('admin/system-live')->middleware(RequireAccountManagement::class)->group(function(){
+    $c=\App\Http\Controllers\Admin\System\SystemController::class;
+    Route::get('{kind}',[$c,'read'])->whereIn('kind',['identity','delivery','financial','pages','notifications']);
+    Route::post('{kind}',[$c,'save'])->whereIn('kind',['identity','delivery','financial','pages','notifications'])->block(60,60);
+});
+Route::prefix('admin/backup-live')->middleware(RequireAccountManagement::class)->group(function(){
+    $c=\App\Http\Controllers\Admin\System\BackupController::class;
+    Route::get('state',[$c,'state']);Route::post('create',[$c,'create'])->block(60,60);Route::post('auto',[$c,'auto'])->block(60,60);
+    Route::get('{id}/download',[$c,'download'])->whereNumber('id');Route::post('{id}/delete',[$c,'remove'])->whereNumber('id')->block(60,60);
+});
+Route::prefix('admin/dashboard-live')->middleware(RequireAccountManagement::class)->group(function(){
+    $c=\App\Http\Controllers\Admin\Dashboard\LiveDashboardController::class;
+    Route::get('data',[$c,'data']); Route::get('notifications',[$c,'notifications']); Route::post('notifications/read',[$c,'read']);
+});
 Route::middleware(RequireAdminAccount::class)->group(function () {
     Route::get('/admin/notifications',[DashboardController::class,'notifications'])->name('admin.notifications');
     Route::get('/admin/{section?}',[DashboardController::class,'index'])->name('admin.preview');
