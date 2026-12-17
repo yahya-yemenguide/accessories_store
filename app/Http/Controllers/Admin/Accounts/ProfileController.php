@@ -20,7 +20,7 @@ final class ProfileController extends Controller
     {
         return ['name'=>$u->name,'email'=>$u->email,'phone'=>$u->phone,'verified'=>$u->email_verified_at!==null,
             'last_login_at'=>$u->last_login_at?->toIso8601String(),'avatar'=>$this->avatarPath($u->avatar)?route('admin.management.avatar',['v'=>sha1($u->avatar)]):null,
-            'role'=>DB::table('roles')->where('id',$u->role_id)->value('name')];
+            'role'=>$this->m->owner($u)?'الأدمن':DB::table('roles')->where('id',$u->role_id)->value('name')];
     }
     public function show(Request $r){return response()->json($this->presentation($r->user()));}
     public function update(Request $r)

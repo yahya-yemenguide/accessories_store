@@ -49,7 +49,7 @@ final class AccountManager
     {
         return DB::transaction(function()use($r,$view,$manage,$work){
             $owner=DB::table('roles')->where('code','owner')->lockForUpdate()->first();
-            abort_unless($owner,503,'دور المالك غير موجود.');
+            abort_unless($owner,503,'دور الأدمن غير موجود.');
             $actor=User::query()->lockForUpdate()->find($r->user()->id);
             abort_unless($actor && $this->status->staff($actor) && $this->status->active($actor) &&
                 !$actor->must_change_password && $actor->email_verified_at &&

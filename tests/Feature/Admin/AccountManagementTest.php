@@ -66,6 +66,76 @@ final class AccountManagementTest extends TestCase
         $this->patchJson($this->base.'/employees/'.$created['id'].'/status',['active'=>false])->assertForbidden();
         $this->putJson($this->base.'/employees/'.$created['id'],['first'=>'New','last'=>'Staff','username'=>'newstaff','email'=>'newstaff@example.com','role_id'=>2])->assertForbidden();
     }
+    public function test_roles_use_eight_per_page_and_search_all_records(): void
+    {
+        for($i=10;$i<20;$i++)DB::table('roles')->insert(['id'=>$i,'code'=>'custom_test_'.$i,'name'=>'دور '.$i,'status_id'=>3,'is_system'=>false]);
+        $this->loginAs($this->owner);
+        $first=$this->getJson($this->base.'/roles?page=1')->assertOk()->json();
+        $this->assertCount(8,$first['items']);
+        $this->assertGreaterThan(8,$first['total']);
+        $this->assertGreaterThan(1,$first['pages']);
+        $second=$this->getJson($this->base.'/roles?page=2')->assertOk()->json();
+        $this->assertEmpty(array_intersect(array_column($first['items'],'id'),array_column($second['items'],'id')));
+        $filtered=$this->getJson($this->base.'/roles?q='.urlencode('دور 19'))->assertOk()->json();
+        $this->assertSame(1,$filtered['total']);
+        $this->assertSame(19,$filtered['items'][0]['id']);
+        $this->assertSame($first['metrics'],$filtered['metrics']);
+    }
+    public function test_audit_label_subject_filter_and_pagination_do_not_expose_auth_payloads(): void
+    {
+        $this->loginAs($this->owner);
+        for($i=0;$i<10;$i++)DB::table('audit_logs')->insert([
+            'actor_id'=>$this->owner->id,'action_code'=>$i===0?'auth.login_otp':'auth.login',
+            'entity_type'=>'users','entity_id'=>$this->owner->id,'description'=>'auth.login',
+            'result'=>'success','created_at'=>now(),'old_values'=>json_encode(['sensitive_dummy'=>'not returned'])
+        ]);
+        $data=$this->getJson($this->base.'/audit?page=1')->assertOk()->json();
+        $this->assertCount(8,$data['items']);$this->assertSame(10,$data['total']);
+        $filtered=$this->getJson($this->base.'/audit?q='.urlencode('التحقق من رمز تسجيل الدخول'))->assertOk()->json();
+        $this->assertSame(1,$filtered['total']);
+        $this->assertSame('التحقق من رمز تسجيل الدخول',$filtered['items'][0]['label']);
+        $this->assertSame($this->owner->name,$filtered['items'][0]['entity_name']);
+        $this->assertNull($filtered['items'][0]['old_values']);
+        $this->assertSame(10,$filtered['metrics'][0]);
+    }
+    public function test_audit_groups_real_accounts_and_scopes_history_without_duplicate_events(): void
+    {
+        $employee=$this->newUser('staff','employee',2);
+        $customer=$this->newUser('buyer','customer',null);
+        $this->loginAs($this->owner);
+        foreach([
+            [$this->owner->id,'auth.login','users',$this->owner->id],
+            [$this->owner->id,'admin.accounts.employee.updated','users',$employee->id],
+            [$employee->id,'auth.logout','users',$employee->id],
+            [null,'auth.login_failed','users',null],
+        ] as [$actor,$action,$entity,$id])DB::table('audit_logs')->insert([
+            'actor_id'=>$actor,'action_code'=>$action,'entity_type'=>$entity,'entity_id'=>$id,
+            'description'=>$action,'result'=>$actor?'success':'failed','created_at'=>now(),
+        ]);
+        $data=$this->getJson($this->base.'/audit?view=accounts')->assertOk()->json();
+        $byId=collect($data['items'])->keyBy('id');
+        $this->assertSame(3,$data['total']);
+        $this->assertSame($this->owner->id,$data['items'][0]['id']);
+        $this->assertSame('الأدمن',$byId[$this->owner->id]['role']);
+        $this->assertSame(2,$byId[$this->owner->id]['operations_count']);
+        $this->assertSame(2,$byId[$employee->id]['operations_count']);
+        $this->assertSame(0,$byId[$customer->id]['operations_count']);
+        $this->assertSame(4,$data['metrics'][0]);
+        $this->assertSame(1,$data['unassigned_count']);
+        $employeeHistory=$this->getJson($this->base.'/audit?account='.$employee->id)->assertOk()->json();
+        $this->assertSame(2,$employeeHistory['total']);
+        $this->assertSame(2,$employeeHistory['account_total']);
+        $this->assertSame(['performed','affected'],array_column($employeeHistory['items'],'relation'));
+        $this->assertNotContains('auth.login',array_column($employeeHistory['items'],'action_code'));
+        $this->getJson($this->base.'/audit?account='.$customer->id)->assertOk()->assertJsonPath('total',0);
+        $this->getJson($this->base.'/audit?account=unassigned')->assertOk()->assertJsonPath('total',1)->assertJsonPath('items.0.label','محاولة تسجيل دخول فاشلة');
+        $this->getJson($this->base.'/audit?view=accounts&kind=employee')->assertOk()->assertJsonPath('total',1);
+        $this->getJson($this->base.'/audit?view=accounts&q='.urlencode('الأدمن'))->assertOk()->assertJsonPath('total',1);
+        $this->getJson($this->base.'/roles')->assertOk()->assertJsonFragment(['name'=>'الأدمن','code'=>'owner']);
+        $this->loginAs($employee);
+        $this->getJson($this->base.'/audit?view=accounts')->assertForbidden();
+    }
+
     public function test_guest_and_customer_cannot_access_admin_api(): void
     {
         $this->getJson($this->base.'/roles')->assertUnauthorized();

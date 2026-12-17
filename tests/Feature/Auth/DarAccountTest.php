@@ -77,6 +77,68 @@ final class DarAccountTest extends TestCase
         $this->postJson(route('auth.force-password'),$data)->assertOk()->assertJsonPath('stage','done');
         $this->assertAuthenticatedAs($u);$this->assertTrue(Hash::check($data['password'],$u->fresh()->password));$this->assertFalse($u->fresh()->must_change_password);$this->assertNotNull($u->fresh()->email_verified_at);
     }
+    public function test_admin_verifies_email_once_then_logs_in_with_password_from_another_browser(): void
+    {
+        $u=$this->account(true,false,false);
+        $credentials=['identifier'=>'admin','password'=>'Testing-only-2026!'];
+        $this->postJson(route('auth.login'),$credentials,['User-Agent'=>'First browser'])->assertOk()->assertJsonPath('stage','login-verify');
+        $this->assertGuest();
+        $this->postJson(route('auth.verify'),['code'=>$this->code(LoginVerification::class)])->assertOk()->assertJsonPath('stage','done');
+        $this->assertAuthenticatedAs($u);
+        $verified=DB::table('users')->where('id',$u->id)->value('email_verified_at');
+        $this->assertNotNull($verified);
+        $this->postJson(route('auth.logout'))->assertOk();
+        $this->assertGuest();
+        $this->postJson(route('auth.login'),$credentials,['User-Agent'=>'Different browser'])->assertOk()->assertJsonPath('stage','done');
+        $this->assertAuthenticatedAs($u);
+        $this->assertSame($verified,DB::table('users')->where('id',$u->id)->value('email_verified_at'));
+        Mail::assertSent(LoginVerification::class,1);
+        $this->assertSame(1,DB::table('verification_codes')->where('user_id',$u->id)->where('purpose','login')->count());
+        $this->postJson(route('auth.logout'))->assertOk();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Incorrect-password'])->assertUnprocessable();
+        $this->assertGuest();
+    }
+
+    public function test_already_verified_admin_still_needs_valid_password_and_active_status(): void
+    {
+        $u=$this->account(true,false,true);
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'wrong'])->assertUnprocessable();
+        $this->assertGuest();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertOk()->assertJsonPath('stage','done');
+        $this->assertAuthenticatedAs($u);
+        $this->postJson(route('auth.logout'))->assertOk();
+        $u->status_id=2;$u->save();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertForbidden();
+        $this->assertGuest();
+        Mail::assertNothingSent();
+    }
+
+    public function test_verified_employee_still_requires_login_code(): void
+    {
+        DB::table('roles')->insert(['id'=>2,'code'=>'staff','status_id'=>3]);
+        DB::table('role_permissions')->insert(['role_id'=>2,'permission_id'=>1]);
+        $u=$this->account(true,false,true);$u->account_type='employee';$u->role_id=2;$u->save();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertOk()->assertJsonPath('stage','login-verify');
+        $this->assertGuest();
+        Mail::assertSent(LoginVerification::class,1);
+    }
+
+    public function test_verified_admin_password_recovery_requires_its_separate_code(): void
+    {
+        $u=$this->account(true,false,true);
+        $data=['password'=>'New-recovery-2026!','password_confirmation'=>'New-recovery-2026!'];
+        $this->postJson(route('auth.recovery.reset'),$data)->assertUnprocessable();
+        $this->postJson(route('auth.recovery.start'),['email'=>$u->email])->assertOk()->assertJsonPath('stage','reset-verify');
+        $this->assertGuest();
+        Mail::assertSent(AccountCode::class,1);
+        $this->postJson(route('auth.recovery.verify'),['code'=>$this->code()])->assertOk()->assertJsonPath('stage','reset');
+        $this->postJson(route('auth.recovery.reset'),$data)->assertOk()->assertJsonPath('stage','login');
+        $this->assertGuest();
+        $this->postJson(route('auth.login'),['identifier'=>'admin','password'=>$data['password']])->assertOk()->assertJsonPath('stage','done');
+        $this->assertAuthenticatedAs($u);
+        Mail::assertNotSent(LoginVerification::class);
+    }
+
     public function test_existing_pending_customer_can_activate_after_password_and_email_proof(): void
     {
         $u=$this->account(false,false,false);
@@ -133,7 +195,7 @@ final class DarAccountTest extends TestCase
     }
     public function test_failed_resend_preserves_previous_code_and_flow(): void
     {
-        $this->account(true,false,true);
+        $this->account(true,false,false);
         $first=$this->postJson(route('auth.login'),['identifier'=>'admin','password'=>'Testing-only-2026!'])->assertOk();
         $flow=$first->json('flow_id');$old=DB::table('verification_codes')->first();$code=$this->code(LoginVerification::class);
         $this->travel(46)->seconds();
@@ -182,7 +244,7 @@ final class DarAccountTest extends TestCase
 
     private function setupData(): array
     {
-        return ['setup_key'=>str_repeat('a',64),'name'=>'Owner setup','username'=>'newowner','email'=>'setup-owner@example.test','password'=>'Temporary-only-2026!','password_confirmation'=>'Temporary-only-2026!'];
+        return ['setup_key'=>str_repeat('a',64),'name'=>'Owner setup','username'=>'newowner','email'=>'setup-owner@example.test','password'=>'Chosen-password-2026!','password_confirmation'=>'Chosen-password-2026!'];
     }
 
     public function test_web_setup_is_disabled_without_configured_secret(): void
@@ -220,7 +282,7 @@ final class DarAccountTest extends TestCase
         $this->postJson(route('auth.setup.store'),$data+['role_id'=>999,'account_type'=>'customer','email_verified_at'=>now()])->assertOk()->assertJsonPath('setup_complete',true);
         $this->assertGuest();
         $owner=User::where('username','newowner')->sole();
-        $this->assertSame('admin',$owner->account_type);$this->assertSame(1,$owner->role_id);$this->assertNull($owner->email_verified_at);$this->assertTrue($owner->must_change_password);
+        $this->assertSame('admin',$owner->account_type);$this->assertSame(1,$owner->role_id);$this->assertNull($owner->email_verified_at);$this->assertFalse($owner->must_change_password);
         $this->assertTrue(Hash::check($data['password'],$owner->password));$this->assertSame($hash,$customer->fresh()->password);
         $this->assertDatabaseHas('store_settings',['setting_key'=>'system.owner_initialized','is_public'=>false]);
         $this->get(route('auth.setup'))->assertNotFound();
@@ -228,6 +290,26 @@ final class DarAccountTest extends TestCase
         $owner->forceDelete();
         $this->postJson(route('auth.setup.store'),$data)->assertNotFound();
         $this->assertSame(1,User::count());
+    }
+
+    public function test_new_owner_keeps_chosen_password_and_enters_dashboard_after_email_proof(): void
+    {
+        $data=$this->setupData();
+        config(['dar-owner.setup_key_hash'=>hash('sha256',$data['setup_key'])]);
+        $this->postJson(route('auth.setup.store'),$data+['must_change_password'=>true])->assertOk()->assertJsonPath('setup_complete',true);
+        $owner=User::where('username',$data['username'])->sole();
+        $originalHash=$owner->password;
+        $this->assertFalse($owner->must_change_password);
+        $this->assertNull($owner->email_verified_at);
+        $this->assertGuest();
+        $this->postJson(route('auth.login'),['identifier'=>$data['username'],'password'=>$data['password']])->assertOk()->assertJsonPath('stage','login-verify');
+        $this->assertGuest();
+        $this->postJson(route('auth.verify'),['code'=>$this->code(LoginVerification::class)])->assertOk()->assertJsonPath('stage','done')->assertJsonPath('redirect',route('admin.preview',['section'=>'dashboard']));
+        $this->assertAuthenticatedAs($owner);
+        $this->assertNotNull($owner->fresh()->email_verified_at);
+        $this->assertFalse($owner->fresh()->must_change_password);
+        $this->assertSame($originalHash,$owner->fresh()->password);
+        $this->assertTrue(Hash::check($data['password'],$owner->fresh()->password));
     }
 
     public function test_setup_refuses_existing_owner_and_backfills_permanent_seal(): void

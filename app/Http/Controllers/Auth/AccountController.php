@@ -111,7 +111,10 @@ final class AccountController extends Controller
         }
         RateLimiter::clear($key);
         $this->accounts->begin($r);
-        if ($this->accounts->access->staff($u)) {
+        // Verified administrator: password login on any device, using stored email proof.
+        // Unverified administrator and employees still require their email code.
+        if ($this->accounts->access->staff($u)
+            && ($u->account_type !== 'admin' || !$u->email_verified_at)) {
             return response()->json($this->accounts->issue($r,$this->accounts->userState($u,'login','login-verify')));
         }
         if ($this->accounts->activatable($u)) {
@@ -223,7 +226,7 @@ final class AccountController extends Controller
             if ($this->accounts->activatable($u)) {
                 $u->email_verified_at=now();$u->status_id=$this->accounts->activeId();
             }
-            // Staff must still complete login OTP and any mandatory first-password change.
+            // Password recovery still requires its own code; normal login and mandatory password changes remain enforced.
             $this->accounts->changePassword($u,$data['password']);
             return $u;
         });
