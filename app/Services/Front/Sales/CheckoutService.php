@@ -1,0 +1,100 @@
+<?php
+namespace App\Services\Front\Sales;
+
+use App\Models\User;
+use App\Services\Shared\Sales\SalesRules;
+use App\Services\Shared\Catalog\CartService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
+
+final class CheckoutService
+{
+    public function __construct(private SalesRules $rules,private CartService $cart){}
+    public function data(Request $r):array {
+        $u=$r->user();$this->cart->mergeGuest($r);
+        return $this->rules->choices()+['items'=>$this->cart->state($r)['items'],'recipient'=>$u->name,'phone'=>$u->phone??'',
+            'addresses'=>DB::table('customer_addresses')->where('user_id',$u->id)->orderByDesc('is_default')->get()];
+    }
+    public function submit(Request $r,array $d):object {
+        $u=$r->user();$this->cart->mergeGuest($r);$proof=null;
+        if($d['payMode']==='transfer'&&$r->hasFile('paymentProof')){$proof=$r->file('paymentProof')->store('sales/proofs','local');if(!$proof)$this->rules->fail('تعذر حفظ إثبات الحوالة.');}
+        try{
+            $result=DB::transaction(function()use($u,$d,$proof){
+                DB::table('users')->where('id',$u->id)->lockForUpdate()->first();
+                $key=hash('sha256',$u->id.':'.$d['key']);
+                if($prior=DB::table('orders')->where('user_id',$u->id)->where('idempotency_key',$key)->first())return [$prior,false];
+                $opts=$this->rules->choices();
+                $delivery=$d['deliveryMethod'];$method=$d['payMode'];
+                if(!$opts[$delivery]||!$opts[$method])$this->rules->fail('طريقة الاستلام أو الدفع غير متاحة حاليًا.');
+                $cart=DB::table('carts')->where('user_id',$u->id)->where('status_id',$this->rules->id('carts','active'))->orderByDesc('id')->lockForUpdate()->first();
+                if(!$cart)$this->rules->fail('الحقيبة فارغة.');
+                $lines=DB::table('cart_items')->where('cart_id',$cart->id)->where('is_selected',true)->orderBy('variant_id')->lockForUpdate()->get();
+                if($lines->isEmpty())$this->rules->fail('اختاري قطعًا من الحقيبة.');
+                $rows=[];$subtotal=0;
+                foreach($lines as $line){
+                    $v=DB::table('product_variants')->where('id',$line->variant_id)->lockForUpdate()->first();
+                    $product=$v?($this->rules->catalog->products(true,(int)$v->product_id)[0]??null):null;
+                    $option=$product?collect($product['variants'])->firstWhere('id',(int)$v->id):null;
+                    if(!$option||$line->quantity<1||$line->quantity>$option['available'])$this->rules->fail('إحدى القطع المختارة غير متاحة بالكمية المطلوبة.');
+                    $p=DB::table('products')->where('id',$v->product_id)->first();
+                    $price=$this->rules->minor($v->selling_price??$p->selling_price);$cost=$this->rules->minor($v->cost_price??$p->cost_price);
+                    // Bounds check before arithmetic to avoid integer overflow.
+                    if($price>intdiv(99999999999999,max(1,(int)$line->quantity)))$this->rules->fail('قيمة الطلب تتجاوز الحد المسموح.');
+                    $total=$price*(int)$line->quantity;$subtotal+=$total;
+                    if($subtotal>99999999999999)$this->rules->fail('قيمة الطلب تتجاوز الحد المسموح.');
+                    $image=DB::table('product_images')->where('product_id',$v->product_id)->where(fn($q)=>$q->where('variant_id',$v->id)->orWhereNull('variant_id'))->orderByRaw('CASE WHEN variant_id IS NOT NULL THEN 0 ELSE 1 END')->orderByDesc('is_primary')->value('image_path');
+                    $rows[]=['variant_id'=>$v->id,'product_name'=>$product['name'],'sku_snapshot'=>$v->sku,'color_name'=>$option['color'],'size_name'=>$option['size'],'image_path_snapshot'=>$image,'quantity'=>$line->quantity,'unit_cost'=>$this->rules->amount($cost),'unit_price'=>$this->rules->amount($price),'discount_amount'=>0,'line_total'=>$this->rules->amount($total),'is_gift'=>false,'created_at'=>now(),'updated_at'=>now()];
+                }
+                $fee=0;$address=null;$addressId=null;$region=null;$area=null;$pickup=null;
+                if($delivery==='delivery'){
+                    if(!empty($d['savedAddress'])){
+                        $saved=DB::table('customer_addresses')->where('user_id',$u->id)->where('id',$d['savedAddress'])->first();if(!$saved)$this->rules->fail('العنوان غير موجود.');
+                        $region=(int)$saved->region_id;$area=$saved->area_id;$addressId=$saved->id;
+                        $address=['city'=>$saved->city,'district'=>$saved->district,'street'=>$saved->street,'landmark'=>$saved->landmark,'notes'=>$saved->notes];
+                    }else{
+                        $region=(int)($d['governorate']??0);$area=!empty($d['area'])?(int)$d['area']:null;
+                        if(!trim($d['city']??'')||!trim($d['district']??''))$this->rules->fail('أكملي عنوان التوصيل.');
+                        $address=['city'=>$d['city'],'district'=>$d['district'],'street'=>$d['street']??null,'landmark'=>$d['landmark']??null,'notes'=>$d['addressExtra']??null];
+                        $this->rules->fee($region);
+                        if($area&&!DB::table('delivery_areas')->where('id',$area)->where('region_id',$region)->where('is_active',1)->exists())$this->rules->fail('المديرية غير متاحة.');
+                        if(!empty($d['saveAddress']))$addressId=DB::table('customer_addresses')->insertGetId($address+['user_id'=>$u->id,'label'=>$d['label']??'عنوان التوصيل','country'=>'اليمن','region_id'=>$region,'area_id'=>$area,'is_default'=>false,'created_at'=>now(),'updated_at'=>now()]);
+                    }
+                    $fee=$this->rules->fee($region);
+                    if($area&&!DB::table('delivery_areas')->where('id',$area)->where('region_id',$region)->where('is_active',1)->exists())$this->rules->fail('المديرية غير متاحة.');
+                    $address['region']=DB::table('delivery_regions')->where('id',$region)->value('name');
+                    $address['area']=$area?DB::table('delivery_areas')->where('id',$area)->value('name'):null;
+                }else $pickup=$opts['pickup_location'];
+                $requested=null;if($d['scheduleMode']==='custom'){
+                    if(!$opts['custom']||empty($d['requestedDate'])||empty($d['requestedTime']))$this->rules->fail('اختيار الموعد غير متاح.');
+                    $requested=Carbon::parse($d['requestedDate'].' '.$d['requestedTime'],'Asia/Aden');
+                    if($requested->lte(now('Asia/Aden')))$this->rules->fail('اختاري موعدًا مستقبليًا.');
+                    $requested=$requested->setTimezone(config('app.timezone'))->toDateTimeString();
+                }
+                $total=$subtotal+$fee;
+                if($this->rules->minor($d['expected_total'])!==$total)$this->rules->fail('تغير الإجمالي أو رسوم التوصيل. حدّثي الصفحة قبل تأكيد الطلب.');
+                $wallet=null;$ref=null;if($method==='transfer'){
+                    $wallet=collect($opts['wallets'])->firstWhere('id',(int)($d['wallet']??0));$ref=trim($d['transferReference']??'');
+                    if(!$wallet||!$proof||!$ref||empty($d['transferConfirmed']))$this->rules->fail('أكملي بيانات وإثبات التحويل.');
+                    if(DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->exists())$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
+                }
+                $oid=DB::table('orders')->insertGetId(['order_number'=>$this->rules->reference('DK'),'user_id'=>$u->id,'source_cart_id'=>$cart->id,'status_id'=>$this->rules->id('orders','review'),'payment_status_id'=>$this->rules->id('order_payment',$method==='cash'?'unpaid':'pending_review'),'payment_method'=>$method,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>$this->rules->amount($subtotal),'delivery_fee'=>$this->rules->amount($fee),'grand_total'=>$this->rules->amount($total),'notes'=>$d['notes']??null,'idempotency_key'=>$key,'delivery_method'=>$delivery,'customer_address_id'=>$addressId,'recipient_name'=>$d['recipient_name'],'recipient_phone'=>$d['recipient_phone'],'region_id'=>$region,'area_id'=>$area,'address_snapshot'=>$address?json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'schedule_mode'=>$d['scheduleMode'],'requested_at'=>$requested,'pickup_location'=>$pickup,'created_at'=>now(),'updated_at'=>now()]);
+                foreach($rows as $row){$item=DB::table('order_items')->insertGetId($row+['order_id'=>$oid]);$this->rules->reserve($row['variant_id'],(int)$row['quantity'],$item);}
+                $this->rules->history('order_status_history','order_id',$oid,null,$this->rules->id('orders','review'),$u->id,'تم تقديم الطلب');
+                if($method==='transfer'){
+                    $pid=DB::table('payments')->insertGetId(['order_id'=>$oid,'attempt_number'=>1,'wallet_account_id'=>$wallet->id,'method'=>'transfer','status_id'=>$this->rules->id('payments','pending_review'),'amount'=>$this->rules->amount($total),'currency_code'=>'YER','transfer_reference'=>$ref,'proof_path'=>$proof,'wallet_name_snapshot'=>$wallet->name,'account_number_snapshot'=>$wallet->account_number,'submitted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+                    $this->rules->history('payment_status_history','payment_id',$pid,null,$this->rules->id('payments','pending_review'),$u->id);
+                }
+                DB::table('cart_items')->whereIn('id',$lines->pluck('id'))->delete();
+                if(!DB::table('cart_items')->where('cart_id',$cart->id)->exists())DB::table('carts')->where('id',$cart->id)->update(['status_id'=>$this->rules->id('carts','converted'),'updated_at'=>now()]);
+                $order=DB::table('orders')->where('id',$oid)->first();
+                $this->rules->notify($order,'تم تسجيل طلبك','طلبك '.$order->order_number.' بانتظار تأكيد المتجر.');
+                return [$order,true];
+            },3);
+            if(!$result[1]&&$proof)Storage::disk('local')->delete($proof);
+            return $result[0];
+        }catch(\Throwable $e){if($proof)Storage::disk('local')->delete($proof);throw $e;}
+    }
+}

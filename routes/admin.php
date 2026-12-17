@@ -46,6 +46,16 @@ Route::prefix('admin/store-management')->name('admin.store.')->middleware(Requir
     Route::delete('{kind}/{id}',[$controller,'archive'])->whereIn('kind',['categories','products'])->whereNumber('id')->name('archive')->block(60,60);
 });
 
+Route::prefix('admin/sales-management')->name('admin.sales.')->middleware(RequireAccountManagement::class)->group(function(){
+    $c=\App\Http\Controllers\Admin\Sales\SalesController::class;
+    Route::get('state',[$c,'index'])->name('state');
+    Route::post('orders/{id}',[$c,'action'])->whereNumber('id')->block(60,60);
+    Route::post('orders/{id}/return',[$c,'createReturn'])->whereNumber('id')->block(60,60);
+    Route::get('replacements',[$c,'replacements']);
+    Route::post('settings',[$c,'settings'])->name('settings')->block(60,60);
+    Route::get('proof/{id}',[$c,'proof'])->whereNumber('id')->name('proof');
+    Route::get('invoice/{id}',[$c,'invoice'])->whereNumber('id')->name('invoice');
+});
 Route::middleware(RequireAdminAccount::class)->group(function () {
     Route::get('/admin/notifications',[DashboardController::class,'notifications'])->name('admin.notifications');
     Route::get('/admin/{section?}',[DashboardController::class,'index'])->name('admin.preview');

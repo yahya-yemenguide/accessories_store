@@ -1,0 +1,5 @@
+#dkSales #slFields .sl-panel{min-width:0;overflow-wrap:anywhere}
+#dkSales #slFields .sl-panel a.sl-secondary,#dkSales #slFields .sl-panel button.sl-secondary{display:inline-flex;align-items:center;justify-content:center;margin:4px 2px;max-width:100%;white-space:normal;text-align:center}
+#dkSales #slFields label{min-width:0}#dkSales #slFields input:not([type=checkbox]),#dkSales #slFields select{max-width:100%}
+#dkSales #slHeading,#dkSales .sl-heading{flex-wrap:wrap}#dkSales #slSettings{white-space:normal;text-align:center}
+@media(max-width:540px){#dkSales #slFields .sl-panel button.sl-secondary,#dkSales #slFields .sl-panel a.sl-secondary{width:100%;margin-inline:0}#dkSales #slSettings{width:100%}}

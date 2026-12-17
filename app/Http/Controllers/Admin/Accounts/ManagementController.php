@@ -345,6 +345,16 @@ final class ManagementController extends Controller
         'admin.store.products.visibility'=>'تغيير ظهور المنتج',
         'admin.store.categories.archived'=>'أرشفة قسم',
         'admin.store.products.archived'=>'أرشفة منتج',
+        'admin.sales.advance'=>'تحديث حالة الطلب',
+        'admin.sales.cancel'=>'إلغاء الطلب',
+        'admin.sales.approve'=>'اعتماد الحوالة',
+        'admin.sales.reject'=>'رفض الحوالة',
+        'admin.sales.cash'=>'تسجيل التحصيل النقدي',
+        'admin.sales.refund'=>'تسجيل الاسترداد',
+        'admin.sales.return_step'=>'تحديث المرتجع أو الاستبدال',
+        'admin.sales.return_create'=>'تسجيل مرتجع أو استبدال',
+        'admin.sales.schedule'=>'تأكيد موعد الطلب',
+        'admin.sales.settings'=>'تحديث إعدادات الدفع والتوصيل',
         'auth.login'=>'تسجيل الدخول','auth.logout'=>'تسجيل الخروج',
         'auth.login_otp'=>'التحقق من رمز تسجيل الدخول','auth.login_failed'=>'محاولة تسجيل دخول فاشلة',
         'auth.login_otp_failed'=>'محاولة تحقق غير ناجحة','auth.register'=>'إنشاء حساب',
@@ -503,4 +513,5 @@ final class ManagementController extends Controller
             'metrics'=>$this->auditMetrics($global),'account_total'=>$accountTotal]);
     }
 }
+
 

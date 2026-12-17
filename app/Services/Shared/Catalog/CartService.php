@@ -32,9 +32,28 @@ final class CartService
         }
         return DB::table('carts')->where('id',$id)->first();
     }
+    public function mergeGuest(Request $r): void
+    {
+        $u=$r->user();$token=$r->session()->get('dar_catalog_cart_token');
+        if(!$u||$u->account_type!=='customer'||!$token)return;
+        DB::transaction(function()use($r,$u,$token){
+            DB::table('users')->where('id',$u->id)->lockForUpdate()->first();
+            $guest=DB::table('carts')->whereNull('user_id')->where('guest_token_hash',hash('sha256',$token))->where('status_id',$this->catalog->status('carts','active'))->lockForUpdate()->first();
+            if(!$guest)return;
+            $target=$this->cart($r,true);
+            foreach(DB::table('cart_items')->where('cart_id',$guest->id)->lockForUpdate()->get() as $line){
+                $existing=DB::table('cart_items')->where('cart_id',$target->id)->where('variant_id',$line->variant_id)->lockForUpdate()->first();
+                if($existing)DB::table('cart_items')->where('id',$existing->id)->update(['quantity'=>min(100000000,(int)$existing->quantity+(int)$line->quantity),'is_selected'=>$existing->is_selected||$line->is_selected,'updated_at'=>now()]);
+                else DB::table('cart_items')->where('id',$line->id)->update(['cart_id'=>$target->id,'updated_at'=>now()]);
+            }
+            DB::table('cart_items')->where('cart_id',$guest->id)->delete();
+            DB::table('carts')->where('id',$guest->id)->update(['status_id'=>$this->catalog->status('carts','abandoned'),'updated_at'=>now()]);
+        },3);
+        $r->session()->forget('dar_catalog_cart_token');
+    }
     public function state(Request $r): array
     {
-        $cart=$this->cart($r);
+        $this->mergeGuest($r);$cart=$this->cart($r);
         if(!$cart)return ['items'=>[],'count'=>0];
         $lines=DB::table('cart_items')->where('cart_id',$cart->id)->orderByDesc('id')->get();
         if($lines->isEmpty())return ['items'=>[],'count'=>0];
@@ -51,7 +70,7 @@ final class CartService
     }
     public function change(Request $r,array $d): array
     {
-        DB::transaction(function()use($r,$d){
+        $this->mergeGuest($r);DB::transaction(function()use($r,$d){
             $cart=$this->cart($r,true);
             $id=(int)$d['variant_id'];
             $q=DB::table('cart_items')->where('cart_id',$cart->id)->where('variant_id',$id);

@@ -13,7 +13,7 @@ final class AdminAccess
     public const SECTIONS = [
         'dashboard'=>['dashboard.view'],
         'store'=>['categories.view','products.view','inventory.view'],
-        'sales'=>['orders.view','payments.view','refunds.view','returns.view','invoices.view','delivery.view'],
+        'sales'=>['orders.view','payments.view','refunds.view','returns.view','invoices.view','reports.view'],
         'customers'=>['customers.view','employees.view','roles.view','audit.view'],
         'marketing'=>['offers.view','advertisements.view','content.view','pages.view'],
         'engagement'=>['chat.view','support.view','reviews.view'],
@@ -30,7 +30,7 @@ final class AdminAccess
     public static function canSeeSection(string $section,array $permissions): bool
     {
         if(!array_key_exists($section,self::SECTIONS))return false;
-        if(in_array($section,['customers','store'],true))return (bool)array_intersect(self::SECTIONS[$section],$permissions);
+        if(in_array($section,['customers','store','sales'],true))return (bool)array_intersect(self::SECTIONS[$section],$permissions);
         return !array_diff(self::SECTIONS[$section],$permissions);
     }
     public function section(User $u,string $section): bool

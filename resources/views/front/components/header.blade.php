@@ -1,4 +1,12 @@
-<header class="front-header" id="siteHeader">
+@php
+    $dkCustomer = auth()->check() && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user());
+    $dkAccountUrl = $dkCustomer ? route('front.customer.panel',['section'=>'profile']) : route('front.account');
+    $dkAccountLabel = $dkCustomer ? 'حسابي' : 'تسجيل الدخول';
+    if(auth()->check() && in_array(auth()->user()->account_type,['admin','employee'],true)) {
+        $dkAccountUrl=route('admin.preview'); $dkAccountLabel='لوحة الإدارة';
+    }
+@endphp
+<header data-dk-customer="{{ $dkCustomer ? '1' : '0' }}" class="front-header" id="siteHeader">
     <span class="royal-silk-texture" aria-hidden="true"></span>
     <span class="royal-gloss-sweep" aria-hidden="true"></span>
     <div class="front-header-inner">
@@ -11,8 +19,10 @@
         </a>
         <nav class="mobile-actions" aria-label="روابط الحساب والتسوق">
             <a class="header-icon-btn cart-btn" href="{{ route('front.cart') }}" aria-label="حقيبة التسوق" title="حقيبة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>
-            <a class="header-icon-btn dk-profile-orb" href="{{ route('front.account') }}" aria-label="حسابي" title="حسابي" data-dk-avatar><i class="bi bi-person" aria-hidden="true"></i></a>
+            <a class="header-icon-btn dk-profile-orb" href="{{ $dkAccountUrl }}" aria-label="{{ $dkAccountLabel }}" title="{{ $dkAccountLabel }}"><i class="bi bi-person" aria-hidden="true"></i></a>
+            @if($dkCustomer)
             <button type="button" class="header-icon-btn dkn-trigger" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="dknQuick"><i class="bi bi-bell" aria-hidden="true"></i><span class="dkn-count" hidden></span></button>
+            @endif
         </nav>
         @include('front.components.search-bar')
     </div>
@@ -43,4 +53,6 @@
 <style data-dk-header-shared>{!! file_get_contents(resource_path('css/front/components/header-shared.css')) !!}</style>
 <script>{!! file_get_contents(resource_path('js/front/components/header-shared.js')) !!}</script>
 
+@if($dkCustomer)
 @include('front.components.notifications')
+@endif
