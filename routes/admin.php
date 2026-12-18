@@ -79,12 +79,14 @@ Route::prefix('admin/engagement-live')->middleware(RequireAccountManagement::cla
 });
 Route::prefix('admin/system-live')->middleware(RequireAccountManagement::class)->group(function(){
     $c=\App\Http\Controllers\Admin\System\SystemController::class;
+    Route::post('financial/refresh',[$c,'refreshRates'])->block(60,60);
     Route::get('{kind}',[$c,'read'])->whereIn('kind',['identity','delivery','financial','pages','notifications']);
     Route::post('{kind}',[$c,'save'])->whereIn('kind',['identity','delivery','financial','pages','notifications'])->block(60,60);
 });
 Route::prefix('admin/backup-live')->middleware(RequireAccountManagement::class)->group(function(){
     $c=\App\Http\Controllers\Admin\System\BackupController::class;
     Route::get('state',[$c,'state']);Route::post('create',[$c,'create'])->block(60,60);Route::post('auto',[$c,'auto'])->block(60,60);
+    Route::post('{id}/sync',[$c,'sync'])->whereNumber('id')->block(120,60);
     Route::get('{id}/download',[$c,'download'])->whereNumber('id');Route::post('{id}/delete',[$c,'remove'])->whereNumber('id')->block(60,60);
 });
 Route::prefix('admin/dashboard-live')->middleware(RequireAccountManagement::class)->group(function(){

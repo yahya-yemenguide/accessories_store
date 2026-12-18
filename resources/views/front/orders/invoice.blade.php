@@ -18,7 +18,9 @@
 @php
 $snap=json_decode($invoice->snapshot_data??'{}',true)??[];
 $invoiceTitle=['sale'=>'فاتورة بيع','credit'=>'إشعار استرداد','exchange'=>'فاتورة فرق استبدال'][$invoice->invoice_type]??'فاتورة';
-$money=fn($v)=>number_format((float)$v,2).' ر.ي';
+$darDigits=app(\App\Services\Front\Customer\CustomerPreferences::class)->get((int)auth()->id())['digits'];
+$digits=fn($n)=>$darDigits==='arab'?strtr((string)$n,['0'=>'٠','1'=>'١','2'=>'٢','3'=>'٣','4'=>'٤','5'=>'٥','6'=>'٦','7'=>'٧','8'=>'٨','9'=>'٩',','=>'٬','.'=>'٫']):(string)$n;
+$money=fn($v)=>$digits(number_format((float)$v,2)).' ر.ي';
 @endphp
 <header class="toolbar"><span>{{ $invoiceTitle }}</span><button type="button" onclick="window.print()">طباعة</button></header>
 <main class="paper">
@@ -38,7 +40,7 @@ $money=fn($v)=>number_format((float)$v,2).' ر.ي';
 </div>
 @if(!empty($snap['items']))
 <h3 class="products-title">المنتجات</h3><table class="products"><thead><tr><th scope="col">المنتج</th><th scope="col">الكمية</th><th scope="col">سعر الوحدة</th><th scope="col">المجموع</th></tr></thead><tbody>
-@foreach($snap['items'] as $i)<tr><td>{{ $i['product_name'] }} {{ $i['color_name']??'' }} {{ $i['size_name']??'' }}</td><td>{{ $i['quantity'] }}</td><td>{{ $money($i['unit_price']) }}</td><td>{{ $money($i['line_total']) }}</td></tr>@endforeach
+@foreach($snap['items'] as $i)<tr><td>{{ $i['product_name'] }} {{ $i['color_name']??'' }} {{ $i['size_name']??'' }}</td><td>{{ $digits($i['quantity']) }}</td><td>{{ $money($i['unit_price']) }}</td><td>{{ $money($i['line_total']) }}</td></tr>@endforeach
 </tbody></table>@endif
 <section class="settlement royal-settlement">
 <section class="group royal-financial"><h3>الملخص المالي</h3><dl>

@@ -38,14 +38,14 @@ final class SystemController extends Controller
         if($kind==='financial'){
             $w=DB::table('wallets')->orderBy('id')->get();$a=DB::table('wallet_accounts')->orderBy('id')->get();
             $removed=$this->rules->setting('financial.archived',['wallets'=>[],'accounts'=>[]]);
-            return ['wallets'=>$w->reject(fn($v)=>in_array((string)$v->id,$removed['wallets']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'name'=>$v->name,'logo'=>$v->logo?(str_starts_with($v->logo,'wallets/')?$this->media->url($v->logo):asset($v->logo)):'','active'=>(bool)$v->is_active])->values()->all(),'accounts'=>$a->reject(fn($v)=>in_array((string)$v->id,$removed['accounts']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'wallet'=>(string)$v->wallet_id,'name'=>$v->account_name,'number'=>$v->account_number,'active'=>(bool)$v->is_active])->values()->all(),'rates'=>$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false])];
+            return ['wallets'=>$w->reject(fn($v)=>in_array((string)$v->id,$removed['wallets']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'name'=>$v->name,'logo'=>$v->logo?(str_starts_with($v->logo,'wallets/')?$this->media->url($v->logo):asset($v->logo)):'','active'=>(bool)$v->is_active])->values()->all(),'accounts'=>$a->reject(fn($v)=>in_array((string)$v->id,$removed['accounts']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'wallet'=>(string)$v->wallet_id,'name'=>$v->account_name,'number'=>$v->account_number,'active'=>(bool)$v->is_active])->values()->all(),'rates'=>$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false]),'ratesConfigured'=>app(\App\Services\Admin\System\ExchangeRates::class)->configured()];
         }abort(404);
     }
     public function save(Request $r,string $kind)
     {
         $perm=$this->perm($kind);
         return $this->accounts->write($r,$perm.'.view',$perm.'.manage',function($actor)use($r,$kind){
-            if(in_array($kind,['financial','delivery'],true)){$version=$r->validate(['version'=>'required|string|size:64'])['version'];$current=hash('sha256',json_encode($this->get($kind),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));abort_unless(hash_equals($current,$version),409,'عُدلت الإعدادات من جلسة أخرى. أعيدي تحميل الصفحة.');}
+            if(in_array($kind,['financial','delivery'],true)){if($kind==='financial')DB::table('store_settings')->where('setting_key','financial.rates')->lockForUpdate()->first();$version=$r->validate(['version'=>'required|string|size:64'])['version'];$current=hash('sha256',json_encode($this->get($kind),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));abort_unless(hash_equals($current,$version),409,'عُدلت الإعدادات من جلسة أخرى. أعيدي تحميل الصفحة.');}
             if($kind==='identity'){
                 $d=$r->validate(['name'=>'required|string|max:100','logo'=>'nullable|string|max:2800000','icon'=>'nullable|string|max:2800000']);
                 $this->put('identity.store_name',trim($d['name']),$actor,'string');$this->put('identity.store_subtitle','',$actor,'string');
@@ -74,7 +74,7 @@ final class SystemController extends Controller
                 foreach(['delivery.enabled'=>$d['delivery'],'pickup.enabled'=>$d['pickup'],'pickup.location'=>trim($d['pickupAddress']??''),'delivery.custom_schedule'=>$d['custom'],'delivery.days'=>array_values(array_unique($d['days'])),'delivery.open'=>$d['open'],'delivery.close'=>$d['close'],'delivery.flat_fee'=>count(array_unique($fees))===1?reset($fees):null] as $key=>$v)$this->put($key,$v,$actor,is_bool($v)?'boolean':(is_string($v)?'string':'json'));
             }else{
                 $d=$r->validate(['wallets'=>'present|array|max:100','wallets.*.id'=>'required|string|max:100','wallets.*.name'=>'required|string|max:70','wallets.*.logo'=>'nullable|string|max:2800000','wallets.*.active'=>'required|boolean','accounts'=>'present|array|max:200','accounts.*.id'=>'required|string|max:100','accounts.*.wallet'=>'required|string|max:100','accounts.*.name'=>'required|string|max:80','accounts.*.number'=>'required|regex:/^[0-9]{1,9}$/','accounts.*.active'=>'required|boolean','rates'=>'required|array','rates.currency'=>'required|in:YER,SAR,USD','rates.auto'=>'required|boolean','rates.northUsd'=>'nullable|numeric|min:0.01|max:100000','rates.northSar'=>'nullable|numeric|min:0.01|max:100000','rates.southUsd'=>'nullable|numeric|min:0.01|max:100000','rates.southSar'=>'nullable|numeric|min:0.01|max:100000']);
-                abort_if($d['rates']['auto'],422,'مصدر أسعار الصرف التلقائي غير مربوط. استخدمي الأسعار اليدوية.');
+                abort_if($d['rates']['auto']&&!app(\App\Services\Admin\System\ExchangeRates::class)->configured(),422,'مصدر أسعار الصرف التلقائي غير مربوط. استخدمي الأسعار اليدوية.');
                 $map=[];$walletIds=[];$accountIds=[];
                 foreach($d['wallets'] as $w){
                     abort_if(isset($map[$w['id']]),422);
@@ -95,10 +95,26 @@ final class SystemController extends Controller
                 }
                 $aw=DB::table('wallets')->whereNotIn('id',$walletIds)->pluck('id')->map(fn($id)=>(string)$id)->all();$aa=DB::table('wallet_accounts')->whereNotIn('id',$accountIds)->pluck('id')->map(fn($id)=>(string)$id)->all();
                 DB::table('wallets')->whereIn('id',$aw)->update(['is_active'=>false,'updated_at'=>now()]);DB::table('wallet_accounts')->whereIn('id',$aa)->update(['is_active'=>false,'updated_at'=>now()]);
-                $this->put('financial.archived',['wallets'=>$aw,'accounts'=>$aa],$actor);$oldRates=$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false]);$rates=$d['rates'];unset($oldRates['updated']);if($oldRates!=$rates)$this->put('financial.rates',array_merge($rates,['updated'=>now()->toISOString()]),$actor);
+                $this->put('financial.archived',['wallets'=>$aw,'accounts'=>$aa],$actor);$oldRates=$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false]);$allowed=['currency','auto','northUsd','northSar','southUsd','southSar'];
+                $rates=array_intersect_key($d['rates'],array_flip($allowed));
+                $previous=array_intersect_key($oldRates,array_flip($allowed));
+                if($previous!=$rates){
+                    $changed=false;
+                    foreach(['northUsd','northSar','southUsd','southSar'] as $k)if(($previous[$k]??null)!=($rates[$k]??null))$changed=true;
+                    $next=$changed?array_merge($rates,['source'=>'manual','updated'=>now()->toISOString()]):array_replace($oldRates,$rates);
+                    $this->put('financial.rates',$next,$actor);
+                }
             }
             $this->rules->audit($r,$actor,'system.'.$kind,'store_settings',0,'تحديث إعدادات النظام');
             $data=$this->get($kind);return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))];
+        });
+    }
+    public function refreshRates(Request $r){
+        return $this->accounts->write($r,'financial_settings.view','financial_settings.manage',function($actor)use($r){
+            try{app(\App\Services\Admin\System\ExchangeRates::class)->refresh();}
+            catch(\RuntimeException $e){abort(422,$e->getMessage());}
+            $this->rules->audit($r,$actor,'system.rates_refresh','store_settings',0,'تحديث أسعار الصرف');
+            $data=$this->get('financial');return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))];
         });
     }
     public function publicMedia(string $encoded){$path=base64_decode(strtr($encoded,'-_','+/'),true);abort_unless($path&&preg_match('~^(identity|wallets)/~',$path),404);return $this->media->response($path);}

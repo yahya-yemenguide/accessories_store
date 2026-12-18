@@ -20,7 +20,7 @@
         <div class="dk-product__info">
           <h3>{{ $product['name'] }}</h3>
           <div class="dk-product__bottom">
-            <span class="dk-product__price" dir="rtl">{{ number_format($product['price'],fmod($product['price'],1)?2:0) }} <small>ر.ي</small></span>
+            <span class="dk-product__price" dir="rtl" data-dar-money="{{ $product['price'] }}">{{ number_format($product['price'],fmod($product['price'],1)?2:0) }} <small data-dar-unit>ر.ي</small></span>
             <button class="dk-product__cart" type="button" aria-label="إضافة {{ $product['name'] }} إلى السلة"><i class="bi bi-bag-plus" aria-hidden="true"></i></button>
           </div>
         </div>

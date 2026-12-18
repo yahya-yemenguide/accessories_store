@@ -89,3 +89,27 @@ Artisan::command('dar:backup-auto', function(){
     return 0;
 });
 \Illuminate\Support\Facades\Schedule::command('dar:backup-auto')->everyMinute()->withoutOverlapping(60);
+
+// Integrations are disabled or inert until the owner configures them.
+Artisan::command('dar:rates-sync', function(){
+    try { app(\App\Services\Admin\System\ExchangeRates::class)->refresh(true); return 0; }
+    catch (\RuntimeException $e) { $this->error($e->getMessage()); return 1; }
+});
+Artisan::command('dar:marketing-notify', function(){
+    $n=app(\App\Services\Shared\Marketing\MarketingNotifications::class)->run();
+    $this->info('Notifications created: '.$n); return 0;
+});
+Artisan::command('dar:backup-drive {id?}', function(){
+    $drive=app(\App\Services\Admin\System\DriveBackup::class);
+    if (!$drive->configured()) { if($this->argument('id')){$this->error('Google Drive is not configured.');return 1;}return 0; }
+    $q=DB::table('backups')->where('storage_disk','local')->where('status_id',app(\App\Services\Shared\Sales\SalesRules::class)->id('backups','completed'));
+    if ($id=$this->argument('id')) $q->where('id',(int)$id); else $q->where('backup_type','auto');
+    $row=$q->orderByDesc('id')->first();
+    if (!$row) { if($id){$this->error('Backup not found.');return 1;}return 0; }
+    if (!$id && !empty($drive->state($row)['syncedAt'])) return 0;
+    try { $drive->sync((int)$row->id); $this->info('Encrypted backup synchronized.'); return 0; }
+    catch (\RuntimeException $e) { $this->error($e->getMessage()); return 1; }
+});
+\Illuminate\Support\Facades\Schedule::command('dar:rates-sync')->hourly()->withoutOverlapping(10);
+\Illuminate\Support\Facades\Schedule::command('dar:marketing-notify')->everyFiveMinutes()->withoutOverlapping(15);
+\Illuminate\Support\Facades\Schedule::command('dar:backup-drive')->everyFiveMinutes()->withoutOverlapping(10);

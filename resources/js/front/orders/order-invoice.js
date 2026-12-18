@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const root=document.getElementById('dkOrders'); if(!root)return;
 const css=document.getElementById('dkInvoiceStyle');
-const format=n=>Number(n).toLocaleString('ar-YE',{maximumFractionDigits:2});
+const format=n=>window.DarDisplay?.number(n)??Number(n).toLocaleString('ar-YE',{maximumFractionDigits:2});
 const money=n=>format(n)+' ر.ي';
 const date=v=>Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'غير متاح';
 function open(o,mode='preview'){

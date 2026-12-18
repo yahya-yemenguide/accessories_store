@@ -3,7 +3,7 @@
 const labels={unpaid:'غير مدفوع',pending_review:'بانتظار التحقق من التحويل',paid:'مدفوع',rejected:'التحويل مرفوض',refund_pending:'بانتظار استرداد المبلغ',partially_refunded:'مسترد جزئيًا',refunded:'مسترد بالكامل'};
 const state=o=>o.cancelled?'ملغي':({review:'بانتظار التأكيد',confirmed:'تم تأكيد الطلب',preparing:'قيد التجهيز',ready:o.deliveryMethod==='pickup'?'جاهز للاستلام':'جاهز للشحن',shipping:o.deliveryMethod==='pickup'?'جاهز للاستلام':'قيد التوصيل',delivered:'تم التسليم'}[o.demoStatus]||'بانتظار التأكيد');
 const payment=o=>labels[o.paymentStatus]||'غير مدفوع';
-const amount=v=>Number(v).toLocaleString('ar-YE')+' ر.ي';
+const amount=v=>(window.DarDisplay?.original(v)??(Number(v).toLocaleString('ar-YE')+' ر.ي'));
 const subtotal=o=>Number.isFinite(o.subtotal)?o.subtotal:Array.isArray(o.items)?o.items.reduce((a,p)=>a+Number(p.price)*Number(p.quantity),0):0;
 const discount=o=>Number.isFinite(o.discount)?o.discount:null;
 const discountLabel=o=>discount(o)===null?'غير محفوظ':amount(discount(o));

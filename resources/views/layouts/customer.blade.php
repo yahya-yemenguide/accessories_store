@@ -7,6 +7,8 @@
 @if(auth()->check() && auth()->user()->account_type === 'customer' && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user()))
 <script>window.DarCustomerPreferences = @json(app(\App\Services\Front\Customer\CustomerPreferences::class)->get((int) auth()->id()));try{localStorage.setItem('dkc-settings-v1',JSON.stringify(window.DarCustomerPreferences))}catch(e){}</script>
 @endif
+<script>window.DarDisplayConfig = @json(app(\App\Services\Shared\System\StoreDisplay::class)->data());</script>
+<script>{!! file_get_contents(resource_path('js/front/common/store-display.js')) !!}</script>
 <meta name="theme-color" content="#45261a"><title>@yield('title') | دار الكردي</title>
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}"><link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">@foreach (['base.css' => 'common/base.css','header.css' => 'components/header.css','sidebar.css' => 'components/sidebar.css','hero.css' => 'home/hero.css','categories.css' => 'home/categories.css','royal-scrollbar.css' => 'common/royal-scrollbar.css','catalog-links.css' => 'catalog/catalog-links.css','customer-account.css' => 'customer/customer-account.css'] as $styleFile => $styleFilePath)

@@ -10,3 +10,5 @@
 @endforeach
 </div>
 <label class="dks-row"><span>طريقة عرض الأرقام</span><select data-pref="digits"><option value="arab">١٢٣٤٥</option><option value="latn">12345</option></select></label>
+
+<small data-dar-currency-note role="status"></small>

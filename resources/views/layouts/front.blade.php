@@ -10,6 +10,8 @@
 @if(auth()->check() && auth()->user()->account_type === 'customer' && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user()))
 <script>window.DarCustomerPreferences = @json(app(\App\Services\Front\Customer\CustomerPreferences::class)->get((int) auth()->id()));try{localStorage.setItem('dkc-settings-v1',JSON.stringify(window.DarCustomerPreferences))}catch(e){}</script>
 @endif
+<script>window.DarDisplayConfig = @json(app(\App\Services\Shared\System\StoreDisplay::class)->data());</script>
+<script>{!! file_get_contents(resource_path('js/front/common/store-display.js')) !!}</script>
 
     <meta name="theme-color" content="#3b1e13">
     <title>@yield('title', 'YourStore')</title>

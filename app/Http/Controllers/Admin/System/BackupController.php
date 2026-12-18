@@ -15,7 +15,7 @@ final class BackupController extends Controller
     {
         $this->accounts->require($r->user(),'backups.view');abort_unless($this->accounts->owner($r->user()),403,'هذه النسخ خاصة بالأدمن الأساسي.');
         $rows=DB::table('backups')->where('status_id',$this->rules->id('backups','completed'))->where('storage_disk','local')->orderByDesc('id')->limit(100)->get();
-        return ['records'=>$rows->map(fn($b)=>['id'=>(string)$b->id,'name'=>$b->backup_name,'type'=>$b->backup_type,'date'=>$b->completed_at,'size'=>$b->file_size,'download'=>url('/admin/backup-live/'.$b->id.'/download')])->all(),'auto'=>['enabled'=>(bool)$this->rules->setting('backup.auto_enabled',false),'time'=>$this->rules->setting('backup.schedule','02:00')]];
+        return ['records'=>$rows->map(fn($b)=>['id'=>(string)$b->id,'name'=>$b->backup_name,'type'=>$b->backup_type,'date'=>$b->completed_at,'size'=>$b->file_size,'download'=>url('/admin/backup-live/'.$b->id.'/download'),'cloud'=>app(\App\Services\Admin\System\DriveBackup::class)->state($b)])->all(),'driveConfigured'=>app(\App\Services\Admin\System\DriveBackup::class)->configured(),'auto'=>['enabled'=>(bool)$this->rules->setting('backup.auto_enabled',false),'time'=>$this->rules->setting('backup.schedule','02:00')]];
     }
     public function create(Request $r)
     {
@@ -27,6 +27,16 @@ final class BackupController extends Controller
     {
         $d=$r->validate(['enabled'=>'required|boolean','time'=>'required|date_format:H:i']);
         $this->accounts->write($r,'backups.view','backups.create',function($actor)use($d){abort_unless($this->accounts->owner($actor),403);$this->rules->put('backup.auto_enabled',$d['enabled'],$actor,'النسخ التلقائي','boolean');$this->rules->put('backup.schedule',$d['time'],$actor,'وقت النسخ','string');});
+        return $this->state($r);
+    }
+    public function sync(Request $r,int $id)
+    {
+        $this->accounts->write($r,'backups.view','backups.create',function($actor)use($r,$id){
+            abort_unless($this->accounts->owner($actor),403);
+            try{app(\App\Services\Admin\System\DriveBackup::class)->sync($id);}
+            catch(\RuntimeException $e){abort(422,$e->getMessage());}
+            $this->rules->audit($r,$actor,'backup.drive','backups',$id,'مزامنة النسخة المشفرة مع Google Drive');
+        });
         return $this->state($r);
     }
     public function download(Request $r,int $id)
