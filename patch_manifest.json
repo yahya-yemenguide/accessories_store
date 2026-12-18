@@ -1,0 +1,190 @@
+{
+  "base": "0e80cc113bad9516914b306834376a54e66cfcb9",
+  "files": [
+    {
+      "path": ".github/workflows/dar-checks.yml",
+      "old": null,
+      "new": "77274a4d3eb5cfb10aa94f33a169500dcce59c139cfc60e7c5c578f48380be7b"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/Engagement/EngagementController.php",
+      "old": "a2c502833c959d8fa5af8a7ae6852e42a245fab0da425105b4733b6f5f32bf6b",
+      "new": "253bbe18d11fbb2e68f9090dc9291a74c5d2acf1fe3758cd9bffa3ee1c2f3066"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/System/BackupController.php",
+      "old": "3f5a626e74dac8de154a133c32d38b30baaed409fb4b3902573239679dca31ca",
+      "new": "5adc4a1373b12125d2d047bc350428be6f32182e2860980148604444164ee893"
+    },
+    {
+      "path": "app/Http/Controllers/Front/Engagement/EngagementController.php",
+      "old": "9d77d95cea187f696c58eba48e7662f48fe93f1439d883002ca1e45244eaa2a2",
+      "new": "440ecbe78629bb6d0e246b712b55b98efe7ef8b8dceeb0777ce3bc5ed4e1be41"
+    },
+    {
+      "path": "app/Services/Admin/Engagement/ModerationRead.php",
+      "old": null,
+      "new": "bb49df1ea18cb8b8a9b251a09697ab26854a0d864ce67a1f6e29406338474352"
+    },
+    {
+      "path": "app/Services/Admin/System/BackupException.php",
+      "old": null,
+      "new": "b7fd65d70a28ede2b01d335f6abe21b5fc16e4b2c8de9d121063a2c8c8b22453"
+    },
+    {
+      "path": "app/Services/Admin/System/BackupMedia.php",
+      "old": null,
+      "new": "09cb4133b2120300605ca9c88e3b3c12e89eec0708f1d6eb7f0fa39197ad2fc6"
+    },
+    {
+      "path": "app/Services/Admin/System/BackupService.php",
+      "old": "2a9a0663b16a764c5958e6051c02d5d2e703fb64591b12254d457e9b7d0f5469",
+      "new": "73002fd0a912facd33f627dafd31f2b1ce0ce020c890936ac4d9af81f621708c"
+    },
+    {
+      "path": "app/Services/Front/Engagement/ProductReviews.php",
+      "old": "916137ef8a6edf22036a30e467e0a147904d5bbd12a79b0688df766d47d906fd",
+      "new": "33b9c3490d5e2ba62cc8589458a8b9af3999f31a2df211ebe5e3194b8c506fa6"
+    },
+    {
+      "path": "app/Services/Shared/Engagement/ChatService.php",
+      "old": "9d95f238198a091456c76e944de107672cfbadd76f145be55a1992e5a3f39d9f",
+      "new": "b74fac527deb8238ec0e3638955559f8c0ccaded8f414f39255cc6e897a110cc"
+    },
+    {
+      "path": "app/Services/Shared/Engagement/ReviewThread.php",
+      "old": null,
+      "new": "a94da12b42c58992c02998f71a3fe088eab26b348072885ab6e9aa7da88da401"
+    },
+    {
+      "path": "resources/js/admin/chat/chat.js",
+      "old": "becbd7827fa0ed1a03ce33a9f2aa4a515dd46bf75475e9fcc40fcd707893f9c7",
+      "new": "78c5763a20c68959a37b8b4d6d8cdfff5359c34990694cfa7e151dd4ba648094"
+    },
+    {
+      "path": "resources/js/admin/chat/contact-messages.js",
+      "old": "c073e23c5cb73f96adac2ec867a12419e6a244e10546df7a081cc4612d95cd9e",
+      "new": "6ddcdb6b5680433437ef7e73ffb48b5ecd602f3710a092b0d3652845e23253b1"
+    },
+    {
+      "path": "resources/js/admin/common/admin-state.js",
+      "old": "17fdf2431528617b4fd486944542e52ccaeff99fb719d04ba9b39ae803afe0fd",
+      "new": "84e87d1f94e20d350f98c342f2ea97f166a13da0813e2deb43a5513674d87829"
+    },
+    {
+      "path": "resources/js/admin/opinions/opinions.js",
+      "old": "39fa6dd9e20fb06cfc0f5463aebe18e98174b6cff8eb07ac0ac2e5f0a451e16d",
+      "new": "151262bfd065ca839d220a8babd09ef0d0408513d1e104eb05263edf00563f87"
+    },
+    {
+      "path": "resources/js/admin/reviews/reviews.js",
+      "old": "09da41656ea788b6d790c350c589d6f55c93fd60f9b279a723303acf689b9d0c",
+      "new": "a5be56df3d52880e7d60ff8276baa060795e73dc9049bc774c3db37e5e418cc1"
+    },
+    {
+      "path": "resources/js/admin/system/backup.js",
+      "old": "cc7378db9e6eb3961e9b3d8412be76f854e2f366b0e1a326ca63c0aa970221d4",
+      "new": "efd0ef8a3fcf740324e76da20ce380096c4d19b209cf2b692662d0622f9ec519"
+    },
+    {
+      "path": "resources/js/admin/system/pages.js",
+      "old": "b0600aa2e795904e261aae8abfcdbff847d8ae0da9db4e30b322fcc1dc3984b6",
+      "new": "c4c0976c4fb8e6aff4e475cf3554479d8cc328b28718c688c76657797aa2db6c"
+    },
+    {
+      "path": "resources/js/front/customer/customer-chat.js",
+      "old": "042ccec3b3b4e9320b36cf3acbc76291435ce1886695dea4bd54f168e86b3b8c",
+      "new": "a58df3d73d690ba0b1f26fa60a0f655ac247cbc3254a56596a2d46fc57568599"
+    },
+    {
+      "path": "resources/views/admin/chat/contact-messages.blade.php",
+      "old": "5bd1be3ff7e06c6ff8b384a42f86b90782be4e8ade410d09598e9579dbe18032",
+      "new": "21e23b0a5a42236535967d021e10dc2e99f5c396ab5fc8318cfac8ab8067c6b4"
+    },
+    {
+      "path": "resources/views/admin/components/stage2-scripts.php",
+      "old": "6fed2ae9e45d5d90e358281992b0e7d5c057292cae46266e5bac332642453443",
+      "new": "826b967f44d54262f52070dff1f64380b17757b0feaa7c82dfd343551900b6d3"
+    },
+    {
+      "path": "resources/views/admin/notifications/index.blade.php",
+      "old": "88ba7116af170a19ead6963b9e92ec047607fc45cf8351815e5c485b505ba1b3",
+      "new": "7c40015ca16e11b4fc5a50247afedde05c33da4b7b87da50e30c08816f1794a3"
+    },
+    {
+      "path": "resources/views/admin/system/backup.blade.php",
+      "old": "467d56d27292a16124c2cd89b8a00ad06f8b9a1b49ba055360a1860e34d17b0a",
+      "new": "bd620bc67e1770aba724522ecb0fa0352321933dc57be9d14c77d422ffe4b390"
+    },
+    {
+      "path": "resources/views/errors/403.blade.php",
+      "old": null,
+      "new": "dde54921d9e701fa7f0ab08202b5bf4525f2930a8ec6c92ee09463897bf05e09"
+    },
+    {
+      "path": "resources/views/errors/404.blade.php",
+      "old": null,
+      "new": "ea6dbe3fe88df6fb23fce322b01722173e2ac399480991deb8896259b6050989"
+    },
+    {
+      "path": "resources/views/errors/500.blade.php",
+      "old": null,
+      "new": "328ffcca083b277761240af5e34ba68bebcbca27b262b882ba661bb085d33848"
+    },
+    {
+      "path": "resources/views/errors/royal.blade.php",
+      "old": null,
+      "new": "62e0706e9a347d187ed463b5800f1657ed914c46f4105843ed773ccc117ef3ae"
+    },
+    {
+      "path": "resources/views/front/auth/security-states.blade.php",
+      "old": "b3cb11dc3b2c150dc8c6c5df040b6c14f62098bf6da7276fc98651178618b32a",
+      "new": "d9d7930d3cabb1aad8d4decc15775770d50702db86f69ea33d9b8770742aa9cc"
+    },
+    {
+      "path": "resources/views/front/customer/chat.blade.php",
+      "old": "29f109b5f07ba33b81cc65c9fcf08f6aed30cb463bf987f7a3e0798cb3f3c50d",
+      "new": "01009ba2237b76b8e315189b5bba9500e37a5e88ce1fe78ea27cfe802aad1e41"
+    },
+    {
+      "path": "resources/views/front/info/index.blade.php",
+      "old": "7d2b095849cf8285ea5077774cd63fe43a2ef9f650416c23658fc28b96c63d5d",
+      "new": "c1099bf0538acc1f65117cbd0bcad65690eff08204f338a472b7de5f9064aecb"
+    },
+    {
+      "path": "tests/Feature/DarReleaseRegressionTest.php",
+      "old": null,
+      "new": "2936c4ee7150ad3c2ca1f8809da768eaad2b4d1811c6f40f75b0f37028db6872"
+    },
+    {
+      "path": "tests/Feature/RoyalInterfacesTest.php",
+      "old": "0511472e7b7b713d6be4cba8750db1e0f61d79e68d090405092123700aef27aa",
+      "new": "b66dd262b3a99b7e93acf28cbed5d5362f60364ef156b6e17f15e408908267a2"
+    },
+    {
+      "path": "resources/js/front/customer/customer-invoice.js",
+      "old": "4c8d1f27288c99faee72d1c4bf1514acff05f01cdb6bf5a47cc338e9c17874d4",
+      "new": null
+    },
+    {
+      "path": "resources/js/front/customer/order-state.js",
+      "old": "9d2f21f9f6bf4d42f6f1738b44eaa43130f579f5a5fec5440da387ac9dba702d",
+      "new": null
+    },
+    {
+      "path": "resources/js/front/orders/order-invoice.js",
+      "old": "279ee9b87f2ad1b37edc58c43e23064bdf0ac062ac39bf4cd11a62a98207d879",
+      "new": null
+    },
+    {
+      "path": "resources/js/front/home/stage1-featured.js",
+      "old": "4cfba03e4e241c520b28590ad1ae3fe1d245374ac042072932044478b5707439",
+      "new": null
+    },
+    {
+      "path": "resources/js/front/info/pages-preview.js",
+      "old": "11a5d1f34d5c2e24e6cef01f4974e562714f21f4bc2d2138e94ad99cdd45d7ab",
+      "new": null
+    }
+  ]
+}
