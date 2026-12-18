@@ -51,7 +51,7 @@ final class DarDynamicContentTest extends TestCase
             ->assertSee('data-nav-section="darContact"',false)
             ->assertDontSee('class="ys-hero__eyebrow"',false);
     }
-    public function test_empty_catalog_keeps_contact_form_without_store_email():void
+    public function test_empty_catalog_keeps_contact_cards_and_replaces_form_with_chat():void
     {
         DB::table('store_settings')->updateOrInsert(
             ['setting_key'=>'marketing.contact'],
@@ -68,18 +68,24 @@ final class DarDynamicContentTest extends TestCase
             ->assertDontSee('href="tel:"',false)
             ->assertDontSee('href="https://wa.me/"',false)
             ->assertDontSee('href="mailto:"',false)
-            ->assertSee('id="dkcMessageForm"',false);
-        $this->postJson(route('front.contact.send'),[
-            'name'=>'اختبار التواصل',
-            'phone'=>'777123456',
-            'subject'=>'موضوع آخر',
-            'message'=>'رسالة اختبار من الصفحة الرئيسية',
-        ])->assertOk()->assertJsonStructure(['message','reference']);
-        $this->assertDatabaseHas('support_tickets',[
-            'sender_name'=>'اختبار التواصل',
-            'sender_phone'=>'777123456',
-            'message'=>'رسالة اختبار من الصفحة الرئيسية',
-        ]);
+            ->assertDontSee('id="dkcMessageForm"',false)
+            ->assertSee(route('front.customer.panel',['section'=>'chat']),false)
+            ->assertSee('سجلي الدخول للمحادثة');
+    }
+
+    public function test_guest_cannot_send_chat_or_use_retired_contact_endpoints():void
+    {
+        $tickets=DB::table('support_tickets')->count();
+        $messages=DB::table('messages')->count();
+        $this->getJson('/customer/chat/state')->assertUnauthorized();
+        $this->postJson('/customer/chat/action',['action'=>'send','text'=>'Guest'])->assertUnauthorized();
+        $this->postJson('/contact',['subject'=>'Old','message'=>'Guest'])->assertNotFound();
+        $this->postJson('/customer/settings/support',['subject'=>'Old','message'=>'Guest'])->assertNotFound();
+        $this->assertSame($tickets,DB::table('support_tickets')->count());
+        $this->assertSame($messages,DB::table('messages')->count());
+        $this->get(route('front.customer.panel',['section'=>'chat']))
+            ->assertRedirect(route('front.account'))
+            ->assertSessionHas('dar.login.intended',['area'=>'customer','section'=>'chat']);
     }
 
     public function test_configured_contact_links_return_without_hiding_other_cards():void
@@ -96,7 +102,8 @@ final class DarDynamicContentTest extends TestCase
             ->assertSee('href="https://wa.me/967777123456"',false)
             ->assertSee('href="mailto:store@example.invalid"',false)
             ->assertSee('dkc__contact-card--hours',false)
-            ->assertSee('id="dkcMessageForm"',false);
+            ->assertDontSee('id="dkcMessageForm"',false)
+            ->assertSee(route('front.customer.panel',['section'=>'chat']),false);
     }
 
     public function test_visible_hero_without_configured_slides_uses_default_banner():void
@@ -151,8 +158,14 @@ final class DarDynamicContentTest extends TestCase
         $rules=app(SalesRules::class);
         $role=DB::table('roles')->where('code','owner')->value('id');
         $u=(new User)->forceFill(['id'=>841,'name'=>'Test','account_type'=>'admin','role_id'=>$role,'status_id'=>$rules->id('accounts','active'),'email_verified_at'=>now(),'must_change_password'=>false]);
-        $ticketStatus=$rules->id('support_tickets','new');
-        for($i=1;$i<=325;$i++)DB::table('support_tickets')->insert(['ticket_number'=>'T-'.$i,'sender_name'=>'Customer','ticket_type'=>'contact','subject'=>'Question '.$i,'message'=>'Question','status_id'=>$ticketStatus,'created_at'=>now()->subMinutes(326-$i)]);
+        // Old tickets and notices stay in storage, but are not surfaced.
+        DB::table('support_tickets')->insert(['ticket_number'=>'T-legacy','sender_name'=>'Customer','ticket_type'=>'contact','subject'=>'Old ticket','message'=>'Archived question','status_id'=>$rules->id('support_tickets','new'),'created_at'=>now()]);
+        $legacyId=(string)\Illuminate\Support\Str::uuid();
+        $insertNotice=function(string $id,string $source,$date)use($u){
+            DB::table('notifications')->insert(['id'=>$id,'type'=>'dar-admin','notifiable_type'=>User::class,'notifiable_id'=>$u->id,'data'=>json_encode(['category'=>'messages','title'=>'Message','body'=>'Example','source'=>$source]),'created_at'=>$date,'updated_at'=>$date]);
+        };
+        for($i=1;$i<=325;$i++)$insertNotice((string)\Illuminate\Support\Str::uuid(),'chat-'.$i,now()->subMinutes(326-$i));
+        $insertNotice($legacyId,'support-1',now());
         $c=app(LiveDashboardController::class);
         $request=Request::create('/','GET',['page'=>11,'filter'=>'messages']);
         $request->setUserResolver(fn()=>$u);
@@ -164,5 +177,7 @@ final class DarDynamicContentTest extends TestCase
         $read=Request::create('/','POST',['all'=>true]);$read->setUserResolver(fn()=>$u);
         $c->read($read);
         $this->assertSame(0,$c->notifications($request)['unread']);
+        $this->assertDatabaseHas('support_tickets',['ticket_number'=>'T-legacy']);
+        $this->assertDatabaseHas('notifications',['id'=>$legacyId,'read_at'=>null]);
     }
 }

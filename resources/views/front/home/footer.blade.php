@@ -65,7 +65,7 @@ $contactFooter=app(\App\Services\Shared\Sales\SalesRules::class)->setting('marke
           <button type="button" class="akf__heading akf__toggle" aria-expanded="false" aria-controls="akfSocial"><span><i class="bi bi-chat-heart" aria-hidden="true"></i> تواصل معنا</span><i class="bi bi-chevron-down akf__arrow" aria-hidden="true"></i></button>
           <div class="akf__links" id="akfSocial">
             @if(\App\Services\Shared\Marketing\MarketingPublic::destinationAvailable('contact'))
-              <a href="{{ \App\Services\Shared\Marketing\MarketingPublic::link('contact') }}"><i class="bi bi-chat-dots"></i> أرسلي رسالة</a>
+              <a href="{{ \App\Services\Shared\Marketing\MarketingPublic::link('contact') }}"><i class="bi bi-chat-dots"></i> تواصل معنا</a>
             @endif
             @if(!empty($contactFooter['whatsapp']))<a href="https://wa.me/{{ ltrim(str_replace(' ','',$contactFooter['whatsapp']),'+') }}"><i class="bi bi-whatsapp"></i> واتساب</a>@endif
             @foreach(['instagram'=>'إنستجرام','tiktok'=>'تيك توك','facebook'=>'فيسبوك'] as $key=>$name)

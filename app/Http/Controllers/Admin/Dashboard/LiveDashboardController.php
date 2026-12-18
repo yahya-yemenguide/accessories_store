@@ -35,12 +35,12 @@ final class LiveDashboardController extends Controller
     }
     private function permitted(Request $r,string $kind):bool
     {
-        $p=$this->accounts->access->permissions($r->user());return match($kind){'orders'=>in_array('orders.view',$p,true),'payments'=>in_array('payments.view',$p,true),'stock'=>in_array('inventory.view',$p,true),'returns'=>in_array('returns.view',$p,true),'messages'=>(bool)array_intersect(['chat.view','support.view'],$p),'reviews'=>in_array('reviews.view',$p,true),default=>false};
+        $p=$this->accounts->access->permissions($r->user());return match($kind){'orders'=>in_array('orders.view',$p,true),'payments'=>in_array('payments.view',$p,true),'stock'=>in_array('inventory.view',$p,true),'returns'=>in_array('returns.view',$p,true),'messages'=>in_array('chat.view',$p,true),'reviews'=>in_array('reviews.view',$p,true),default=>false};
     }
     private array $templates=[];
     private function notice(User $u,string $kind,string $source,string $title,string $body,$date,array $variables=[]):void
     {
-        $event=match($kind){'orders'=>'order.created','payments'=>'payment.submitted','stock'=>'inventory.low','reviews'=>'review.created','messages'=>str_starts_with($source,'chat-')?'message.received':'support.received','returns'=>'return.created',default=>''};
+        $event=match($kind){'orders'=>'order.created','payments'=>'payment.submitted','stock'=>'inventory.low','reviews'=>'review.created','messages'=>'message.received','returns'=>'return.created',default=>''};
         $template=$this->templates[$event]??null;
         if($template){
             $tokens=[];foreach($variables as $key=>$value)$tokens['{'.$key.'}']=(string)$value;
@@ -56,18 +56,9 @@ final class LiveDashboardController extends Controller
     {
         $u=$r->user();$prefs=$this->rules->setting('notifications.admin',[]);
         $kinds=array_values(array_filter(['orders','payments','returns','stock','messages','reviews'],fn($kind)=>$this->permitted($r,$kind)&&($prefs['admin.'.$kind]??true)!==false));
-        $p=$this->accounts->access->permissions($u);
         return DB::table('notifications')->where('type','dar-admin')->where('notifiable_id',$u->id)->where('notifiable_type',User::class)
             ->whereIn('data->category',$kinds)
-            ->where(function($q)use($p){
-                $q->where('data->category','!=','messages')->orWhere(function($q)use($p){
-                    $q->where('data->category','messages')->where(function($q)use($p){
-                        $q->whereRaw('1=0');
-                        if(in_array('chat.view',$p,true))$q->orWhere('data->source','like','chat-%');
-                        if(in_array('support.view',$p,true))$q->orWhere('data->source','like','support-%');
-                    });
-                });
-            });
+            ->where(fn($q)=>$q->where('data->category','!=','messages')->orWhere(fn($q)=>$q->where('data->category','messages')->where('data->source','like','chat-%')));
     }
 
     // Iterate by primary key, with an expiring cursor for repeat polling.
@@ -118,8 +109,6 @@ final class LiveDashboardController extends Controller
         $p=$this->accounts->access->permissions($u);
         if(($prefs['admin.messages']??true)&&in_array('chat.view',$p,true))
             $this->syncRows($u,'chat',DB::table('messages')->where('sender_type','customer')->whereNull('deleted_for_everyone_at'),fn($x)=>$this->notice($u,'messages','chat-'.$x->id,'رسالة جديدة','رسالة من عميلة — رقم '.$x->id,$x->sent_at,['message_id'=>$x->id]));
-        if(($prefs['admin.messages']??true)&&in_array('support.view',$p,true))
-            $this->syncRows($u,'support',DB::table('support_tickets'),fn($x)=>$this->notice($u,'messages','support-'.$x->id,'رسالة تواصل',$x->subject.' — '.$x->ticket_number,$x->created_at,['ticket_number'=>$x->ticket_number,'subject'=>$x->subject]));
     }
 
     public function notifications(Request $r)

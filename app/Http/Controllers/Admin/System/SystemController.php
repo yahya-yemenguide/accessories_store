@@ -25,7 +25,6 @@ final class SystemController extends Controller
         'inventory.low'=>['المخزون','انخفاض المخزون','{product_name} — المتبقي {available_quantity}',['product_name','available_quantity']],
         'return.created'=>['المرتجعات','طلب استبدال أو استرجاع','رقم {return_number}',['return_number']],
         'message.received'=>['المحادثات','رسالة جديدة','رسالة من عميلة — رقم {message_id}',['message_id']],
-        'support.received'=>['التواصل','رسالة تواصل','{subject} — {ticket_number}',['subject','ticket_number']],
         'review.created'=>['التقييمات','تقييم جديد','تقييم رقم {review_id}',['review_id']],
     ];
     private function noticeTemplates():array

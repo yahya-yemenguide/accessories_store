@@ -45,12 +45,9 @@
 @endpush
 
 @push('scripts')
-    @foreach (['featured-products.js' => 'home/featured-products.js','best-sellers.js' => 'home/best-sellers.js','offers.js' => 'home/offers.js','why-choose.js' => 'home/why-choose.js','reviews.js' => 'home/reviews.js','contact.js' => 'home/contact.js','footer.js' => 'home/footer.js'] as $scriptFile => $scriptFilePath)
+    @foreach (['featured-products.js' => 'home/featured-products.js','best-sellers.js' => 'home/best-sellers.js','offers.js' => 'home/offers.js','why-choose.js' => 'home/why-choose.js','reviews.js' => 'home/reviews.js','footer.js' => 'home/footer.js'] as $scriptFile => $scriptFilePath)
         @if (is_file(resource_path('js/front/' . $scriptFilePath)))
             <script data-front-home-js="{{ $scriptFile }}">{!! file_get_contents(resource_path('js/front/' . $scriptFilePath)) !!}</script>
         @endif
     @endforeach
 @endpush
-
-
-

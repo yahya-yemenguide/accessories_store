@@ -2,7 +2,6 @@
 namespace App\Http\Controllers\Front\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Shared\Sales\SalesRules;
 use App\Services\Shared\Auth\AccountAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth,DB,Hash,Mail};
@@ -61,11 +60,8 @@ final class SettingsController extends Controller
         $r->session()->regenerate();
         $r->session()->put('dar.login.fingerprint',app(AccountAccess::class)->fingerprint($u));
     }
-    public function support(Request $r,SalesRules $rules)
+    public function support(Request $r)
     {
-        $d=$r->validate(['subject'=>'required|string|max:255','message'=>'required|string|max:1500','type'=>'required|in:contact,complaint']);
-        $u=$r->user();$ref=$rules->reference('MSG');
-        DB::table('support_tickets')->insert(['ticket_number'=>$ref,'user_id'=>$u->id,'sender_name'=>$u->name,'sender_email'=>$u->email,'sender_phone'=>$u->phone,'ticket_type'=>$d['type'],'subject'=>$d['subject'],'message'=>$d['message'],'status_id'=>$rules->id('support_tickets','new'),'priority'=>'normal','created_at'=>now(),'updated_at'=>now()]);
-        return ['message'=>'تم إرسال رسالتك إلى المتجر.','reference'=>$ref];
+        abort(410,'تم توحيد التواصل في المحادثات.');
     }
 }

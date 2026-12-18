@@ -75,7 +75,6 @@ Route::prefix('admin/engagement-live')->middleware(RequireAccountManagement::cla
     Route::get('chat/{id}/orders',[$c,'chatOrders'])->whereNumber('id');
     Route::post('templates',[$c,'templates'])->block(60,60);
     Route::get('reviews',[$c,'reviews']); Route::post('reviews/{id}',[$c,'reviewAction'])->whereNumber('id')->block(60,60);
-    Route::get('tickets',[$c,'tickets']); Route::post('tickets/{id}',[$c,'ticketAction'])->whereNumber('id')->block(60,60);
 });
 Route::prefix('admin/system-live')->middleware(RequireAccountManagement::class)->group(function(){
     $c=\App\Http\Controllers\Admin\System\SystemController::class;
@@ -97,5 +96,3 @@ Route::middleware(RequireAdminAccount::class)->group(function () {
     Route::get('/admin/notifications',[DashboardController::class,'notifications'])->name('admin.notifications');
     Route::get('/admin/{section?}',[DashboardController::class,'index'])->name('admin.preview');
 });
-
-

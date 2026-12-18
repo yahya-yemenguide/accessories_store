@@ -54,7 +54,7 @@ const mapping={
 'Roles.View':['roles.view'],'Roles.Manage':['roles.manage'],'AuditLogs.View':['audit.view'],
 'Offers.View':['offers.view'],'Offers.Manage':['offers.manage'],'Advertisements.View':['advertisements.view'],'Advertisements.Manage':['advertisements.manage'],
 'Content.View':['content.view'],'Content.Manage':['content.manage'],
-'Reviews.View':['reviews.view'],'Reviews.Manage':['reviews.moderate'],'Chats.View':['chat.view','support.view'],'Chats.Manage':['chat.manage','chat.reply','support.manage','support.reply'],
+'Reviews.View':['reviews.view'],'Reviews.Manage':['reviews.moderate'],'Chats.View':['chat.view'],'Chats.Manage':['chat.manage','chat.reply'],
 'Policies.View':['pages.view'],'Policies.Manage':['pages.manage'],'Settings.View':['settings.view'],'Settings.Manage':['settings.manage'],
 'DeliveryPayment.View':['financial_settings.view','delivery.view'],'DeliveryPayment.Manage':['financial_settings.manage','delivery.manage'],
 'System.View':['navigation.view','statuses.view','backups.view','notifications.view'],'System.Manage':['navigation.manage','statuses.manage','backups.create','backups.restore','notifications.manage']

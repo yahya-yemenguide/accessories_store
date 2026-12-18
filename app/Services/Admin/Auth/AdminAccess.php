@@ -16,7 +16,7 @@ final class AdminAccess
         'sales'=>['orders.view','payments.view','refunds.view','returns.view','invoices.view','reports.view'],
         'customers'=>['customers.view','employees.view','roles.view','audit.view'],
         'marketing'=>['offers.view','advertisements.view'],
-        'engagement'=>['chat.view','support.view','reviews.view'],
+        'engagement'=>['chat.view','reviews.view'],
         'system'=>['settings.view','financial_settings.view','delivery.view','backups.view','notifications.view','pages.view','content.view'],
         'notifications'=>['notifications.view'], 'profile'=>[],
     ];
@@ -55,5 +55,3 @@ final class AdminAccess
         return $section === 'notifications' ? route('admin.notifications') : route('admin.preview',['section'=>$section]);
     }
 }
-
-

@@ -9,7 +9,6 @@ use App\Http\Middleware\Front\RequireCustomerAccount;
 use App\Http\Controllers\Front\Customer\AccountController;
 
 Route::get('/', [HomeController::class, 'index']);
-Route::post('/contact', [\App\Http\Controllers\Front\Marketing\ContactController::class,'send'])->middleware('throttle:3,1')->name('front.contact.send');
 Route::get('/advertisement/{id}',fn(int $id, \App\Services\Shared\Marketing\MarketingPublic $marketing)=>$marketing->click($id))->whereNumber('id')->middleware('throttle:90,1')->name('front.ad.click');
 
 Route::get('/dar-media/{encoded}',[\App\Http\Controllers\Admin\System\SystemController::class,'publicMedia'])->where('encoded','[A-Za-z0-9=_-]+');
@@ -20,8 +19,8 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     $favorites=\App\Http\Controllers\Front\Engagement\FavoriteController::class;
     Route::get('/customer/favorites/state',[$favorites,'state']);
     Route::post('/customer/favorites/change',[$favorites,'change'])->middleware('throttle:90,1')->block(30,30);
-    Route::get('/customer/chat/state',[$engagement,'chat']);
-    Route::post('/customer/chat/action',[$engagement,'chatAction'])->middleware('throttle:90,1')->block(60,60);
+    Route::get('/customer/chat/state',[$engagement,'chat'])->name('front.customer.chat.state');
+    Route::post('/customer/chat/action',[$engagement,'chatAction'])->name('front.customer.chat.action')->middleware('throttle:90,1')->block(60,60);
     Route::post('/customer/products/{id}/reviews/action',[\App\Http\Controllers\Front\Engagement\ProductReviewController::class,'action'])->whereNumber('id')->middleware('throttle:30,1')->block(30,30);
     Route::post('/customer/reviews',[$engagement,'review'])->middleware('throttle:10,1')->block(60,60);
     $profile=\App\Http\Controllers\Front\Customer\ProfileController::class;
@@ -37,7 +36,6 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::post('/customer/settings/password',[$settings,'password'])->middleware('throttle:5,1')->block(30,30);
     Route::post('/customer/settings/email/start',[$settings,'emailStart'])->middleware('throttle:3,2')->block(30,30);
     Route::post('/customer/settings/email/confirm',[$settings,'emailConfirm'])->middleware('throttle:8,2')->block(30,30);
-    Route::post('/customer/settings/support',[$settings,'support'])->middleware('throttle:5,1')->block(30,30);
     Route::get('/customer/panel/{section?}',[AccountController::class,'index'])->name('front.customer.panel');
     Route::get('/customer/notifications',[AccountController::class,'notifications'])->name('front.notifications');
     $sales=\App\Http\Controllers\Front\Sales\CheckoutController::class;
@@ -78,6 +76,3 @@ Route::get('/dk-offline-fonts', function () {
     }
     return response()->json(array_values(array_unique($files)));
 });
-
-
-

@@ -7,7 +7,7 @@ use App\Services\Shared\Engagement\{ChatService,Media,ReviewThread};
 use App\Services\Admin\Engagement\ModerationRead;
 use App\Services\Shared\Sales\SalesRules;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{DB,Mail};
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 
 final class EngagementController extends Controller
@@ -88,21 +88,10 @@ final class EngagementController extends Controller
     }
     public function tickets(Request $r)
     {
-        $this->accounts->require($r->user(),'support.view');
-        return app(ModerationRead::class)->tickets($r);
+        abort(410,'تم توحيد التواصل في المحادثات.');
     }
     public function ticketAction(Request $r,int $id)
     {
-        $d=$r->validate(['status'=>'required|in:new,review,replied,closed','reply'=>'nullable|string|max:4000','note'=>'nullable|string|max:4000']);
-        if($d['status']==='replied'&&!trim($d['reply']??''))abort(422,'اكتبي الرد قبل تغيير الحالة.');
-        $result=$this->accounts->write($r,'support.view','support.reply',function($actor)use($r,$id,$d){
-            $t=DB::table('support_tickets')->where('id',$id)->lockForUpdate()->first();abort_unless($t,404);
-            $send=false;foreach(['reply','note'] as $key){$value=trim($d[$key]??'');if(!$value)continue;$old=DB::table('support_ticket_replies')->where('ticket_id',$id)->where('is_internal_note',$key==='note')->orderByDesc('id')->value('reply_text');if($old===$value)continue;
-                DB::table('support_ticket_replies')->insert(['ticket_id'=>$id,'sender_id'=>$actor->id,'reply_text'=>$value,'is_internal_note'=>$key==='note','sent_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);if($key==='reply')$send=true;
-            }
-            DB::table('support_tickets')->where('id',$id)->update(['status_id'=>$this->rules->id('support_tickets',$d['status']),'assigned_to'=>$actor->id,'closed_at'=>$d['status']==='closed'?now():null,'updated_at'=>now()]);return ['send'=>$send,'email'=>$t->sender_email,'ref'=>$t->ticket_number];
-        });
-        $message='تم حفظ الرد والحالة.';if($result['send']&&$result['email']){try{Mail::raw($d['reply'],fn($m)=>$m->to($result['email'])->subject('دار الكردي - '.$result['ref']));$message='تم حفظ الرد وإرساله عبر البريد.';}catch(\Throwable $e){report($e);$message='تم حفظ الرد، لكن تعذر إرساله عبر البريد.';}}
-        return ['ok'=>true,'message'=>$message];
+        abort(410,'تم توحيد التواصل في المحادثات.');
     }
 }
