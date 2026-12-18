@@ -285,6 +285,20 @@ final class DarAccountTest extends TestCase
 
     public function test_home_and_account_automatically_open_setup_only_before_initialization(): void
     {
+        // This integration case renders the real storefront after provisioning,
+        // so it needs all production schema and reference rows, not the auth-only fixture.
+        $connection='dar_account_home_test';
+        config(['database.connections.'.$connection=>[
+            'driver'=>'sqlite','database'=>':memory:','prefix'=>'','foreign_key_constraints'=>true,
+        ]]);
+        DB::purge($connection);
+        DB::setDefaultConnection($connection);
+        $this->assertSame('sqlite',DB::connection()->getDriverName());
+        $this->assertSame(':memory:',DB::connection()->getDatabaseName());
+        $this->artisan('migrate',['--database'=>$connection,'--force'=>true])->assertExitCode(0);
+        $this->artisan('db:seed',['--database'=>$connection,'--class'=>\Database\Seeders\DarAlKurdiFoundationSeeder::class,'--force'=>true])->assertExitCode(0);
+        $this->assertSame(0,User::count());
+
         $data=$this->setupData();
         config(['dar-owner.setup_key_hash'=>hash('sha256',$data['setup_key'])]);
         $this->get('/')->assertRedirect(route('auth.setup'));

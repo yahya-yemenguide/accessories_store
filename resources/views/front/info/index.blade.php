@@ -1,17 +1,9 @@
 @extends('layouts.front')
 @section('title','دار الكردي | معلومات المتجر')
 @section('content')
-@php($infoIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data())
-@php($sections = ['about'=>['gem','من نحن'],'faq'=>['question-circle','الأسئلة الشائعة'],'privacy'=>['shield-check','سياسة الخصوصية'],'terms'=>['file-earmark-text','الشروط والأحكام'],'shipping'=>['truck','الشحن والتوصيل'],'returns'=>['arrow-repeat','الاستبدال والاسترجاع']])
-<main class="dki" dir="rtl">
-<header class="dki-hero"><span class="dki-glint" aria-hidden="true"></span><i class="bi bi-gem dki-jewel dki-jewel--a" aria-hidden="true"></i><i class="bi bi-stars dki-jewel dki-jewel--b" aria-hidden="true"></i><div class="dki-mark"><img src="{{ $infoIdentity['mark'] }}" alt=""></div><h1>{{ $infoIdentity['name'] }}</h1><p>أناقة تليق بذوقك</p><span aria-hidden="true">✧ ─── ✦ ─── ✧</span></header>
-<nav class="dki-tabs" aria-label="معلومات المتجر">
-@foreach($sections as $key=>$item)
-<a href="{{ route('front.info',['section'=>$key]) }}" @if($section===$key) aria-current="page" @endif><i class="bi bi-{{ $item[0] }}" aria-hidden="true"></i><span>{{ $item[1] }}</span></a>
-@endforeach
-</nav>
-<article class="dki-content" data-store-page="{{ $section }}"><header><span class="dki-medal"><i class="bi bi-{{ $sections[$section][0] }}"></i></span><h2>{{ $sections[$section][1] }}</h2></header>
-@php
+<?php
+    $infoIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
+    $sections = ['about'=>['gem','من نحن'],'faq'=>['question-circle','الأسئلة الشائعة'],'privacy'=>['shield-check','سياسة الخصوصية'],'terms'=>['file-earmark-text','الشروط والأحكام'],'shipping'=>['truck','الشحن والتوصيل'],'returns'=>['arrow-repeat','الاستبدال والاسترجاع']];
     $rows = collect($pageRows ?? [])->filter(fn($row) => is_array($row) && trim((string)($row['title'] ?? '')) !== '' && trim((string)($row['text'] ?? '')) !== '')->values();
     $first = $rows->first();
     $icons = [
@@ -21,7 +13,16 @@
         'returns'=>['calendar-check','box2-heart','exclamation-diamond','earbuds','cash-stack','truck']
     ];
     $delivery = $deliveryChoices ?? [];
-@endphp
+    $details = $rows->slice(1)->values();
+?>
+<main class="dki" dir="rtl">
+<header class="dki-hero"><span class="dki-glint" aria-hidden="true"></span><i class="bi bi-gem dki-jewel dki-jewel--a" aria-hidden="true"></i><i class="bi bi-stars dki-jewel dki-jewel--b" aria-hidden="true"></i><div class="dki-mark"><img src="{{ $infoIdentity['mark'] }}" alt=""></div><h1>{{ $infoIdentity['name'] }}</h1><p>أناقة تليق بذوقك</p><span aria-hidden="true">✧ ─── ✦ ─── ✧</span></header>
+<nav class="dki-tabs" aria-label="معلومات المتجر">
+@foreach($sections as $key=>$item)
+<a href="{{ route('front.info',['section'=>$key]) }}" @if($section===$key) aria-current="page" @endif><i class="bi bi-{{ $item[0] }}" aria-hidden="true"></i><span>{{ $item[1] }}</span></a>
+@endforeach
+</nav>
+<article class="dki-content" data-store-page="{{ $section }}"><header><span class="dki-medal"><i class="bi bi-{{ $sections[$section][0] }}"></i></span><h2>{{ $sections[$section][1] }}</h2></header>
 @switch($section)
 @case('about')
     @if($first)
@@ -56,10 +57,9 @@
     @endif
     @if($rows->count()>1 || $section==='shipping')
         <div class="dki-policy-grid">
-            @php($details=$rows->slice(1)->values())
             @if($section==='shipping')
                 @for($index=0;$index<max(6,$details->count());$index++)
-                    @php($row=$details->get($index))
+                    <?php $row = $details->get($index); ?>
                     @if($row || in_array($index,[0,2,4],true))
                         <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-{{ $icons[$section][$index % 6] }}" aria-hidden="true"></i></span><div>
                             <h3>{{ $row['title'] ?? ([0=>'مناطق التوصيل',2=>'رسوم التوصيل',4=>'الاستلام من المتجر'][$index] ?? '') }}</h3>

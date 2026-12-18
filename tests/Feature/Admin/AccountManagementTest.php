@@ -25,6 +25,8 @@ final class AccountManagementTest extends TestCase
         Schema::create('permissions',function(Blueprint $t){$t->id();$t->string('code')->unique();$t->string('name');$t->string('module');$t->boolean('is_active');});
         Schema::create('role_permissions',function(Blueprint $t){$t->id();$t->unsignedBigInteger('role_id');$t->unsignedBigInteger('permission_id');$t->unsignedBigInteger('granted_by')->nullable();$t->timestamps();$t->unique(['role_id','permission_id']);$t->foreign('role_id')->references('id')->on('roles')->cascadeOnDelete();});
         Schema::create('users',function(Blueprint $t){$t->id();$t->string('name');$t->string('email')->unique();$t->string('username')->nullable()->unique();$t->string('password');$t->string('account_type')->default('customer');$t->unsignedBigInteger('role_id')->nullable();$t->unsignedBigInteger('status_id');$t->boolean('must_change_password')->default(false);$t->timestamp('email_verified_at')->nullable();$t->timestamp('last_login_at')->nullable();$t->string('phone')->nullable();$t->string('phone_alt')->nullable();$t->string('avatar')->nullable();$t->string('first_name')->nullable();$t->string('last_name')->nullable();$t->string('employee_number')->nullable()->unique();$t->date('hire_date')->nullable();$t->text('suspension_reason')->nullable();$t->rememberToken();$t->timestamps();$t->softDeletes();});
+        // The admin layout resolves the stored shop identity even for restricted employees.
+        (require database_path('migrations/2026_12_14_000043_dar_create_store_settings_table.php'))->up();
         Schema::create('verification_codes',function(Blueprint $t){$t->id();$t->unsignedBigInteger('user_id');$t->dateTime('consumed_at')->nullable();$t->timestamps();});
         Schema::create('audit_logs',function(Blueprint $t){$t->id();$t->unsignedBigInteger('actor_id')->nullable();$t->string('action_code');$t->string('entity_type');$t->unsignedBigInteger('entity_id')->nullable();$t->text('description');$t->string('result');$t->json('old_values')->nullable();$t->json('new_values')->nullable();$t->string('ip_address')->nullable();$t->text('user_agent')->nullable();$t->dateTime('created_at');});
         Schema::create('orders',function(Blueprint $t){$t->id();$t->unsignedBigInteger('user_id');$t->unsignedBigInteger('status_id')->nullable();$t->string('order_number')->nullable();$t->decimal('grand_total',18,2)->default(0);$t->string('currency_code')->default('YER');$t->dateTime('created_at')->nullable();});
@@ -81,11 +83,19 @@ final class AccountManagementTest extends TestCase
     {
         DB::table('roles')->insert(['id'=>4,'name'=>'مسؤول المخزون','code'=>'inventory','status_id'=>3,'is_system'=>false]);
         $this->loginAs($this->owner);
-        $this->getJson($this->base.'/roles')->assertOk()->assertJsonMissing(['id'=>4,'code'=>'inventory']);
+        // IDs in the separate permissions list can legitimately equal role IDs.
+        // Assert against role items only, not unrelated JSON fragments.
+        $roles=$this->getJson($this->base.'/roles')->assertOk()->json('items');
+        $this->assertNotContains(4,array_column($roles,'id'));
+        $this->assertNotContains('inventory',array_column($roles,'code'));
         $this->assertDatabaseHas('roles',['id'=>4,'code'=>'inventory']);
         $created=$this->postJson($this->base.'/roles',['name'=>'مسؤول المخزون','active'=>true,'permissions'=>[1]])->assertOk()->json();
         $this->assertSame(4,$created['id']);
-        $this->getJson($this->base.'/roles')->assertOk()->assertJsonFragment(['name'=>'مسؤول المخزون']);
+        $roles=$this->getJson($this->base.'/roles')->assertOk()->json('items');
+        $realized=collect($roles)->firstWhere('id',4);
+        $this->assertNotNull($realized);
+        $this->assertSame('مسؤول المخزون',$realized['name']);
+        $this->assertContains(1,$realized['permissions']);
     }
     public function test_employee_create_permission_does_not_authorize_employee_edit_or_status(): void
     {
