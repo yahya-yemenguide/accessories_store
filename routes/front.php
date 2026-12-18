@@ -22,6 +22,7 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::post('/customer/favorites/change',[$favorites,'change'])->middleware('throttle:90,1')->block(30,30);
     Route::get('/customer/chat/state',[$engagement,'chat']);
     Route::post('/customer/chat/action',[$engagement,'chatAction'])->middleware('throttle:90,1')->block(60,60);
+    Route::post('/customer/products/{id}/reviews/action',[\App\Http\Controllers\Front\Engagement\ProductReviewController::class,'action'])->whereNumber('id')->middleware('throttle:30,1')->block(30,30);
     Route::post('/customer/reviews',[$engagement,'review'])->middleware('throttle:10,1')->block(60,60);
     $profile=\App\Http\Controllers\Front\Customer\ProfileController::class;
     Route::get('/customer/profile/state',[$profile,'state'])->name('front.customer.profile.state');
@@ -55,6 +56,7 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
 });
 Route::get('/cart',[CartController::class,'index'])->name('front.cart');
 Route::get('/products',[CatalogController::class,'index'])->name('front.products');
+Route::get('/products/{id}/reviews',[\App\Http\Controllers\Front\Engagement\ProductReviewController::class,'state'])->whereNumber('id')->middleware('throttle:90,1');
 Route::get('/products/{id}',[CatalogController::class,'details'])->whereNumber('id')->name('front.product.details');
 Route::get('/cart/state',[CartController::class,'state'])->name('front.cart.state');
 Route::post('/cart/items',[CartController::class,'change'])->middleware('throttle:90,1')->name('front.cart.change')->block(30,30);
@@ -76,5 +78,6 @@ Route::get('/dk-offline-fonts', function () {
     }
     return response()->json(array_values(array_unique($files)));
 });
+
 
 

@@ -23,7 +23,7 @@ $chosen=collect($product['variants'])->first(fn($v)=>$v['available']>0);
 </div>
 @endif
 </div>
-<div class="dkd-info"><div class="dkd-signature"><span></span> دار الكردي <span></span></div><h1>{{ $name }}</h1><a class="dkd-review-jump" href="#dkdReviews"><i class="bi bi-star-fill"></i> <span data-review-label>لا توجد تقييمات بعد</span></a>
+<div class="dkd-info"><div class="dkd-signature"><span></span> دار الكردي <span></span></div><h1>{{ $name }}</h1><a class="dkd-review-jump" href="#dkdReviews"><i class="bi bi-star-fill"></i> <span data-review-label>{{ $reviewSummary['count'] ? number_format($reviewSummary['average'],1).' · '.$reviewSummary['count'].' تقييم' : 'لا توجد تقييمات بعد' }}</span></a>
 <div class="dkd-price"><strong data-dar-money="{{ $price }}">{{ number_format($price,fmod($price,1)?2:0) }} <small data-dar-unit>ر.ي</small></strong>@if($old)<del data-dar-money="{{ $old }}">{{ number_format($old) }} ر.ي</del>@endif</div>
 <p class="dkd-desc">{{ $description }}</p><div class="dkd-status"><i class="bi bi-gem"></i> <span data-stock>{{ $chosen?'متوفرة':'نفد المخزون' }}</span></div>
 <fieldset class="dkd-sizes" data-sizes>
@@ -37,14 +37,37 @@ $chosen=collect($product['variants'])->first(fn($v)=>$v['available']>0);
 <div class="dkd-care"><details><summary><i class="bi bi-gem"></i> مواصفات القطعة <i class="bi bi-chevron-down"></i></summary><p>الفئة: {{ $cats[$cat] }}<br>
 @if($product['material'])الخامة: {{ $product['material'] }}<br>@endif
 @if($product['specs'])المواصفات: {{ $product['specs'] }}@endif</p></details><details><summary><i class="bi bi-truck"></i> التوصيل والاستبدال <i class="bi bi-chevron-down"></i></summary><p><a href="{{ route('front.info','shipping') }}">معلومات التوصيل</a> · <a href="{{ route('front.info','returns') }}">سياسة الاستبدال والاسترجاع</a></p></details></div></div></div>
-<section class="dkd-panel yg-reviews" id="dkdReviews"><h2>تقييمات العملاء</h2>
-@if($reviews->isEmpty())<p class="yg-note">لا توجد تقييمات بعد.</p>@else
-<p>متوسط التقييم: {{ number_format($reviews->avg('rating'),1) }} / 5</p>
-@foreach($reviews as $review)<article class="reviews-summary-card"><div class="reviews-score-block"><div class="reviews-stars">{{ str_repeat('★',(int)$review->rating) }}</div><p>{{ $review->body }}</p><small>{{ $review->created_at }}</small></div></article>@endforeach
-@endif
-@if(auth()->check() && auth()->user()->account_type==='customer')
-<form id="darProductReview" class="reviews-summary-card"><label>تقييمكِ <select name="rating" required>@for($n=5;$n>=1;$n--)<option value="{{ $n }}">{{ str_repeat('★',$n) }}</option>@endfor</select></label><label>رأيكِ<textarea name="text" maxlength="1000" required></textarea></label><button class="dkd-primary" type="submit">إرسال التقييم</button><p role="status"></p></form><script>document.getElementById('darProductReview')?.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),p=f.querySelector('[role=status]');b.disabled=true;try{const r=await DarLive.post('customer/reviews',{product_id:{{ (int)$id }},rating:Number(f.elements.rating.value),text:f.elements.text.value});p.textContent=r.message;f.reset()}catch(err){p.textContent=err.message}finally{b.disabled=false}});</script>
-@endif
+<section class="dkd-panel yg-reviews" id="dkdReviews" data-community data-product-id="{{ $id }}" data-login="{{ route('front.account') }}">
+<h2>تقييمات العملاء <small data-count>{{ $reviewSummary['count'] }} تقييم</small></h2>
+<button type="button" class="reviews-summary-card" data-toggle aria-expanded="false" aria-controls="smartReviewsContainer">
+<div class="reviews-score-block"><strong data-average>{{ $reviewSummary['average']===null ? '—' : number_format($reviewSummary['average'],1) }}</strong><div class="reviews-stars" data-stars>{{ str_repeat('★',(int)round($reviewSummary['average']??0)).str_repeat('☆',5-(int)round($reviewSummary['average']??0)) }}</div><span data-experiences>{{ $reviewSummary['count'] ? 'بناءً على '.$reviewSummary['count'].' تجربة' : 'لا توجد تقييمات بعد' }}</span></div>
+<div class="reviews-distribution" data-bars>@for($n=5;$n>=1;$n--)<div class="rating-progress-row"><span>{{ $n }}</span><div class="rating-progress-track"><span style="width:{{ $reviewSummary['count'] ? 100*$reviewSummary['bars'][$n]/$reviewSummary['count'] : 0 }}%"></span></div><small>{{ $reviewSummary['bars'][$n] }}</small></div>@endfor</div>
+<div class="reviews-summary-toggle">عرض التقييمات أو إضافة تقييم <i class="bi bi-chevron-down"></i></div>
+</button>
+<div id="smartReviewsContainer" class="smart-reviews-panel" hidden aria-label="تقييمات العملاء">
+<button type="button" class="reviews-mobile-backdrop" data-close aria-label="إغلاق"></button>
+<div class="reviews-panel-frame">
+<div class="reviews-mobile-header"><div><small data-mobile-count>{{ $reviewSummary['count'] }} تقييم</small><h3>تقييمات العملاء</h3></div><button type="button" data-close aria-label="إغلاق">✕</button></div>
+<div class="reviews-panel-content">
+<div class="reviews-scroll-area">
+<div class="reviews-filter-wrapper"><div class="reviews-filter-track">
+@foreach(['all'=>'الكل','positive'=>'إيجابية','negative'=>'سلبية',5=>'5 ★',4=>'4 ★',3=>'3 ★',2=>'2 ★',1=>'1 ★'] as $filter=>$label)
+<button type="button" class="review-filter-chip {{ $filter==='all'?'active':'' }}" data-filter="{{ $filter }}" aria-pressed="{{ $filter==='all'?'true':'false' }}">{{ $label }}</button>
+@endforeach
+</div></div>
+<div class="reviews-list" aria-live="polite"></div>
+</div>
+<div class="review-composer">
+<div data-login-prompt hidden><span>سجّلي الدخول للمشاركة في التقييمات.</span> <a href="{{ route('front.account') }}" class="review-publish-button">تسجيل الدخول</a></div>
+<div data-review-editor hidden>
+<div class="review-composer-top"><span data-indicator>ما هو تقييمكِ للقطعة؟</span><div class="rating-stars" dir="ltr">@for($n=1;$n<=5;$n++)<button type="button" data-star="{{ $n }}" aria-label="{{ $n }} نجوم" aria-pressed="false">☆</button>@endfor</div><button type="button" data-cancel hidden>إلغاء</button></div>
+<div data-preview></div>
+<div class="review-input-shell"><button type="button" class="review-emoji-button" data-emoji aria-label="إيموجي"><i class="bi bi-emoji-smile"></i></button><input type="text" class="review-text-input" placeholder="اكتبي تقييمكِ هنا..." maxlength="1000"><button type="button" data-photo aria-label="إرفاق صورة"><i class="bi bi-image"></i></button><input type="file" accept="image/jpeg,image/png,image/webp" hidden data-file><button type="button" class="review-publish-button" data-publish>نشر <i class="bi bi-send-fill"></i></button></div>
+<div class="review-emoji-menu" hidden><div data-fallback></div></div>
+</div>
+<small data-review-notice role="status"></small><small data-error role="alert"></small>
+</div>
+</div></div></div>
 </section>
 <section class="dkd-related dk-products"><div class="dkd-related-head"><div><span>✦ مختارات دار الكردي</span><h2>قطع قد تعجبكِ</h2></div><a href="{{ route('front.products') }}">عرض الكل <i class="bi bi-arrow-left"></i></a></div><div class="dkd-rail" tabindex="0" aria-label="منتجات مقترحة قابلة للسحب">@forelse($related as $rp)@php([$rid,$rname,$rprice]=[$rp['id'],$rp['name'],$rp['price']])<article class="dk-product"><div class="dk-product__media"><a class="dkc-home-image" href="{{ route('front.product.details',$rid) }}"><img loading="lazy" src="{{ $rp['main'] ?? asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="{{ $rname }}"></a><a class="dkc-detail-link" href="{{ route('front.product.details',$rid) }}">عرض التفاصيل <i class="bi bi-arrow-left"></i></a></div><div class="dk-product__info"><h3><a href="{{ route('front.product.details',$rid) }}">{{ $rname }}</a></h3><div class="dk-product__bottom"><span class="dk-product__price" data-dar-money="{{ $rprice }}">{{ number_format($rprice,fmod($rprice,1)?2:0) }} <small data-dar-unit>ر.ي</small></span><a class="dk-product__cart dkd-related-cart" href="{{ route('front.product.details',$rid) }}" aria-label="اختيار {{ $rname }}"><i class="bi bi-arrow-left"></i></a></div></div></article>@empty<p>لا توجد قطع أخرى حاليًا.</p>@endforelse</div><p class="dkd-swipe">✦ اسحبي لاستكشاف المزيد ✦</p></section>
 
@@ -59,6 +82,7 @@ $chosen=collect($product['variants'])->first(fn($v)=>$v['available']>0);
 @endpush
 @push('scripts')
 
-@foreach(['product-details.js' => 'catalog/product-details.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
+@foreach(['product-details.js' => 'catalog/product-details.js','product-reviews.js' => 'catalog/product-reviews.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush
+
 
