@@ -3,7 +3,8 @@ namespace App\Http\Controllers\Admin\Engagement;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\Accounts\AccountManager;
-use App\Services\Shared\Engagement\{ChatService,Media};
+use App\Services\Shared\Engagement\{ChatService,Media,ReviewThread};
+use App\Services\Admin\Engagement\ModerationRead;
 use App\Services\Shared\Sales\SalesRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB,Mail};
@@ -12,7 +13,17 @@ use Illuminate\Support\Carbon;
 final class EngagementController extends Controller
 {
     public function __construct(private AccountManager $accounts,private SalesRules $rules,private ChatService $chat,private Media $media){}
-    public function chat(Request $r){$this->accounts->require($r->user(),'chat.view');return $this->chat->adminState($r->user());}
+    public function chat(Request $r)
+    {
+        $this->accounts->require($r->user(),'chat.view');
+        $options=$r->validate(['page'=>'nullable|integer|min:1','q'=>'nullable|string|max:200','filter'=>'nullable|in:all,unread,pending,replied,archived','conversation'=>'nullable|integer|min:1','before'=>'nullable|integer|min:1']);
+        if(!empty($options['before'])){
+            abort_unless(!empty($options['conversation']),422,'المحادثة مطلوبة.');
+            $c=$this->chat->conversation($r->user(),(int)$options['conversation'],true);
+            return $this->chat->history($r->user(),$c,true,(int)$options['before']);
+        }
+        return $this->chat->adminState($r->user(),$options);
+    }
     public function chatAction(Request $r,int $id)
     {
         $d=$r->validate(['action'=>'required|in:send,read,unread,pin,archive,hide,edit,delete','text'=>'nullable|string|max:2000','image'=>'nullable|string|max:2800000','reply_to'=>'nullable|integer','message_id'=>'nullable|integer','value'=>'nullable|boolean']);
@@ -20,7 +31,7 @@ final class EngagementController extends Controller
         return $this->accounts->write($r,'chat.view',$manage,function($actor)use($r,$id,$d){
             $c=$this->chat->conversation($actor,$id,true,true);
             if($d['action']==='send')$this->chat->send($actor,$c,$d,true);else $this->chat->action($actor,$c,$d,true);
-            return $this->chat->adminState($actor);
+            return ['ok'=>true];
         });
     }
     public function chatOrders(Request $r,int $id)
@@ -37,24 +48,13 @@ final class EngagementController extends Controller
             DB::table('chat_templates')->whereIn('template_type',['quick','ready'])->update(['is_active'=>false,'updated_at'=>now()]);
             foreach(['quick','ready'] as $type)foreach($d[$type] as $i=>$v)
                 DB::table('chat_templates')->insert(['template_type'=>$type,'trigger_text'=>$type==='quick'?$v[0]:null,'response_text'=>$type==='quick'?$v[1]:$v,'sort_order'=>$i,'is_active'=>true,'created_by'=>$actor->id,'created_at'=>now(),'updated_at'=>now()]);
-            return $this->chat->adminState($actor);
+            return ['ok'=>true];
         });
     }
     public function reviews(Request $r)
     {
         $this->accounts->require($r->user(),'reviews.view');
-        $rows=DB::table('reviews as r')->join('users as u','u.id','=','r.user_id')->join('statuses as s','s.id','=','r.status_id')->leftJoin('products as p','p.id','=','r.product_id')->where('s.code','!=','rejected')->orderByDesc('r.id')->limit(500)->get(['r.*','u.name','u.account_type','s.code as state','p.name as product_name']);
-        $likes=DB::table('review_likes')->whereIn('review_id',$rows->pluck('id'))->selectRaw('review_id,COUNT(*) as n')->groupBy('review_id')->pluck('n','review_id');
-        $own=DB::table('review_likes')->where('user_id',$r->user()->id)->pluck('review_id')->all();
-        $state=[];$items=[];$opinions=[];
-        foreach($rows as $v){
-            if($v->parent_id&&in_array($v->account_type,['admin','employee'],true))continue;
-            $x=['id'=>(string)$v->id,'name'=>$v->name,'letter'=>mb_substr($v->name?:'ع',0,1),'stars'=>(int)$v->rating,'text'=>$v->body,'parent'=>$v->parent_id?(string)$v->parent_id:null,'product'=>$v->product_id?(string)$v->product_id:null,'productName'=>$v->product_name,'photo'=>$v->image_path?url('/engagement/reviews/image/'.$v->id):null,'likes'=>max(0,(int)($likes[$v->id]??0)-(int)in_array($v->id,$own))];
-            $state[$x['id']]=['hidden'=>$v->state!=='published','pending'=>$v->state==='pending','pinned'=>(bool)$v->is_pinned,'liked'=>in_array($v->id,$own),'replies'=>[]];
-            if($v->review_type==='store'&&!$v->parent_id)$opinions[]=$x;else $items[]=$x;
-        }
-        foreach($rows->reverse() as $v)if($v->parent_id&&isset($state[(string)$v->parent_id])&&in_array($v->account_type,['admin','employee'],true)&&$v->state==='published')$state[(string)$v->parent_id]['replies'][]=['id'=>(string)$v->id,'text'=>$v->body,'photo'=>$v->image_path?url('/engagement/reviews/image/'.$v->id):null,'date'=>Carbon::parse($v->created_at)->format('Y-m-d')];
-        return ['items'=>$items,'opinions'=>$opinions,'state'=>$state,'products'=>DB::table('products')->whereNull('deleted_at')->orderBy('name')->get(['id','name'])];
+        return app(ModerationRead::class)->reviews($r);
     }
     public function reviewAction(Request $r,int $id)
     {
@@ -73,6 +73,7 @@ final class EngagementController extends Controller
             else{
                 $text=trim($d['text']??'');$img=$d['image']??null;
                 if($action==='reply'){
+                    app(ReviewThread::class)->assertReplyable($x);
                     $path=$this->media->store($img,'engagement');abort_unless($text||$path,422,'اكتبي الرد.');
                     DB::table('reviews')->insert(['user_id'=>$actor->id,'product_id'=>$x->product_id,'parent_id'=>$id,'review_type'=>'reply','body'=>$text,'image_path'=>$path,'status_id'=>$this->rules->id('reviews','published'),'created_at'=>now(),'updated_at'=>now()]);
                 }else{
@@ -83,14 +84,12 @@ final class EngagementController extends Controller
             }
             $this->rules->audit($r,$actor,'engagement.review','reviews',$id,'إدارة التقييمات');
         });
-        return $this->reviews($r);
+        return ['ok'=>true];
     }
     public function tickets(Request $r)
     {
         $this->accounts->require($r->user(),'support.view');
-        $rows=DB::table('support_tickets as t')->join('statuses as s','s.id','=','t.status_id')->orderByDesc('t.id')->limit(200)->get(['t.*','s.code as state']);
-        $replies=DB::table('support_ticket_replies')->whereIn('ticket_id',$rows->pluck('id'))->orderByDesc('id')->get()->groupBy('ticket_id');
-        return ['items'=>$rows->map(function($t)use($replies){$rr=$replies->get($t->id,collect());return ['id'=>(string)$t->id,'ref'=>$t->ticket_number,'name'=>$t->sender_name,'phone'=>$t->sender_phone,'email'=>$t->sender_email,'subject'=>$t->subject,'message'=>$t->message,'type'=>$t->ticket_type,'status'=>$t->state,'at'=>Carbon::parse($t->created_at)->getTimestamp()*1000,'reply'=>$rr->firstWhere('is_internal_note',false)->reply_text??'','note'=>$rr->firstWhere('is_internal_note',true)->reply_text??''];})->all()];
+        return app(ModerationRead::class)->tickets($r);
     }
     public function ticketAction(Request $r,int $id)
     {
@@ -104,6 +103,6 @@ final class EngagementController extends Controller
             DB::table('support_tickets')->where('id',$id)->update(['status_id'=>$this->rules->id('support_tickets',$d['status']),'assigned_to'=>$actor->id,'closed_at'=>$d['status']==='closed'?now():null,'updated_at'=>now()]);return ['send'=>$send,'email'=>$t->sender_email,'ref'=>$t->ticket_number];
         });
         $message='تم حفظ الرد والحالة.';if($result['send']&&$result['email']){try{Mail::raw($d['reply'],fn($m)=>$m->to($result['email'])->subject('دار الكردي - '.$result['ref']));$message='تم حفظ الرد وإرساله عبر البريد.';}catch(\Throwable $e){report($e);$message='تم حفظ الرد، لكن تعذر إرساله عبر البريد.';}}
-        return $this->tickets($r)+['message'=>$message];
+        return ['ok'=>true,'message'=>$message];
     }
 }

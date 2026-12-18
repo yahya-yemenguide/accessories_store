@@ -8,6 +8,6 @@
     @endforeach
   </div><button type="button" class="dan-mark" data-dan-mark><i class="bi bi-check2-all"></i> قراءة الكل</button></div>
   <div class="dan-list" data-dan-list></div>
-  <p class="dan-demo">بيانات معاينة التصميم</p>
+  
 </section>
 @endsection

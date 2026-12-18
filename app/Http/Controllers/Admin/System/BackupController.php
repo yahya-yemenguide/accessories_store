@@ -3,7 +3,7 @@ namespace App\Http\Controllers\Admin\System;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\Accounts\AccountManager;
-use App\Services\Admin\System\BackupService;
+use App\Services\Admin\System\{BackupService,BackupException};
 use App\Services\Shared\Sales\SalesRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB,Storage};
@@ -14,14 +14,22 @@ final class BackupController extends Controller
     public function state(Request $r)
     {
         $this->accounts->require($r->user(),'backups.view');abort_unless($this->accounts->owner($r->user()),403,'هذه النسخ خاصة بالأدمن الأساسي.');
-        $rows=DB::table('backups')->where('status_id',$this->rules->id('backups','completed'))->where('storage_disk','local')->orderByDesc('id')->limit(100)->get();
-        return ['records'=>$rows->map(fn($b)=>['id'=>(string)$b->id,'name'=>$b->backup_name,'type'=>$b->backup_type,'date'=>$b->completed_at,'size'=>$b->file_size,'download'=>url('/admin/backup-live/'.$b->id.'/download'),'cloud'=>app(\App\Services\Admin\System\DriveBackup::class)->state($b)])->all(),'driveConfigured'=>app(\App\Services\Admin\System\DriveBackup::class)->configured(),'auto'=>['enabled'=>(bool)$this->rules->setting('backup.auto_enabled',false),'time'=>$this->rules->setting('backup.schedule','02:00')]];
+        $r->validate(['page'=>'nullable|integer|min:1']);
+        $query=DB::table('backups')->where('status_id',$this->rules->id('backups','completed'))->where('storage_disk','local')->orderByDesc('id');
+        $total=(clone $query)->count();$pages=max(1,(int)ceil($total/15));$page=min($pages,max(1,(int)$r->input('page',1)));
+        $rows=(clone $query)->forPage($page,15)->get();$latest=(clone $query)->first();
+        $drive=app(\App\Services\Admin\System\DriveBackup::class);
+        $pack=fn($b)=>['id'=>(string)$b->id,'name'=>$b->backup_name,'type'=>$b->backup_type,'date'=>$b->completed_at,'size'=>$b->file_size,'download'=>url('/admin/backup-live/'.$b->id.'/download'),'cloud'=>$drive->state($b)];
+        return ['records'=>$rows->map($pack)->all(),'latest'=>$latest?$pack($latest):null,'pagination'=>['page'=>$page,'pages'=>$pages,'total'=>$total],
+            'driveConfigured'=>$drive->configured(),'auto'=>['enabled'=>(bool)$this->rules->setting('backup.auto_enabled',false),'time'=>$this->rules->setting('backup.schedule','02:00')]];
+
     }
     public function create(Request $r)
     {
         $d=$r->validate(['name'=>'required|string|max:70']);
-        $this->accounts->write($r,'backups.view','backups.create',function($actor)use($r,$d){abort_unless($this->accounts->owner($actor),403);$b=$this->backup->create($d['name'],$actor);$this->rules->audit($r,$actor,'backup.create','backups',$b->id,'إنشاء نسخة احتياطية');});
-        return $this->state($r);
+        try{$created=$this->accounts->write($r,'backups.view','backups.create',function($actor)use($r,$d){abort_unless($this->accounts->owner($actor),403);$b=$this->backup->create($d['name'],$actor);$this->rules->audit($r,$actor,'backup.create','backups',$b->id,'إنشاء نسخة احتياطية');return $b->id;});}
+        catch(BackupException $e){abort(422,$e->getMessage());}
+        return $this->state($r)+['createdDownload'=>url('/admin/backup-live/'.$created.'/download')];
     }
     public function auto(Request $r)
     {

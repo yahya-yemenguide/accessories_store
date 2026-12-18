@@ -4,13 +4,13 @@ namespace App\Services\Front\Engagement;
 
 use App\Models\User;
 use App\Services\Front\Auth\CustomerAccess;
-use App\Services\Shared\Engagement\Media;
+use App\Services\Shared\Engagement\{Media,ReviewThread};
 use App\Services\Shared\Sales\SalesRules;
 use Illuminate\Support\Facades\{DB,Storage};
 
 final class ProductReviews
 {
-    private const MAX_DEPTH = 4;
+    private const MAX_DEPTH = ReviewThread::MAX_DEPTH;
 
     public function __construct(private SalesRules $rules,private CustomerAccess $access,private Media $media) {}
 
@@ -37,21 +37,7 @@ final class ProductReviews
     // A reply is public only if every ancestor is published and belongs to the same product/thread.
     public function publicDepth(object $row): ?int
     {
-        $product=$row->product_id;
-        $published=$this->published();$depth=0;$seen=[];
-        while(true){
-            if($row->status_id!=$published || $row->product_id!=$product || isset($seen[$row->id]))return null;
-            $seen[$row->id]=true;
-            if(!$row->parent_id){
-                if($product!==null && ($row->review_type!=='product'||(int)$row->rating<1||(int)$row->rating>5))return null;
-                if($product===null && $row->review_type!=='store')return null;
-                return $depth;
-            }
-            if(++$depth>self::MAX_DEPTH)return null;
-            $parent=DB::table('reviews')->where('id',$row->parent_id)->first();
-            if(!$parent)return null;
-            $row=$parent;
-        }
+        return app(ReviewThread::class)->publicDepth($row);
     }
 
     private function purchasedItem(int $user,int $product): ?int {
@@ -151,7 +137,7 @@ final class ProductReviews
                     abort_unless($item,422,'يتاح تقييم المنتج بعد استلامه.');
                     abort_if($this->ownRoot($user->id,$product),422,'سبق أن أرسلتِ تقييمًا لهذا المنتج.');
                 }
-                if($action==='reply')abort_if($this->publicDepth($row)>=self::MAX_DEPTH,422,'بلغت المحادثة أقصى عمق للردود.');
+                if($action==='reply')app(ReviewThread::class)->assertReplyable($row);
                 if($image)$stored=$this->media->store($image,'engagement');
                 $pending=$this->rules->id('reviews','pending');
                 if($action==='edit'){

@@ -36,34 +36,104 @@ final class ChatService
     {
         DB::table('conversation_participants')->updateOrInsert(['conversation_id'=>$id,'user_id'=>$u->id],['last_read_message_id'=>$unread?null:$last,'last_read_at'=>$unread?null:now(),'joined_at'=>now(),'updated_at'=>now()]);
     }
-    public function messages(User $u,object $c,bool $staff):array
+    private function visibleMessages(User $u,int $id): \Illuminate\Database\Query\Builder
     {
-        $hidden=DB::table('message_user_states')->where('user_id',$u->id)->pluck('message_id');
-        $rows=DB::table('messages')->where('conversation_id',$c->id)->whereNotIn('id',$hidden)->orderByDesc('id')->limit(200)->get()->reverse()->values();
+        return DB::table('messages')->where('conversation_id',$id)->whereNotIn('id',
+            DB::table('message_user_states')->where('user_id',$u->id)->select('message_id'));
+    }
+
+    public function history(User $u,object $c,bool $staff,?int $before=null,int $size=50):array
+    {
+        $query=$this->visibleMessages($u,(int)$c->id);
+        if($before!==null)$query->where('id','<',$before);
+        $page=$query->orderByDesc('id')->limit($size+1)->get();$hasMore=$page->count()>$size;
+        $rows=$page->take($size)->reverse()->values();
         $map=$rows->keyBy('id');
-        return $rows->map(function($m)use($u,$staff,$map){
+        $replyIds=$rows->pluck('reply_to_id')->filter()->diff($rows->pluck('id'))->unique()->values();
+        if($replyIds->isNotEmpty())foreach($this->visibleMessages($u,(int)$c->id)->whereIn('id',$replyIds)->get() as $reply)$map->put($reply->id,$reply);
+        $items=$rows->map(function($m)use($u,$staff,$map){
             $reply=$map->get($m->reply_to_id);
             $deleted=(bool)$m->deleted_for_everyone_at;$mine=$staff?in_array($m->sender_type,['admin','employee','system'],true):$m->sender_id==$u->id;
             return ['id'=>(string)$m->id,'text'=>$deleted?'':($m->message_body??''),'mine'=>$mine,'owned'=>$m->sender_id==$u->id,'deleted'=>$deleted,'edited'=>(bool)$m->edited_at,'automatic'=>$m->sender_type==='system','createdAt'=>Carbon::parse($m->sent_at)->getTimestamp()*1000,'time'=>Carbon::parse($m->sent_at)->timezone('Asia/Aden')->format('H:i'),'image'=>$deleted?null:($m->attachment_path?url('/engagement/chat/image/'.$m->id):null),'reply'=>$deleted||!$reply||$reply->deleted_for_everyone_at?null:mb_substr($reply->message_body??'صورة',0,160)];
         })->all();
+        return ['messages'=>$items,'hasMore'=>$hasMore,'before'=>$rows->isNotEmpty()?(string)$rows->first()->id:null];
     }
-    public function adminState(User $u):array
+
+    private function lastSender(User $u): \Illuminate\Database\Query\Builder
     {
-        $rows=DB::table('conversations as c')->join('users as u','u.id','=','c.customer_id')->orderByDesc('c.last_message_at')->limit(200)->get(['c.*','u.name as customer_name']);
-        $parts=DB::table('conversation_participants')->where('user_id',$u->id)->whereIn('conversation_id',$rows->pluck('id'))->get()->keyBy('conversation_id');
-        $chats=$rows->map(function($c)use($u,$parts){$p=$parts->get($c->id);$messages=$this->messages($u,$c,true);
-            $count=DB::table('messages')->where('conversation_id',$c->id)->where('sender_type','customer')->whereNull('deleted_for_everyone_at')->where('id','>',(int)($p->last_read_message_id??0))->count();
-            return ['id'=>(string)$c->id,'name'=>$c->customer_name?:'عميلة','pinned'=>(bool)($p->is_pinned??false),'archived'=>(bool)($p->is_archived??false),'unread'=>$count,'messages'=>$messages];})->all();
-        return $this->templates()+['chats'=>$chats];
+        return DB::table('messages as lm')->select('lm.sender_type')->whereColumn('lm.conversation_id','c.id')
+            ->whereNull('lm.deleted_for_everyone_at')->whereNotIn('lm.id',DB::table('message_user_states')->where('user_id',$u->id)->select('message_id'))
+            ->orderByDesc('lm.id')->limit(1);
     }
-    public function customerState(User $u):array
+
+    private function inbox(User $u): \Illuminate\Database\Query\Builder
     {
-        $c=$this->customerConversation($u);return ['id'=>$c?(string)$c->id:null,'messages'=>$c?$this->messages($u,$c,false):[],'quick'=>$this->templates()['quick']];
+        return DB::table('conversations as c')->join('users as u','u.id','=','c.customer_id')
+            ->leftJoin('conversation_participants as cp',function($j)use($u){$j->on('cp.conversation_id','=','c.id')->where('cp.user_id',$u->id);});
+    }
+
+    private function unread(User $u): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('messages as um')->whereColumn('um.conversation_id','c.id')->where('um.sender_type','customer')
+            ->whereNull('um.deleted_for_everyone_at')->whereRaw('um.id > COALESCE(cp.last_read_message_id,0)')
+            ->whereNotIn('um.id',DB::table('message_user_states')->where('user_id',$u->id)->select('message_id'));
+    }
+
+    private function card(User $u,object $c,int $size):array
+    {
+        $history=$this->history($u,$c,true,null,$size);
+        $count=$this->visibleMessages($u,(int)$c->id)->where('sender_type','customer')->whereNull('deleted_for_everyone_at')->where('id','>',(int)($c->last_read_message_id??0))->count();
+        return ['id'=>(string)$c->id,'name'=>$c->customer_name?:'عميلة','pinned'=>(bool)($c->is_pinned??false),
+            'archived'=>(bool)($c->is_archived??false),'unread'=>$count,'pending'=>$c->last_sender==='customer']+$history;
+    }
+
+    public function adminState(User $u,array $options=[]):array
+    {
+        $filter=$options['filter']??'all';
+        $base=$this->inbox($u);
+        $allUnread=$this->inbox($u)->where(function($q){$q->whereNull('cp.is_archived')->orWhere('cp.is_archived',false);})
+            ->join('messages as unread_message','unread_message.conversation_id','=','c.id')->where('unread_message.sender_type','customer')
+            ->whereNull('unread_message.deleted_for_everyone_at')->whereRaw('unread_message.id > COALESCE(cp.last_read_message_id,0)')
+            ->whereNotIn('unread_message.id',DB::table('message_user_states')->where('user_id',$u->id)->select('message_id'))->count();
+        $q=clone $base;
+        if($filter==='archived')$q->where('cp.is_archived',true);
+        else $q->where(function($b){$b->whereNull('cp.is_archived')->orWhere('cp.is_archived',false);});
+        if($filter==='unread')$q->whereExists($this->unread($u)->selectRaw('1'));
+        if(in_array($filter,['pending','replied'],true)){
+            $last=$this->lastSender($u);
+            $q->whereRaw("COALESCE((".$last->toSql()."), '') ".($filter==='pending'?'=':'!=').' ?',array_merge($last->getBindings(),['customer']));
+        }
+        if(trim((string)($options['q']??''))!==''){
+            $needle='%'.trim($options['q']).'%';
+            $q->where(function($b)use($u,$needle){
+                $b->where('u.name','like',$needle)->orWhereExists(DB::table('messages as sm')->selectRaw('1')->whereColumn('sm.conversation_id','c.id')
+                    ->whereNull('sm.deleted_for_everyone_at')->where('sm.message_body','like',$needle)
+                    ->whereNotIn('sm.id',DB::table('message_user_states')->where('user_id',$u->id)->select('message_id')));
+            });
+        }
+        $total=(clone $q)->count();$pages=max(1,(int)ceil($total/20));$page=min($pages,max(1,(int)($options['page']??1)));
+        $fields=['c.*','u.name as customer_name','cp.last_read_message_id','cp.is_pinned','cp.is_archived'];
+        $rows=$q->select($fields)->selectSub($this->lastSender($u),'last_sender')
+            ->orderByRaw('COALESCE(cp.is_pinned,0) DESC')->orderByDesc('c.last_message_at')->orderByDesc('c.id')->forPage($page,20)->get();
+        $chats=$rows->map(fn($c)=>$this->card($u,$c,1))->all();
+        $active=null;
+        if(!empty($options['conversation'])){
+            $selected=$base->where('c.id',(int)$options['conversation'])->select($fields)->selectSub($this->lastSender($u),'last_sender')->first();
+            if($selected)$active=$this->card($u,$selected,50);
+        }
+        return $this->templates()+['chats'=>$chats,'activeChat'=>$active,'unread'=>$allUnread,'pagination'=>['page'=>$page,'pages'=>$pages,'total'=>$total,'perPage'=>20]];
+    }
+
+    public function customerState(User $u,?int $before=null):array
+    {
+        $c=$this->customerConversation($u);
+        return ['id'=>$c?(string)$c->id:null,'quick'=>$this->templates()['quick']]+($c?$this->history($u,$c,false,$before):['messages'=>[],'hasMore'=>false,'before'=>null]);
     }
     public function send(User $u,object $c,array $d,bool $staff):void
     {
-        $text=trim($d['text']??'');$image=$this->media->store($d['image']??null,'engagement');if($text===''&&!$image)$this->fail('اكتبي رسالة أو اختاري صورة.');
-        $reply=$d['reply_to']??null;if($reply&&!DB::table('messages')->where('conversation_id',$c->id)->where('id',$reply)->whereNull('deleted_for_everyone_at')->exists())$this->fail('الرسالة المرجعية غير متاحة.');
+        $text=trim($d['text']??'');
+        $reply=$d['reply_to']??null;if($reply&&!$this->visibleMessages($u,(int)$c->id)->where('id',$reply)->whereNull('deleted_for_everyone_at')->exists())$this->fail('الرسالة المرجعية غير متاحة.');
+        $image=$this->media->store($d['image']??null,'engagement');if($text===''&&!$image)$this->fail('اكتبي رسالة أو اختاري صورة.');
         $id=DB::table('messages')->insertGetId(['conversation_id'=>$c->id,'sender_id'=>$u->id,'sender_type'=>$staff?$u->account_type:'customer','reply_to_id'=>$reply,'message_type'=>$image?'image':'text','message_body'=>$text?:null,'attachment_path'=>$image,'sent_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
         DB::table('conversations')->where('id',$c->id)->update(['status_id'=>$this->rules->id('conversations',$staff?'open':'pending'),'last_message_at'=>now(),'updated_at'=>now()]);
         $this->mark($u,$c->id,$id);

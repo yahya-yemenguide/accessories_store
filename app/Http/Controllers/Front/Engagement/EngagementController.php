@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 final class EngagementController extends Controller
 {
     public function __construct(private ChatService $chat,private SalesRules $rules,private Media $media,private AccountManager $accounts){}
-    public function chat(Request $r){return $this->chat->customerState($r->user());}
+    public function chat(Request $r){$d=$r->validate(['before'=>'nullable|integer|min:1']);return $this->chat->customerState($r->user(),isset($d['before'])?(int)$d['before']:null);}
     public function chatAction(Request $r)
     {
         $d=$r->validate(['action'=>'required|in:send,read,hide,edit,delete','text'=>'nullable|string|max:2000','image'=>'nullable|string|max:2800000','reply_to'=>'nullable|integer','message_id'=>'nullable|integer']);

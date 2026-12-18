@@ -14,7 +14,7 @@
 </section>
 <section data-view="invite" hidden>
   <div class="dk-auth-symbol dk-security-medal"><i class="bi bi-envelope-paper"></i></div><span class="dk-security-eyebrow">دعوة الانضمام</span>
-  <h1>مرحبًا بك في فريقنا</h1><p class="dk-auth-sub">معاينة تفعيل حساب الموظف بعد التحقق من رابط الدعوة.</p>
+  <h1>مرحبًا بك في فريقنا</h1><p class="dk-auth-sub">عيّن كلمة مرور خاصة بك لتفعيل حساب الموظف.</p>
   @include('front.auth.password-form',['kind'=>'invite','caption'=>'تفعيل الحساب'])
   <p class="dk-auth-switchline"><button type="button" class="dk-text-btn" data-go="login">العودة للدخول</button></p>
 </section>
