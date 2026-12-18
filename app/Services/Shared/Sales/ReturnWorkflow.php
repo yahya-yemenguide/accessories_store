@@ -8,6 +8,7 @@ final class ReturnWorkflow
     public function __construct(private SalesRules $rules,private OrderWorkflow $orders){}
     public function create(object $o,int $itemId,int $user,array $d):int {
         if($this->rules->code($o->status_id)!=='delivered')$this->rules->fail('المرتجع متاح بعد التسليم فقط.');
+        if(!app(SalesPolicy::class)->returnAllowed($o))$this->rules->fail('انتهت مدة الاسترجاع أو الاستبدال المحددة في سياسة المتجر.');
         $item=DB::table('order_items')->where('id',$itemId)->where('order_id',$o->id)->lockForUpdate()->first();abort_unless($item,404);
         $used=DB::table('return_requests')->where('order_item_id',$item->id)->where('status_id','!=',$this->rules->id('returns','rejected'))->sum('quantity');
         $qty=(int)$d['quantity'];if($qty<1||$qty>(int)$item->quantity-(int)$used)$this->rules->fail('كمية المرتجع تتجاوز الكمية القابلة للإرجاع.');

@@ -81,14 +81,28 @@ Artisan::command('dar:backup-restore {file}', function(){
 });
 Artisan::command('dar:backup-auto', function(){
     $rules=app(\App\Services\Shared\Sales\SalesRules::class);
+    $health=app(\App\Services\Admin\System\BackupHealth::class);$health->heartbeat();
     if(!$rules->setting('backup.auto_enabled',false))return 0;
     if(now('Asia/Aden')->format('H:i')<$rules->setting('backup.schedule','02:00'))return 0;
     $start=now('Asia/Aden')->startOfDay()->setTimezone(config('app.timezone'));
     if(DB::table('backups')->where('backup_type','auto')->where('started_at','>=',$start)->where('status_id',$rules->id('backups','completed'))->exists())return 0;
-    app(\App\Services\Admin\System\BackupService::class)->create('نسخة تلقائية '.now('Asia/Aden')->format('Y-m-d'),null,'auto');
-    return 0;
+    // Retry a failed scheduled backup at most once per hour.
+    if($health->attemptedRecently())return 0;
+    $health->start();
+    try{
+        app(\App\Services\Admin\System\BackupService::class)->create('نسخة تلقائية '.now('Asia/Aden')->format('Y-m-d'),null,'auto');
+        $health->success();return 0;
+    }catch(\Throwable $e){
+        report($e);$health->failure($e);$this->error('Automatic backup failed. Check the protected backup status.');return 1;
+    }
 });
 \Illuminate\Support\Facades\Schedule::command('dar:backup-auto')->everyMinute()->withoutOverlapping(60);
+
+Artisan::command('dar:orders-expire', function(){
+    $n=app(\App\Services\Shared\Sales\OrderMaintenance::class)->expire();
+    $this->info('Unconfirmed unpaid cash orders cancelled: '.$n);return 0;
+});
+\Illuminate\Support\Facades\Schedule::command('dar:orders-expire')->everyFiveMinutes()->withoutOverlapping(15);
 
 // Integrations are disabled or inert until the owner configures them.
 Artisan::command('dar:rates-sync', function(){

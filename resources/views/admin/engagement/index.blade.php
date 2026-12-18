@@ -6,3 +6,4 @@
 @if(in_array('chat.view',$engPerm,true)) @include('admin.chat.index') @endif
 </div>
 <script>(()=>{const r=document.getElementById('dkEngagement'),nodes=[...r.querySelectorAll('.dsp-node')];const allowed=[r.dataset.review==='1',r.dataset.review==='1',r.dataset.chat==='1'];const first=allowed.indexOf(true);nodes.forEach((n,i)=>{n.hidden=!allowed[i];n.disabled=!allowed[i];if(!allowed[i])n.style.display='none';n.classList.toggle('is-active',i===first);n.setAttribute('aria-pressed',String(i===first));});if(first>=0){nodes[first]?.click();const chat=r.querySelector('#rvChat');if(chat)chat.hidden=first!==2;}})();</script>
+

@@ -19,7 +19,11 @@ function init(){
  async function mark(root,payload){try{const r=await fetch(root.dataset.mark,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(payload)});if(!r.ok)throw Error();await Promise.all(roots.map(load))}catch{root.querySelector('[data-dkn-status]').textContent='تعذر تحديث الإشعارات.'}}
  roots.forEach(root=>{root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=states.get(root);if(b.hasAttribute('data-dkn-close'))dialog?.close();if(b.hasAttribute('data-dkn-all'))mark(root,{all:true});if(b.dataset.read)mark(root,{id:b.dataset.read});if(b.dataset.page){s.page=+b.dataset.page;load(root)}if(b.dataset.dknFilter){root.querySelectorAll('[data-dkn-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));s.filter=b.dataset.dknFilter;s.page=1;load(root)}});load(root)});
  btn?.addEventListener('click',()=>{dialog?.showModal();btn.setAttribute('aria-expanded','true');roots.filter(r=>r.dataset.dkn==='quick').forEach(load)});
- dialog?.addEventListener('close',()=>btn?.setAttribute('aria-expanded','false'));addEventListener('pageshow',()=>roots.forEach(load));
+ dialog?.addEventListener('close',()=>btn?.setAttribute('aria-expanded','false'));
+ const refresh=()=>{if(!document.hidden)roots.filter(r=>r.isConnected).forEach(load)};
+ addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',refresh);
+ document.addEventListener('dk:chat-read',refresh);
+ setInterval(refresh,30000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

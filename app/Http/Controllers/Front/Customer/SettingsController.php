@@ -65,3 +65,4 @@ final class SettingsController extends Controller
         abort(410,'تم توحيد التواصل في المحادثات.');
     }
 }
+

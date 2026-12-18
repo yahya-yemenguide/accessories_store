@@ -11,6 +11,12 @@
       <div class="dkd-clock-copy"><span class="dkd-clock-live"><b></b> توقيت اليمن</span><time id="dkdClock" class="dkd-clock-time" dir="ltr"><span id="dkdClockHours">--</span><span class="dkd-clock-colon">:</span><span id="dkdClockMinutes">--</span><span class="dkd-clock-colon">:</span><span id="dkdClockSeconds" class="dkd-clock-seconds">--</span><small id="dkdClockPeriod"></small></time><time id="dkdDate" class="dkd-clock-date"></time></div>
     </div>
   </section>
+  @if(app(\App\Services\Admin\Accounts\AccountManager::class)->owner(auth()->user()))
+    @php($backupHealth=app(\App\Services\Admin\System\BackupHealth::class)->state())
+    @if($backupHealth['warning'])
+      <div role="alert" class="alert alert-warning m-3"><i class="bi bi-exclamation-triangle-fill"></i> {{ $backupHealth['warning'] }} راجعي إعدادات النسخ الاحتياطي.</div>
+    @endif
+  @endif
   <div class="dkd-toolbar"><div><h2>نظرة عامة على الأداء</h2><span class="dkd-muted">بيانات المتجر الفعلية</span></div><div class="dkd-period" role="group" aria-label="الفترة الزمنية"><button type="button" data-period="day">اليوم</button><button type="button" data-period="week">الأسبوع</button><button type="button" data-period="month" class="is-selected" aria-pressed="true">الشهر</button><button type="button" data-period="year">السنة</button></div></div>
   <section class="dkd-kpis" aria-label="مؤشرات الأداء">
     @foreach ([['orders','الطلبات','0','cart-check-fill',''],['sales','إجمالي المبيعات','0','graph-up-arrow',''],['profit','الربح التقديري','0','coin',''],['customers','العميلات','0','people-fill',''],['products','المنتجات','0','bag-heart-fill',''],['stock','مخزون منخفض','0','boxes','']] as $k)

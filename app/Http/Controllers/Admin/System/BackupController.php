@@ -21,7 +21,7 @@ final class BackupController extends Controller
         $drive=app(\App\Services\Admin\System\DriveBackup::class);
         $pack=fn($b)=>['id'=>(string)$b->id,'name'=>$b->backup_name,'type'=>$b->backup_type,'date'=>$b->completed_at,'size'=>$b->file_size,'download'=>url('/admin/backup-live/'.$b->id.'/download'),'cloud'=>$drive->state($b)];
         return ['records'=>$rows->map($pack)->all(),'latest'=>$latest?$pack($latest):null,'pagination'=>['page'=>$page,'pages'=>$pages,'total'=>$total],
-            'driveConfigured'=>$drive->configured(),'auto'=>['enabled'=>(bool)$this->rules->setting('backup.auto_enabled',false),'time'=>$this->rules->setting('backup.schedule','02:00')]];
+            'driveConfigured'=>$drive->configured(),'health'=>app(BackupHealth::class)->state(),'auto'=>['enabled'=>(bool)$this->rules->setting('backup.auto_enabled',false),'time'=>$this->rules->setting('backup.schedule','02:00')]];
 
     }
     public function create(Request $r)

@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Services\Shared\Sales\SalesRules;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class ChatService
@@ -129,6 +130,24 @@ final class ChatService
         $c=$this->customerConversation($u);
         return ['id'=>$c?(string)$c->id:null,'quick'=>$this->templates()['quick']]+($c?$this->history($u,$c,false,$before):['messages'=>[],'hasMore'=>false,'before'=>null]);
     }
+    private function notifyCustomer(object $c,int $messageId):void
+    {
+        DB::table('notifications')->insert([
+            'id'=>(string)Str::uuid(),'type'=>'chat','notifiable_type'=>User::class,'notifiable_id'=>$c->customer_id,
+            // Do not expose message body in notification previews.
+            'data'=>json_encode(['category'=>'messages','title'=>'رد جديد من دار الكردي','body'=>'لديك رسالة جديدة في محادثتك الخاصة.','conversation_id'=>(int)$c->id,'message_id'=>$messageId],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),
+            'created_at'=>now(),'updated_at'=>now()
+        ]);
+    }
+
+    private function markCustomerNotices(User $u,int $conversation,int $last):void
+    {
+        DB::table('notifications')->where('type','chat')->where('notifiable_type',User::class)
+            ->where('notifiable_id',$u->id)->whereNull('read_at')
+            ->where('data->conversation_id',$conversation)->where('data->message_id','<=',$last)
+            ->update(['read_at'=>now(),'updated_at'=>now()]);
+    }
+
     public function send(User $u,object $c,array $d,bool $staff):void
     {
         $text=trim($d['text']??'');
@@ -137,15 +156,27 @@ final class ChatService
         $id=DB::table('messages')->insertGetId(['conversation_id'=>$c->id,'sender_id'=>$u->id,'sender_type'=>$staff?$u->account_type:'customer','reply_to_id'=>$reply,'message_type'=>$image?'image':'text','message_body'=>$text?:null,'attachment_path'=>$image,'sent_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
         DB::table('conversations')->where('id',$c->id)->update(['status_id'=>$this->rules->id('conversations',$staff?'open':'pending'),'last_message_at'=>now(),'updated_at'=>now()]);
         $this->mark($u,$c->id,$id);
+        if($staff)$this->notifyCustomer($c,(int)$id);
         if(!$staff&&$this->rules->setting('chat.auto_reply_enabled',false)&&$text!==''){
             $t=DB::table('chat_templates')->where('template_type','quick')->where('is_active',true)->where('trigger_text',$text)->first();
-            if($t)DB::table('messages')->insert(['conversation_id'=>$c->id,'sender_type'=>'system','message_type'=>'text','message_body'=>$t->response_text,'sent_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+            if($t){$autoId=DB::table('messages')->insertGetId(['conversation_id'=>$c->id,'sender_type'=>'system','message_type'=>'text','message_body'=>$t->response_text,'sent_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);$this->notifyCustomer($c,(int)$autoId);}
         }
     }
     public function action(User $u,object $c,array $d,bool $staff):void
     {
         $act=$d['action'];
-        if(in_array($act,['read','unread'],true)){$last=DB::table('messages')->where('conversation_id',$c->id)->max('id');$this->mark($u,$c->id,$last,$act==='unread');return;}
+        if(in_array($act,['read','unread'],true)){
+            $q=DB::table('messages')->where('conversation_id',$c->id);
+            if(!$staff&&isset($d['read_up_to']))$q->where('id','<=',(int)$d['read_up_to']);
+            $last=$q->max('id');
+            if(!$staff&&$act==='read'){
+                if($last)$this->markCustomerNotices($u,(int)$c->id,(int)$last);
+                // Acknowledgement must not move the participant cursor backwards.
+                $prior=(int)DB::table('conversation_participants')->where('conversation_id',$c->id)->where('user_id',$u->id)->value('last_read_message_id');
+                $last=max($prior,(int)$last)?:null;
+            }
+            $this->mark($u,$c->id,$last,$act==='unread');return;
+        }
         if(in_array($act,['pin','archive'],true)){
             abort_unless($staff,403);DB::table('conversation_participants')->updateOrInsert(['conversation_id'=>$c->id,'user_id'=>$u->id],[$act==='pin'?'is_pinned':'is_archived'=>(bool)($d['value']??false),'joined_at'=>now(),'updated_at'=>now()]);return;
         }
@@ -154,7 +185,11 @@ final class ChatService
         abort_unless($m->sender_id==$u->id&&!$m->deleted_for_everyone_at,403);
         $age=Carbon::parse($m->sent_at)->diffInSeconds(now(),false);abort_unless($age>=0&&$age<($act==='edit'?600:86400),422,'انتهت المهلة المسموحة.');
         if($act==='edit'){$text=trim($d['text']??'');if(!$text)$this->fail('اكتبي الرسالة.');DB::table('messages')->where('id',$m->id)->update(['message_body'=>$text,'edited_at'=>now(),'updated_at'=>now()]);}
-        elseif($act==='delete')DB::table('messages')->where('id',$m->id)->update(['deleted_for_everyone_at'=>now(),'message_body'=>null,'updated_at'=>now()]);
+        elseif($act==='delete'){
+            DB::table('messages')->where('id',$m->id)->update(['deleted_for_everyone_at'=>now(),'message_body'=>null,'updated_at'=>now()]);
+            if($staff)DB::table('notifications')->where('type','chat')->where('notifiable_type',User::class)->where('notifiable_id',$c->customer_id)
+                ->where('data->conversation_id',(int)$c->id)->where('data->message_id',(int)$m->id)->whereNull('read_at')->update(['read_at'=>now(),'updated_at'=>now()]);
+        }
         else abort(422);
     }
 }

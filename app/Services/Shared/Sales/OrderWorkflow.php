@@ -40,8 +40,9 @@ final class OrderWorkflow
         if(!$p||$p->return_request_id||$this->rules->code($p->status_id)!=='pending_review'||$p->method!=='transfer')$this->rules->fail('لا توجد حوالة قابلة للمراجعة.');
         if($approve){
             if($this->rules->minor($p->amount)!==$this->rules->minor($o->grand_total)||$this->rules->code($o->payment_status_id)!=='pending_review')$this->rules->fail('الحوالة لا تطابق الطلب.');
+            DB::table('wallet_accounts')->where('id',$p->wallet_account_id)->lockForUpdate()->first();
             $ref=hash('sha256',$p->wallet_account_id.':'.mb_strtolower(trim($p->transfer_reference)));
-            if(DB::table('payments')->where('approved_reference_key',$ref)->where('id','!=',$p->id)->exists())$this->rules->fail('سبق اعتماد الرقم المرجعي.');
+            if(DB::table('payments')->where('approved_reference_key',$ref)->where('id','!=',$p->id)->lockForUpdate()->first(['id']))$this->rules->fail('سبق اعتماد الرقم المرجعي.');
         }elseif(!trim((string)$reason))$this->rules->fail('أدخل سبب رفض الحوالة.');
         $status=$this->rules->id('payments',$approve?'paid':'rejected');
         DB::table('payments')->where('id',$p->id)->update(['status_id'=>$status,'approved_reference_key'=>$approve?$ref:null,'reviewed_by'=>$actor,'reviewed_at'=>now(),'paid_at'=>$approve?now():null,'rejection_reason'=>$approve?null:$reason,'updated_at'=>now()]);
@@ -54,7 +55,7 @@ final class OrderWorkflow
         $pid=DB::table('payments')->insertGetId(['order_id'=>$o->id,'attempt_number'=>(int)DB::table('payments')->where('order_id',$o->id)->max('attempt_number')+1,'method'=>'cash','status_id'=>$this->rules->id('payments','paid'),'amount'=>$o->grand_total,'currency_code'=>'YER','submitted_at'=>now(),'reviewed_by'=>$actor,'reviewed_at'=>now(),'paid_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
         $this->rules->history('payment_status_history','payment_id',$pid,null,$this->rules->id('payments','paid'),$actor,'تم التحصيل النقدي');$this->paymentStatus($o,'paid');$this->rules->notify($o,'تم تسجيل التحصيل النقدي',$o->order_number);
     }
-    public function cancel(object $o,int $actor,string $reason,bool $customer=false):void {
+    public function cancel(object $o,?int $actor,string $reason,bool $customer=false):void {
         $state=$this->rules->code($o->status_id);
         if(!in_array($state,$customer?['review']:['review','confirmed','preparing','ready'],true)||!trim($reason))$this->rules->fail('لا يمكن إلغاء الطلب في هذه الحالة.');
         if($this->rules->code($o->payment_status_id)==='pending_review')$this->rules->fail('يجب مراجعة الحوالة أولًا قبل الإلغاء.');

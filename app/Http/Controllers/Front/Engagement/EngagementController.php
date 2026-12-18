@@ -11,12 +11,20 @@ use Illuminate\Support\Facades\DB;
 final class EngagementController extends Controller
 {
     public function __construct(private ChatService $chat,private SalesRules $rules,private Media $media,private AccountManager $accounts){}
-    public function chat(Request $r){$d=$r->validate(['before'=>'nullable|integer|min:1']);return $this->chat->customerState($r->user(),isset($d['before'])?(int)$d['before']:null);}
+    private function chatCustomer(Request $r): \App\Models\User
+    {
+        $u=$r->user();
+        abort_unless($u,401,'يلزم تسجيل الدخول.');
+        abort_unless(app(\App\Services\Front\Auth\CustomerAccess::class)->allowed($u),403);
+        return $u;
+    }
+    public function chat(Request $r){$u=$this->chatCustomer($r);$d=$r->validate(['before'=>'nullable|integer|min:1']);return $this->chat->customerState($u,isset($d['before'])?(int)$d['before']:null);}
     public function chatAction(Request $r)
     {
-        $d=$r->validate(['action'=>'required|in:send,read,hide,edit,delete','text'=>'nullable|string|max:2000','image'=>'nullable|string|max:2800000','reply_to'=>'nullable|integer','message_id'=>'nullable|integer']);
-        return DB::transaction(function()use($r,$d){
-            $u=$r->user();$c=$this->chat->customerConversation($u,$d['action']==='send');abort_unless($c,404);
+        $u=$this->chatCustomer($r);
+        $d=$r->validate(['action'=>'required|in:send,read,hide,edit,delete','text'=>'nullable|string|max:2000','image'=>'nullable|string|max:2800000','reply_to'=>'nullable|integer','message_id'=>'nullable|integer','read_up_to'=>'nullable|integer|min:1']);
+        return DB::transaction(function()use($u,$d){
+            $c=$this->chat->customerConversation($u,$d['action']==='send');abort_unless($c,404);
             $c=$this->chat->conversation($u,$c->id,false,true);
             if($d['action']==='send')$this->chat->send($u,$c,$d,false);else $this->chat->action($u,$c,$d,false);
             return $this->chat->customerState($u);
@@ -52,4 +60,3 @@ final class EngagementController extends Controller
         return $this->media->response($v->image_path);
     }
 }
-

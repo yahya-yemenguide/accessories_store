@@ -22,7 +22,7 @@ final class CheckoutService
         $u=$r->user();$items=$this->cart->state($r)['items'];$rows=[];$subtotal=0;
         foreach($items as $i)if($i['selected']){
             if(!$i['product_id']||$i['qty']<1||$i['qty']>$i['available'])$this->rules->fail('راجعي توفر القطع في الحقيبة.');
-            $unit=$this->rules->minor($i['price']);$rows[]=['product'=>$i['product_id'],'category'=>DB::table('products')->where('id',$i['product_id'])->value('category_id'),'qty'=>$i['qty'],'unit'=>$unit];$subtotal+=$unit*$i['qty'];
+            $unit=$this->rules->minor($i['price']);if($unit>intdiv(99999999999999,max(1,(int)$i['qty'])))$this->rules->fail('قيمة الطلب تتجاوز الحد المسموح.');$rows[]=['product'=>$i['product_id'],'category'=>DB::table('products')->where('id',$i['product_id'])->value('category_id'),'qty'=>$i['qty'],'unit'=>$unit];$subtotal+=$unit*$i['qty'];if($subtotal>99999999999999)$this->rules->fail('قيمة الطلب تتجاوز الحد المسموح.');
         }
         if(!$rows||$subtotal>99999999999999)$this->rules->fail('راجعي محتويات الحقيبة.');
         $fee=0;
@@ -96,7 +96,9 @@ final class CheckoutService
                 $wallet=null;$ref=null;if($method==='transfer'){
                     $wallet=collect($opts['wallets'])->firstWhere('id',(int)($d['wallet']??0));$ref=trim($d['transferReference']??'');
                     if(!$wallet||!$proof||!$ref||empty($d['transferConfirmed']))$this->rules->fail('أكملي بيانات وإثبات التحويل.');
-                    if(DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->exists())$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
+                    $lockedWallet=DB::table('wallet_accounts')->where('id',$wallet->id)->lockForUpdate()->first();
+                    if(!$lockedWallet||!$lockedWallet->is_active||!DB::table('wallets')->where('id',$lockedWallet->wallet_id)->where('is_active',true)->exists())$this->rules->fail('المحفظة غير متاحة.');
+                    if(DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->lockForUpdate()->first(['id']))$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
                 }
                 $oid=DB::table('orders')->insertGetId(['order_number'=>$this->rules->reference('DK'),'user_id'=>$u->id,'source_cart_id'=>$cart->id,'status_id'=>$this->rules->id('orders','review'),'payment_status_id'=>$this->rules->id('order_payment',$method==='cash'?'unpaid':'pending_review'),'payment_method'=>$method,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>$this->rules->amount($subtotal),'discount_total'=>$this->rules->amount($quote['discount']),'delivery_fee'=>$this->rules->amount($fee),'grand_total'=>$this->rules->amount($total),'notes'=>$d['notes']??null,'idempotency_key'=>$key,'delivery_method'=>$delivery,'customer_address_id'=>$addressId,'recipient_name'=>$d['recipient_name'],'recipient_phone'=>$d['recipient_phone'],'region_id'=>$region,'area_id'=>$area,'address_snapshot'=>$address?json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'schedule_mode'=>$d['scheduleMode'],'requested_at'=>$requested,'pickup_location'=>$pickup,'created_at'=>now(),'updated_at'=>now()]);
                 $rid=$this->offers->reserve($quote,$u->id,$oid);$this->offers->record($quote,$oid,$rid,null,$quote['shipping']);
@@ -117,4 +119,3 @@ final class CheckoutService
         }catch(\Throwable $e){if($proof)Storage::disk('local')->delete($proof);throw $e;}
     }
 }
-

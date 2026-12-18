@@ -1,2 +1,9 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /auth/
+Disallow: /customer/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-success
+Disallow: /engagement/chat/
+Disallow: /dar-media/

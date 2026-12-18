@@ -9,6 +9,7 @@ use App\Http\Middleware\Front\RequireCustomerAccount;
 use App\Http\Controllers\Front\Customer\AccountController;
 
 Route::get('/', [HomeController::class, 'index']);
+Route::get('/sitemap.xml',\App\Http\Controllers\Front\Marketing\SitemapController::class)->name('front.sitemap')->middleware('throttle:30,1');
 Route::get('/advertisement/{id}',fn(int $id, \App\Services\Shared\Marketing\MarketingPublic $marketing)=>$marketing->click($id))->whereNumber('id')->middleware('throttle:90,1')->name('front.ad.click');
 
 Route::get('/dar-media/{encoded}',[\App\Http\Controllers\Admin\System\SystemController::class,'publicMedia'])->where('encoded','[A-Za-z0-9=_-]+');

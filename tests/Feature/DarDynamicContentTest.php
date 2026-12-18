@@ -181,3 +181,4 @@ final class DarDynamicContentTest extends TestCase
         $this->assertDatabaseHas('notifications',['id'=>$legacyId,'read_at'=>null]);
     }
 }
+

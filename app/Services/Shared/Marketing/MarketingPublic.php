@@ -126,3 +126,4 @@ final class MarketingPublic {
         return array_values(array_filter($items,fn($key)=>self::destinationAvailable($key)));
     }
 }
+

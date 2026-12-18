@@ -16,3 +16,4 @@
 </section>
 <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
 <script>{!! file_get_contents(resource_path('js/admin/chat/chat.js')) !!}</script>
+

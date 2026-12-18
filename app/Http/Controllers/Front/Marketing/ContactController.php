@@ -12,3 +12,4 @@ final class ContactController extends Controller
         abort(410,'تم إيقاف نموذج الرسائل. استخدمي المحادثات.');
     }
 }
+

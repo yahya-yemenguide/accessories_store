@@ -55,3 +55,4 @@ final class AdminAccess
         return $section === 'notifications' ? route('admin.notifications') : route('admin.preview',['section'=>$section]);
     }
 }
+

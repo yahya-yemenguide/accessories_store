@@ -49,7 +49,7 @@ final class SystemController extends Controller
             $regions=DB::table('delivery_regions')->get();$areas=DB::table('delivery_areas')->get()->groupBy('region_id');$out=[];$flat=$this->rules->setting('delivery.flat_fee');
             foreach(array_unique(array_merge(self::REGIONS,$regions->pluck('name')->all())) as $name){
                 $r=$regions->firstWhere('name',$name);$out[$name]=['enabled'=>(bool)($r->is_active??false),'fee'=>(float)($flat??$r->delivery_fee??0),'areas'=>$r?$areas->get($r->id,collect())->map(fn($a)=>['name'=>$a->name,'fee'=>(float)($flat??$a->delivery_fee??$r->delivery_fee),'enabled'=>(bool)$a->is_active])->all():[]];
-            }return ['delivery'=>(bool)$this->rules->setting('delivery.enabled',false),'pickup'=>(bool)$this->rules->setting('pickup.enabled',false),'pickupAddress'=>$this->rules->setting('pickup.location',''),'custom'=>(bool)$this->rules->setting('delivery.custom_schedule',false),'days'=>$this->rules->setting('delivery.days',[0,1,2,3,4,5,6]),'open'=>$this->rules->setting('delivery.open','08:00'),'close'=>$this->rules->setting('delivery.close','23:59'),'regions'=>$out];
+            }return ['delivery'=>(bool)$this->rules->setting('delivery.enabled',false),'pickup'=>(bool)$this->rules->setting('pickup.enabled',false),'pickupAddress'=>$this->rules->setting('pickup.location',''),'custom'=>(bool)$this->rules->setting('delivery.custom_schedule',false),'days'=>$this->rules->setting('delivery.days',[0,1,2,3,4,5,6]),'open'=>$this->rules->setting('delivery.open','08:00'),'close'=>$this->rules->setting('delivery.close','23:59'),'regions'=>$out,'lifecycle'=>array_intersect_key(app(\App\Services\Shared\Sales\SalesPolicy::class)->data(),array_flip(['reviewHours','returnDays']))];
         }
         if($kind==='financial'){
             $w=DB::table('wallets')->orderBy('id')->get();$a=DB::table('wallet_accounts')->orderBy('id')->get();
@@ -83,7 +83,15 @@ final class SystemController extends Controller
                     else DB::table('notification_templates')->insert($key+$row+['created_at'=>now()]);
                 }
             }elseif($kind==='delivery'){
-                $d=$r->validate(['delivery'=>'required|boolean','pickup'=>'required|boolean','pickupAddress'=>'nullable|string|max:180','custom'=>'required|boolean','days'=>'required|array|min:1|max:7','days.*'=>'integer|between:0,6','open'=>'required|date_format:H:i','close'=>'required|date_format:H:i|after:open','regions'=>'required|array|max:30','regions.*.enabled'=>'required|boolean','regions.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas'=>'present|array|max:80','regions.*.areas.*.name'=>'required|string|max:80','regions.*.areas.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas.*.enabled'=>'required|boolean']);
+                $d=$r->validate(['delivery'=>'required|boolean','pickup'=>'required|boolean','pickupAddress'=>'nullable|string|max:180','custom'=>'required|boolean','days'=>'required|array|min:1|max:7','days.*'=>'integer|between:0,6','open'=>'required|date_format:H:i','close'=>'required|date_format:H:i|after:open','lifecycle'=>'sometimes|array:reviewHours,returnDays','lifecycle.reviewHours'=>'required_with:lifecycle|integer|min:0|max:720','lifecycle.returnDays'=>'required_with:lifecycle|integer|min:0|max:365','regions'=>'required|array|max:30','regions.*.enabled'=>'required|boolean','regions.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas'=>'present|array|max:80','regions.*.areas.*.name'=>'required|string|max:80','regions.*.areas.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas.*.enabled'=>'required|boolean']);
+                if(isset($d['lifecycle'])){
+                    $policy=app(\App\Services\Shared\Sales\SalesPolicy::class);$current=$policy->data();
+                    $hours=(int)$d['lifecycle']['reviewHours'];$days=(int)$d['lifecycle']['returnDays'];
+                    if($hours!==$current['reviewHours']||$days!==$current['returnDays']){
+                        abort_unless($this->accounts->owner($actor),403,'سياسة الطلبات والاسترجاع من صلاحيات المالك فقط.');
+                        $policy->save($hours,$days);
+                    }
+                }
                 abort_unless($d['delivery']||$d['pickup'],422,'فعّلي طريقة استلام واحدة على الأقل.');
                 abort_if($d['pickup']&&!trim($d['pickupAddress']??''),422,'أدخلي عنوان الاستلام.');
                 abort_if($d['delivery']&&!collect($d['regions'])->contains(fn($v)=>$v['enabled']),422,'فعّلي محافظة واحدة على الأقل.');

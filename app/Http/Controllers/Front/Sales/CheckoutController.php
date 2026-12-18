@@ -19,7 +19,8 @@ final class CheckoutController extends Controller
     public function success(Request $r){if(!$r->filled('id'))return redirect()->route('front.customer.panel',['section'=>'orders']);$o=$this->read->customer((int)$r->query('id'),$r->user()->id);return response()->view('front.orders.success',['order'=>$this->read->data($o)])->header('Cache-Control','private, no-store');}
     public function orders(Request $r){
         $q=$this->read->query()->where('o.user_id',$r->user()->id);
-        if($r->filled('q'))$q->where('o.order_number','like','%'.mb_substr($r->query('q'),0,80).'%');
+        $filters=$r->validate(['q'=>'nullable|string|max:80','state'=>'nullable|in:review,confirmed,preparing,ready,shipping,delivered,cancelled,all','sort'=>'nullable|in:new,old','page'=>'nullable|integer|min:1']);
+        if(!empty($filters['q']))$q->where('o.order_number','like','%'.$filters['q'].'%');
         if(in_array($r->query('state'),['review','confirmed','preparing','ready','shipping','delivered','cancelled'],true))$q->where('s.code',$r->query('state'));
         $p=$q->orderBy('o.id',$r->query('sort')==='old'?'asc':'desc')->paginate(12);
         return response()->json(['items'=>$p->getCollection()->map(fn($o)=>$this->read->data($o)),'page'=>$p->currentPage(),'pages'=>$p->lastPage(),'total'=>$p->total(),'wallets'=>$this->rules->choices()['wallets']])->header('Cache-Control','private, no-store');
@@ -40,7 +41,8 @@ final class CheckoutController extends Controller
         try{DB::transaction(function()use($r,$id,$d,$proof){$o=$this->workflow->order($id);abort_unless($o->user_id==$r->user()->id,404);
             if($this->rules->code($o->payment_status_id)!=='rejected'||$this->rules->code($o->status_id)==='cancelled')$this->rules->fail('لا يمكن إعادة تقديم الحوالة.');
             $choices=$this->rules->choices();$w=collect($choices['wallets'])->firstWhere('id',$d['wallet']);if(!$choices['transfer']||!$w)$this->rules->fail('المحفظة غير متاحة.');
-            $ref=trim($d['transferReference']);if(!$ref||DB::table('payments')->where('wallet_account_id',$w->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->exists())$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
+            $lockedWallet=DB::table('wallet_accounts')->where('id',$w->id)->lockForUpdate()->first();if(!$lockedWallet||!$lockedWallet->is_active||!DB::table('wallets')->where('id',$lockedWallet->wallet_id)->where('is_active',true)->exists())$this->rules->fail('المحفظة غير متاحة.');
+            $ref=trim($d['transferReference']);if(!$ref||DB::table('payments')->where('wallet_account_id',$w->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->lockForUpdate()->first(['id']))$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
             $status=$this->rules->id('payments','pending_review');$pid=DB::table('payments')->insertGetId(['order_id'=>$id,'attempt_number'=>(int)DB::table('payments')->where('order_id',$id)->max('attempt_number')+1,'wallet_account_id'=>$w->id,'method'=>'transfer','status_id'=>$status,'amount'=>$o->grand_total,'currency_code'=>'YER','transfer_reference'=>$ref,'proof_path'=>$proof,'wallet_name_snapshot'=>$w->name,'account_number_snapshot'=>$w->account_number,'submitted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
             $this->rules->history('payment_status_history','payment_id',$pid,null,$status,$r->user()->id);$this->workflow->paymentStatus($o,'pending_review');
         },3);}catch(\Throwable $e){Storage::disk('local')->delete($proof);throw $e;}return response()->json(['ok'=>true]);
@@ -56,5 +58,3 @@ final class CheckoutController extends Controller
     }
     public function mark(Request $r){$d=$r->validate(['id'=>'nullable|uuid','all'=>'nullable|boolean']);$q=DB::table('notifications')->where('notifiable_type',\App\Models\User::class)->where('notifiable_id',$r->user()->id)->whereNull('read_at');if(empty($d['all'])){$q->where('id',$d['id']??'');}$q->update(['read_at'=>now(),'updated_at'=>now()]);return response()->json(['ok'=>true]);}
 }
-
-
