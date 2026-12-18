@@ -35,3 +35,43 @@ jobs:
           find resources/js -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Isolated Laravel tests
         run: php artisan test
+  mysql-integration:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: dar_ci_test
+          MYSQL_ROOT_PASSWORD: ci-root-only-password
+          MYSQL_USER: dar_ci
+          MYSQL_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci-only-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: dar_ci_test
+      DB_USERNAME: dar_ci
+      DB_PASSWORD: ci-only-password
+      DB_URL: ''
+      DAR_MYSQL_CI: '1'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      MAIL_MAILER: array
+      QUEUE_CONNECTION: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql, fileinfo, gd, openssl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate --ansi
+      - name: Isolated MySQL integration tests
+        run: php artisan test --filter=DarUnifiedIdentitySalesTest

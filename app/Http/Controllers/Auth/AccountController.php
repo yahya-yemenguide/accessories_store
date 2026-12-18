@@ -295,7 +295,7 @@ final class AccountController extends Controller
                 DB::table('auth_identities')->where('id',$identity->id)->update(['last_used_at'=>now(),'updated_at'=>now()]);
                 return redirect()->to($this->accounts->complete($r,$u)['redirect']);
             }
-            $p=['purpose'=>'google','area'=>'front','email'=>$email,'subject'=>$subject,'name'=>mb_substr(trim((string)$g->getName())?:'عميل دار الكردي',0,255),'deadline'=>now()->timestamp+600];
+            $p=['purpose'=>'google','area'=>'front','email'=>$email,'subject'=>$subject,'name'=>mb_substr(trim((string)$g->getName())?:('عميل '.\App\Services\Shared\System\StoreIdentity::current()['name']),0,255),'deadline'=>now()->timestamp+600];
             $u=$this->accounts->findEmail($email,true);
             if ($u) {
                 if (!$this->accounts->googleEligible($u)||DB::table('auth_identities')->where('user_id',$u->id)->where('provider','google')->exists()) return $this->googleError('لا يمكن ربط هذا الحساب. استخدم طريقة الدخول الحالية.');

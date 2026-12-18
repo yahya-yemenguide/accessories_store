@@ -4,7 +4,7 @@
     <div class="dk-setup-brand">@include('front.auth.brand')</div>
     <div class="dk-setup-form-panel">
       <div class="dk-setup-crown" aria-hidden="true"><span></span><i class="bi bi-gem"></i><span></span></div>
-      <header class="dk-setup-form-heading"><h1>تهيئة دار الكردي</h1><p class="dk-auth-sub">إعداد حساب المدير الرئيسي للمتجر</p></header>
+      <header class="dk-setup-form-heading"><h1>تهيئة {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</h1><p class="dk-auth-sub">إعداد حساب المدير الرئيسي للمتجر</p></header>
       <form data-demo-form="setup" method="post" action="{{ route('auth.setup.store') }}" autocomplete="off">@csrf
         <div class="dk-setup-group">
           <label for="dkSetupName">اسم المدير</label>

@@ -1,6 +1,6 @@
 <style>{!! file_get_contents(resource_path('css/admin/system/delivery.css')) !!}</style>
 <section data-system-panel="4" hidden id="dkDelivery" dir="rtl" aria-label="إعدادات التوصيل والاستلام">
- <header class="dkl-banner"><span class="dkl-medal"><i class="bi bi-truck"></i></span><div><small>✦ دار الكردي · خدمات المتجر ✦</small><h2>التوصيل والاستلام</h2><p>تحكم بسيط في طرق الاستلام ورسوم المناطق والمواعيد.</p></div></header>
+ <header class="dkl-banner"><span class="dkl-medal"><i class="bi bi-truck"></i></span><div><small>✦ {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }} · خدمات المتجر ✦</small><h2>التوصيل والاستلام</h2><p>تحكم بسيط في طرق الاستلام ورسوم المناطق والمواعيد.</p></div></header>
  <div class="dkl-metrics" aria-label="ملخص الإعدادات"><div><i class="bi bi-truck"></i><span>التوصيل</span><b id="dklDeliveryState">—</b></div><div><i class="bi bi-shop"></i><span>الاستلام</span><b id="dklPickupState">—</b></div><div><i class="bi bi-geo-alt"></i><span>المحافظات المتاحة</span><b id="dklRegionCount">—</b></div></div>
  <form id="dklForm">
   <details class="dkl-fold" open><summary><span class="dkl-icon"><i class="bi bi-box-seam"></i></span><span><strong>طرق الاستلام</strong><small>التوصيل أو الاستلام من المتجر</small></span><i class="bi bi-chevron-down dkl-arrow"></i></summary><div class="dkl-body">

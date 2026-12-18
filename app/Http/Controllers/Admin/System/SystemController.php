@@ -64,9 +64,30 @@ final class SystemController extends Controller
             if(in_array($kind,['financial','delivery'],true)){if($kind==='financial')DB::table('store_settings')->where('setting_key','financial.rates')->lockForUpdate()->first();$version=$r->validate(['version'=>'required|string|size:64'])['version'];$current=hash('sha256',json_encode($this->get($kind),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));abort_unless(hash_equals($current,$version),409,'عُدلت الإعدادات من جلسة أخرى. أعيدي تحميل الصفحة.');}
             if($kind==='identity'){
                 $d=$r->validate(['name'=>'required|string|max:100','subtitle'=>'nullable|string|max:100','tagline'=>'nullable|string|max:150','logo'=>'nullable|string|max:2800000','icon'=>'nullable|string|max:2800000']);
+                $oldIdentity=\App\Services\Shared\System\StoreIdentity::current();
                 $this->put('identity.store_name',trim($d['name']),$actor,'string');if(array_key_exists('subtitle',$d))$this->put('identity.store_subtitle',trim($d['subtitle']??''),$actor,'string');
                 if(array_key_exists('tagline',$d))$this->put('identity.tagline',trim($d['tagline']??''),$actor,'string');
                 foreach(['logo','icon'] as $k)if(!empty($d[$k])&&str_starts_with($d[$k],'data:'))$this->put('identity.'.$k,$this->media->store($d[$k],'identity'),$actor,'string');
+                \App\Services\Shared\System\StoreIdentity::invalidate();
+                $newIdentity=\App\Services\Shared\System\StoreIdentity::current();
+                // Refresh previously saved stock copy without rewriting custom editorial or historical content.
+                $why=$this->rules->setting('marketing.why',[]);
+                if(is_array($why)&&in_array($why['title']??null,['لماذا تختارين '.$oldIdentity['name'].'؟','لماذا تختارين دار الكردي؟'],true)){
+                    $why['title']='لماذا تختارين '.$newIdentity['name'].'؟';$this->put('marketing.why',$why,$actor);
+                }
+                $footer=$this->rules->setting('marketing.footer',[]);
+                $suffix='، وجهتك لاختيار الإكسسوارات والقطع الأنيقة التي تعكس ذوقك وتكمّل إطلالتك.';
+                if(is_array($footer)&&in_array($footer['about']??null,[$oldIdentity['full_name'].$suffix,'دار الكردي للإكسسوارات'.$suffix],true)){
+                    $footer['about']=$newIdentity['full_name'].$suffix;$this->put('marketing.footer',$footer,$actor);
+                }
+                $shipping=$this->rules->setting('pages.shipping',[]);
+                $changed=false;
+                if(is_array($shipping))foreach($shipping as &$row){
+                    if(is_array($row)&&in_array($row['title']??null,['من '.$oldIdentity['name'].' إلى بابك','من دار الكردي إلى بابك'],true)){
+                        $row['title']='من '.$newIdentity['name'].' إلى بابك';$changed=true;
+                    }
+                }unset($row);
+                if($changed)$this->put('pages.shipping',$shipping,$actor);
             }elseif($kind==='pages'){
                 $d=$r->validate(['page'=>'required|in:'.implode(',',self::PAGES),'rows'=>'present|array|max:50','rows.*.title'=>'required|string|max:200','rows.*.text'=>'required|string|max:4000']);
                 $this->put('pages.'.$d['page'],$d['rows'],$actor);

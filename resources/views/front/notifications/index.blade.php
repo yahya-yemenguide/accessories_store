@@ -1,5 +1,5 @@
 @extends('layouts.front')
-@section('title','الإشعارات | دار الكردي')
+@section('title','الإشعارات | '.\App\Services\Shared\System\StoreIdentity::current()['name'])
 @section('content')
 <main class="dkn dkn-page" data-dkn="full" dir="rtl" data-api="{{ route('front.notifications.state') }}" data-mark="{{ route('front.notifications.read') }}" data-orders="{{ route('front.customer.panel',['section'=>'orders']) }}" data-chat="{{ route('front.customer.panel',['section'=>'chat']) }}" data-offers="{{ url('/') }}#akOffers" data-products="{{ route('front.products') }}">
  <header class="dkn-head"><span class="dkn-medal"><i class="bi bi-bell"></i></span><h1>الإشعارات</h1><span class="dkn-new" data-dkn-total></span><a class="dkn-close" href="{{ url('/') }}" aria-label="العودة للرئيسية"><i class="bi bi-arrow-right"></i></a></header>

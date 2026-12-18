@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>window.DarIdentity = {{ \Illuminate\Support\Js::from(\App\Services\Shared\System\StoreIdentity::current()) }};</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="icon" href="{{ \App\Services\Shared\System\StoreIdentity::current()['icon'] }}">
   <meta name="theme-color" content="#30170f">
-  <title>حسابي | دار الكردي للإكسسوارات</title>
+  <title>حسابي | {{ \App\Services\Shared\System\StoreIdentity::current()['full_name'] }}</title>
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/fonts/fonts.css') }}">
   <style>{!! str_replace(['__DK_LOGIN_ART__', '__DK_REGISTER_ART__'], [asset('assets/images/front/auth/royal-login.webp'), asset('assets/images/front/auth/royal-register.webp')], file_get_contents(resource_path('css/front/auth/auth.css'))) !!}</style>
@@ -15,14 +17,14 @@
   @endif
   <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
   <script>{!! file_get_contents(resource_path('js/front/components/royal-preloader.js')) !!}</script>
-  <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-  <link rel="apple-touch-icon" href="{{ asset('pwa-icons/royal-gold-v6-192.png') }}">
+  <link rel="manifest" href="{{ route('front.manifest') }}">
+  <link rel="apple-touch-icon" href="{{ route('front.identity.icon',['size'=>192,'v'=>\App\Services\Shared\System\StoreIdentity::current()['revision']]) }}">
   <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
 <body class="dk-auth-page">
 @include('front.components.royal-preloader')
   <div class="dk-auth-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
-  <main class="dk-auth-shell" id="dkAuth" data-auth-mode="{{ in_array($loginState['stage'] ?? 'login', ['login','register'], true) ? 'main' : 'single' }}" data-auth-side="{{ in_array($loginState['stage'] ?? 'login', ['register','verify'], true) ? 'register' : 'login' }}" aria-label="حساب دار الكردي" data-login-area="{{ $loginState['area'] ?? 'admin' }}" data-flow-id="{{ $loginState['flow_id'] ?? '' }}" data-setup-url="{{ route('auth.setup.store') }}" data-account-url="{{ route('front.account') }}" data-customer-password-url="{{ route('auth.front.force-password') }}" data-login-state="{{ $loginState['stage'] ?? 'login' }}" data-masked-email="{{ $loginState['masked_email'] ?? '' }}" data-retry-after="{{ $loginState['retry_after'] ?? 0 }}" data-login-url="{{ route('auth.login') }}" data-verify-url="{{ route('auth.verify') }}" data-resend-url="{{ route('auth.resend') }}" data-password-url="{{ route('auth.force-password') }}" data-cancel-url="{{ route('auth.cancel') }}" data-register-url="{{ route('auth.register') }}" data-register-verify-url="{{ route('auth.register.verify') }}" data-account-resend-url="{{ route('auth.account.resend') }}" data-recovery-url="{{ route('auth.recovery.start') }}" data-recovery-verify-url="{{ route('auth.recovery.verify') }}" data-recovery-reset-url="{{ route('auth.recovery.reset') }}" data-google-url="{{ route('auth.google.start') }}" data-google-link-url="{{ route('auth.google.link') }}" data-google-finish-url="{{ route('auth.google.finish') }}" data-auth-message="{{ session('dar.auth.message','') }}">
+  <main class="dk-auth-shell" id="dkAuth" data-auth-mode="{{ in_array($loginState['stage'] ?? 'login', ['login','register'], true) ? 'main' : 'single' }}" data-auth-side="{{ in_array($loginState['stage'] ?? 'login', ['register','verify'], true) ? 'register' : 'login' }}" aria-label="حساب {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}" data-login-area="{{ $loginState['area'] ?? 'admin' }}" data-flow-id="{{ $loginState['flow_id'] ?? '' }}" data-setup-url="{{ route('auth.setup.store') }}" data-account-url="{{ route('front.account') }}" data-customer-password-url="{{ route('auth.front.force-password') }}" data-login-state="{{ $loginState['stage'] ?? 'login' }}" data-masked-email="{{ $loginState['masked_email'] ?? '' }}" data-retry-after="{{ $loginState['retry_after'] ?? 0 }}" data-login-url="{{ route('auth.login') }}" data-verify-url="{{ route('auth.verify') }}" data-resend-url="{{ route('auth.resend') }}" data-password-url="{{ route('auth.force-password') }}" data-cancel-url="{{ route('auth.cancel') }}" data-register-url="{{ route('auth.register') }}" data-register-verify-url="{{ route('auth.register.verify') }}" data-account-resend-url="{{ route('auth.account.resend') }}" data-recovery-url="{{ route('auth.recovery.start') }}" data-recovery-verify-url="{{ route('auth.recovery.verify') }}" data-recovery-reset-url="{{ route('auth.recovery.reset') }}" data-google-url="{{ route('auth.google.start') }}" data-google-link-url="{{ route('auth.google.link') }}" data-google-finish-url="{{ route('auth.google.finish') }}" data-auth-message="{{ session('dar.auth.message','') }}">
     <div class="dk-auth-form dk-auth-login" data-side="login">
       <div class="dk-auth-content">
         {{-- DAR_STANDALONE_AUTH_V1 --}}
@@ -87,14 +89,14 @@
     </div>
     <div class="dk-auth-curtain" aria-hidden="true"><div class="dk-auth-engraving"></div><div class="dk-auth-orbit"></div><svg class="dk-native-arch" viewBox="0 0 400 2400" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="dkNativeBrown" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35170c"/><stop offset=".5" stop-color="#6d3d20"/><stop offset="1" stop-color="#291109"/></linearGradient><linearGradient id="dkNativeGold" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#92501d"/><stop offset=".25" stop-color="#ffe7a2"/><stop offset=".5" stop-color="#b87932"/><stop offset=".75" stop-color="#fff1c3"/><stop offset="1" stop-color="#92501d"/></linearGradient></defs><path d="M 8 62 Q 8 46 26 43 C 115 28 154 36 178 24 Q 190 19 200 5 Q 210 19 222 24 C 246 36 285 28 374 43 Q 392 46 392 62 L 392 2338 Q 392 2354 374 2357 C 285 2372 246 2364 222 2376 Q 210 2381 200 2395 Q 190 2381 178 2376 C 154 2364 115 2372 26 2357 Q 8 2354 8 2338 Z" fill="url(#dkNativeBrown)" stroke="#75431f" stroke-width="8" vector-effect="non-scaling-stroke"/><path d="M 8 62 Q 8 46 26 43 C 115 28 154 36 178 24 Q 190 19 200 5 Q 210 19 222 24 C 246 36 285 28 374 43 Q 392 46 392 62 L 392 2338 Q 392 2354 374 2357 C 285 2372 246 2364 222 2376 Q 210 2381 200 2395 Q 190 2381 178 2376 C 154 2364 115 2372 26 2357 Q 8 2354 8 2338 Z" fill="none" stroke="url(#dkNativeGold)" stroke-width="5" vector-effect="non-scaling-stroke"/><path d="M 8 62 Q 8 46 26 43 C 115 28 154 36 178 24 Q 190 19 200 5 Q 210 19 222 24 C 246 36 285 28 374 43 Q 392 46 392 62 L 392 2338 Q 392 2354 374 2357 C 285 2372 246 2364 222 2376 Q 210 2381 200 2395 Q 190 2381 178 2376 C 154 2364 115 2372 26 2357 Q 8 2354 8 2338 Z" fill="none" stroke="#fff3ce" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="M200 1 L209 13 L200 25 L191 13 Z M200 2375 L209 2387 L200 2399 L191 2387 Z" fill="url(#dkNativeGold)" stroke="#fff1c9" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></div>
     <div class="dk-auth-panel dk-panel-left" data-panel="login">
-      <div class="dk-panel-brand"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="" width="90" height="82"><span class="dk-panel-name">دار الكردي</span><small>للإكسسوارات</small></div>
+      <div class="dk-panel-brand"><img src="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="" width="90" height="82"><span class="dk-panel-name">{{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</span><small>{{ \App\Services\Shared\System\StoreIdentity::current()['subtitle'] }}</small></div>
       <div class="dk-jewel-stage" aria-hidden="true"><div class="dk-jewel-ring"></div><img src="{{ asset('assets/images/front/products/featured-2.webp') }}" alt=""><span class="dk-jewel-spark">✦</span></div>
-      <h2>أهلًا بعودتكِ</h2><p>تألقي من جديد مع دار الكردي.</p>
+      <h2>أهلًا بعودتكِ</h2><p>تألقي من جديد مع {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}.</p>
     </div>
     <div class="dk-auth-panel dk-panel-right" data-panel="register" inert aria-hidden="true">
-      <div class="dk-panel-brand"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="" width="90" height="82"><span class="dk-panel-name">دار الكردي</span><small>للإكسسوارات</small></div>
+      <div class="dk-panel-brand"><img src="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="" width="90" height="82"><span class="dk-panel-name">{{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</span><small>{{ \App\Services\Shared\System\StoreIdentity::current()['subtitle'] }}</small></div>
       <div class="dk-jewel-stage" aria-hidden="true"><div class="dk-jewel-ring"></div><img src="{{ asset('assets/images/front/products/featured-3.webp') }}" alt=""><span class="dk-jewel-spark">✦</span></div>
-      <h2>أهلًا بكِ في عالمنا</h2><p>ابدئي حكاية أناقتكِ مع دار الكردي.</p>
+      <h2>أهلًا بكِ في عالمنا</h2><p>ابدئي حكاية أناقتكِ مع {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}.</p>
     </div>
   </main>
   <script>{!! file_get_contents(resource_path('js/front/auth/auth.js')) !!}</script>

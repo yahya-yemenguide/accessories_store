@@ -16,7 +16,7 @@ final class CatalogController extends Controller
         $product=$this->catalog->products(true,$id)[0]??null;
         abort_unless($product,404);
         $product=$prices->products([$product],$request->user())[0];
-        $related=collect($this->catalog->products(true))->reject(fn($p)=>$p['id']===$id)->sortByDesc(fn($p)=>$p['cat']===$product['cat'])->take(8)->values()->all();
+        $related=$this->catalog->related($id,$product['cat'],8);
         $related=$prices->products($related,$request->user());
         $reviewSummary=app(\App\Services\Front\Engagement\ProductReviews::class)->summary($id);
         return response()->view('front.catalog.details',compact('product','related','reviewSummary','id'))->header('Cache-Control','private, no-store');

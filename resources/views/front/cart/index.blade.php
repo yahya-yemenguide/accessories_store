@@ -1,5 +1,5 @@
 @extends('layouts.front')
-@section('title','حقيبة التسوق | دار الكردي')
+@section('title','حقيبة التسوق | '.\App\Services\Shared\System\StoreIdentity::current()['name'])
 @section('content')
 
 <section class="dkcart" id="dkCart" data-checkout="{{ route('front.checkout') }}" dir="rtl">

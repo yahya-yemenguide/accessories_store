@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاتورة {{ $invoice->invoice_number }} | دار الكردي</title>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاتورة {{ $invoice->invoice_number }} | {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</title>
 <style>{!! file_get_contents(resource_path('css/front/customer/customer-invoice.css')) !!}
 /* Unified invoice settlement — scoped to the shared invoice. */
 .royal-settlement{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:18px;break-inside:avoid}
@@ -25,8 +25,8 @@ $money=fn($v)=>$digits(number_format((float)$v,2)).' ر.ي';
 <header class="toolbar"><span>{{ $invoiceTitle }}</span><button type="button" onclick="window.print()">طباعة</button></header>
 <main class="paper">
 <svg class="ornament" viewBox="0 0 794 1123" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ivory" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#f4e4c4"/><stop offset=".23" stop-color="#fffcf6"/><stop offset=".78" stop-color="#fffdf8"/><stop offset="1" stop-color="#eed8ad"/></linearGradient><linearGradient id="gold"><stop stop-color="#91612d"/><stop offset=".5" stop-color="#e7c481"/><stop offset="1" stop-color="#ac793b"/></linearGradient><g id="corner" fill="none" stroke="url(#gold)"><path d="M12 125V12H125 M20 100V20H100" stroke-width="1.4"/><path d="M25 83Q25 25 83 25Q48 31 38 52Q31 70 47 67Q63 61 48 48Q39 40 30 48 M25 95Q46 40 95 25 M25 58Q52 58 58 25" stroke-width="1.2"/><path d="M32 32l8 8-8 8-8-8z" fill="#d2ac6a"/></g></defs><rect width="794" height="1123" fill="url(#ivory)"/><rect x="12" y="12" width="770" height="1099" fill="none" stroke="#c7a36a" stroke-width=".8"/><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#e3cda7" stroke-width=".6"/><use href="#corner"/><use href="#corner" transform="translate(794 0) scale(-1 1)"/><use href="#corner" transform="translate(0 1123) scale(1 -1)"/><use href="#corner" transform="translate(794 1123) scale(-1 -1)"/></svg>
-<img class="watermark" src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="" aria-hidden="true">
-<header class="mast"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="شعار دار الكردي"><h1>دار الكردي</h1><p>للإكسسوارات</p><h2>{{ $invoiceTitle }}</h2></header>
+<img class="watermark" src="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="" aria-hidden="true">
+<header class="mast"><img src="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="شعار {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}"><h1>{{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</h1><p>{{ \App\Services\Shared\System\StoreIdentity::current()['subtitle'] }}</p><h2>{{ $invoiceTitle }}</h2></header>
 <div class="info">
 <section class="group"><h3>بيانات الفاتورة</h3><dl>
 @foreach(['رقم الفاتورة'=>$invoice->invoice_number,'رقم الطلب'=>$snap['order']??'—','التاريخ'=>$invoice->issued_at] as $label=>$value)
@@ -50,4 +50,4 @@ $money=fn($v)=>$digits(number_format((float)$v,2)).' ر.ي';
 </dl><div class="royal-total"><span>إجمالي الفاتورة</span><strong>{{ $money($invoice->grand_total) }}</strong></div></section>
 <section class="group royal-payment"><h3>بيانات الفاتورة</h3><dl><div class="field"><dt>العملة</dt><dd>{{ $invoice->currency_code }}</dd></div><div class="field"><dt>النوع</dt><dd>{{ $invoiceTitle }}</dd></div></dl></section>
 </section>
-<footer class="footer"><strong>شكرًا لاختياركم دار الكردي</strong></footer></main></body></html>
+<footer class="footer"><strong>شكرًا لاختياركم {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</strong></footer></main></body></html>

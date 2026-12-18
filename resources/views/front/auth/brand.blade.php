@@ -1,1 +1,1 @@
-<div class="dk-form-brand"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="" width="55" height="50"><div><strong>دار الكردي</strong><small>للإكسسوارات</small></div></div>
+<div class="dk-form-brand"><img src="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="" width="55" height="50"><div><strong>{{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</strong><small>{{ \App\Services\Shared\System\StoreIdentity::current()['subtitle'] }}</small></div></div>

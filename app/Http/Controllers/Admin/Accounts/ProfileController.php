@@ -89,7 +89,7 @@ final class ProfileController extends Controller
         $code=(string)random_int(100000,999999);$nonce=bin2hex(random_bytes(24));
         try{
             if(in_array(config('mail.default'),['array','log'],true))throw new \RuntimeException('Mail not configured');
-            Mail::raw("رمز التحقق من البريد الجديد في دار الكردي: ".$code."\nصالح لمدة خمس دقائق. لا تشارك الرمز مع أحد.",fn($m)=>$m->to($email)->subject('تأكيد تغيير البريد الإلكتروني'));
+            Mail::raw("رمز التحقق من البريد الجديد في ".(\App\Services\Shared\System\StoreIdentity::current()['name']).": ".$code."\nصالح لمدة خمس دقائق. لا تشارك الرمز مع أحد.",fn($m)=>$m->from(config('mail.from.address'),\App\Services\Shared\System\StoreIdentity::current()['name'])->to($email)->subject('تأكيد تغيير البريد الإلكتروني'));
         }catch(\Throwable $e){Log::warning('Profile email delivery failed');abort(503,'تعذر إرسال الرمز، تحقق من إعدادات البريد.');}
         $r->session()->put('dar.profile.email',['uid'=>$actor->id,'email'=>$email,'nonce'=>$nonce,'hash'=>$this->digest($actor->id,$email,$nonce,$code),
             'fingerprint'=>$this->m->status->fingerprint($actor),'expires'=>now()->timestamp+300,'attempts'=>0]);

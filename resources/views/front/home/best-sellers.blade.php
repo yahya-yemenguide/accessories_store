@@ -6,7 +6,7 @@
     <div class="ak-best__header">
         <div class="ak-best__signature" aria-hidden="true"><span>✧</span><i></i><span>✧</span></div>
         <div class="ak-best__heading">
-            <span class="ak-best__eyebrow">DAR AL-KURDI  ·  SIGNATURE COLLECTION</span>
+            <span class="ak-best__eyebrow">{{ \App\Services\Shared\System\StoreIdentity::current()['name'] }} · SIGNATURE COLLECTION</span>
             <h2 id="akBestTitle"><i class="bi bi-gem" aria-hidden="true"></i> الأكثر مبيعًا <i class="bi bi-gem" aria-hidden="true"></i></h2>
             <p>اختيارات تتألق بحضورها وتفاصيلها</p>
         </div>
@@ -19,7 +19,7 @@
             @foreach ($royalBestSellers as $i => $product)
                 <article data-id="{{ $product['id'] }}" class="ak-best__card {{ $i < 3 ? 'ak-best__card--royal' : '' }}" style="--ak-order: {{ $i }};" aria-label="{{ $product['name'] }}">
                     <div class="ak-best__photo">
-                        <img src="{{ $product['main'] ?? asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="{{ $product['name'] }}" loading="lazy" width="560" height="730">
+                        <img src="{{ $product['main'] ?? \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="{{ $product['name'] }}" loading="lazy" width="560" height="730">
                         <span class="ak-best__number" aria-label="الترتيب {{ $i + 1 }}">{{ str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) }}</span>
                         <span class="ak-best__glint" aria-hidden="true">✦</span>
                     </div>

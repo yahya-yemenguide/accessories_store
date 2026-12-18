@@ -1,7 +1,7 @@
 @extends('layouts.front')
 @php($seoSectionTitle=['about'=>'من نحن','faq'=>'الأسئلة الشائعة','privacy'=>'سياسة الخصوصية','terms'=>'الشروط والأحكام','shipping'=>'الشحن والتوصيل','returns'=>'الاستبدال والاسترجاع'][$section] ?? 'معلومات المتجر')
 @section('title',$seoSectionTitle.' | '.app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'])
-@section('meta_description',\Illuminate\Support\Str::limit(trim(strip_tags((string)(collect($pageRows??[])->first()['text'] ?? ''))) ?: $seoSectionTitle.' — دار الكردي',160,''))
+@section('meta_description',\Illuminate\Support\Str::limit(trim(strip_tags((string)(collect($pageRows??[])->first()['text'] ?? ''))) ?: $seoSectionTitle .' — '.\App\Services\Shared\System\StoreIdentity::current()['name'],160,''))
 @section('canonical',route('front.info',['section'=>$section]))
 @section('content')
 <?php
@@ -19,7 +19,7 @@
     $details = $rows->slice(1)->values();
 ?>
 <main class="dki" dir="rtl">
-<header class="dki-hero"><span class="dki-glint" aria-hidden="true"></span><i class="bi bi-gem dki-jewel dki-jewel--a" aria-hidden="true"></i><i class="bi bi-stars dki-jewel dki-jewel--b" aria-hidden="true"></i><div class="dki-mark"><img src="{{ $infoIdentity['mark'] }}" alt=""></div><h1>{{ $infoIdentity['name'] }}</h1><p>أناقة تليق بذوقك</p><span aria-hidden="true">✧ ─── ✦ ─── ✧</span></header>
+<header class="dki-hero"><span class="dki-glint" aria-hidden="true"></span><i class="bi bi-gem dki-jewel dki-jewel--a" aria-hidden="true"></i><i class="bi bi-stars dki-jewel dki-jewel--b" aria-hidden="true"></i><div class="dki-mark"><img src="{{ $infoIdentity['mark'] }}" alt=""></div><h1>{{ $infoIdentity['name'] }}</h1><p>{{ \App\Services\Shared\System\StoreIdentity::current()['tagline'] }}</p><span aria-hidden="true">✧ ─── ✦ ─── ✧</span></header>
 <nav class="dki-tabs" aria-label="معلومات المتجر">
 @foreach($sections as $key=>$item)
 <a href="{{ route('front.info',['section'=>$key]) }}" @if($section===$key) aria-current="page" @endif><i class="bi bi-{{ $item[0] }}" aria-hidden="true"></i><span>{{ $item[1] }}</span></a>

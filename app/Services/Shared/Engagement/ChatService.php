@@ -135,7 +135,7 @@ final class ChatService
         DB::table('notifications')->insert([
             'id'=>(string)Str::uuid(),'type'=>'chat','notifiable_type'=>User::class,'notifiable_id'=>$c->customer_id,
             // Do not expose message body in notification previews.
-            'data'=>json_encode(['category'=>'messages','title'=>'رد جديد من دار الكردي','body'=>'لديك رسالة جديدة في محادثتك الخاصة.','conversation_id'=>(int)$c->id,'message_id'=>$messageId],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),
+            'data'=>json_encode(['category'=>'messages','title'=>'رد جديد من '.\App\Services\Shared\System\StoreIdentity::current()['name'],'body'=>'لديك رسالة جديدة في محادثتك الخاصة.','conversation_id'=>(int)$c->id,'message_id'=>$messageId],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),
             'created_at'=>now(),'updated_at'=>now()
         ]);
     }

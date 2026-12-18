@@ -57,15 +57,52 @@ final class CatalogData
         return (int)$this->reservedQuery()->where('variant_id',$variant)->sum('quantity');
     }
 
-    public function products(bool $public=false,?int $only=null): array
+    private function publicProductsQuery()
+    {
+        return DB::table('products as p')->whereNull('p.deleted_at')->where('p.status_id',$this->status('products','active'))
+            ->where('p.is_visible',true)->whereIn('p.category_id',array_column($this->categories(true),'id'))
+            ->where(fn($q)=>$q->whereNull('p.published_at')->orWhere('p.published_at','<=',now()));
+    }
+
+    /** Net sold units: delivered non-gift items minus completed returns/exchanges plus replacements. */
+    public function soldCounts($ids):array
+    {
+        if(count($ids)===0)return [];
+        $delivered=$this->status('orders','delivered');$completed=$this->status('returns','completed');
+        $base=DB::table('order_items as oi')->join('orders as o','o.id','=','oi.order_id')->where('o.status_id',$delivered)->where('oi.is_gift',false);
+        $sold=(clone $base)->join('product_variants as v','v.id','=','oi.variant_id')->whereIn('v.product_id',$ids)
+            ->groupBy('v.product_id')->selectRaw('v.product_id,SUM(oi.quantity) AS qty')->pluck('qty','product_id')->all();
+        $returns=(clone $base)->join('return_requests as rr','rr.order_item_id','=','oi.id')->where('rr.status_id',$completed);
+        foreach((clone $returns)->join('product_variants as v','v.id','=','oi.variant_id')->whereIn('v.product_id',$ids)->groupBy('v.product_id')->selectRaw('v.product_id,SUM(rr.quantity) AS qty')->pluck('qty','product_id') as $id=>$qty)$sold[$id]=($sold[$id]??0)-(int)$qty;
+        foreach((clone $returns)->where('rr.type','exchange')->join('product_variants as v','v.id','=','rr.replacement_variant_id')->whereIn('v.product_id',$ids)->groupBy('v.product_id')->selectRaw('v.product_id,SUM(rr.replacement_quantity) AS qty')->pluck('qty','product_id') as $id=>$qty)$sold[$id]=($sold[$id]??0)+(int)$qty;
+        return array_map(fn($n)=>max(0,(int)$n),$sold);
+    }
+
+    /** Navigation needs identifiers and availability, not every variant or photo. */
+    public function publicSummaries():array
+    {
+        $rows=$this->publicProductsQuery()->get(['p.id','p.name','p.category_id','p.published_at','p.created_at']);
+        $sold=$this->soldCounts($rows->pluck('id'));
+        return $rows->map(fn($p)=>['id'=>(int)$p->id,'name'=>$p->name,'cat'=>(int)$p->category_id,
+            'fresh'=>now()->subDays(30)->lte(\Illuminate\Support\Carbon::parse($p->published_at??$p->created_at??'1970-01-01')),
+            'sold'=>$sold[$p->id]??0])->all();
+    }
+
+    public function related(int $id,int $category,int $limit=8):array
+    {
+        $ids=$this->publicProductsQuery()->where('p.id','!=',$id)->orderByRaw('CASE WHEN p.category_id = ? THEN 0 ELSE 1 END',[$category])->orderByDesc('p.id')->limit(max(1,min(24,$limit)))->pluck('p.id')->all();
+        if(!$ids)return [];
+        $rows=collect($this->products(true,null,$ids))->keyBy('id');
+        return array_values(array_filter(array_map(fn($i)=>$rows->get((int)$i),$ids)));
+    }
+
+    public function products(bool $public=false,?int $only=null,?array $idsFilter=null): array
     {
         $active=$this->status('products','active');
-        $q=DB::table('products as p')->join('categories as c','c.id','=','p.category_id')
-            ->whereNull('p.deleted_at')->where('p.status_id','!=',$this->status('products','archived'))
-            ->select('p.*','c.name as category_name');
-        if($public)$q->where('p.status_id',$active)->where('p.is_visible',true)->whereIn('p.category_id',array_column($this->categories(true),'id'))
-            ->where(function($q){$q->whereNull('p.published_at')->orWhere('p.published_at','<=',now());});
+        $q=($public?$this->publicProductsQuery():DB::table('products as p')->whereNull('p.deleted_at')->where('p.status_id','!=',$this->status('products','archived')))
+            ->join('categories as c','c.id','=','p.category_id')->select('p.*','c.name as category_name');
         if($only!==null)$q->where('p.id',$only);
+        if($idsFilter!==null)$q->whereIn('p.id',$idsFilter);
         $rows=$q->orderByDesc('p.id')->get();
         $ids=$rows->pluck('id');
         if($ids->isEmpty())return [];
@@ -76,10 +113,7 @@ final class CatalogData
             ->select('v.*','color.name as color_name','color.code as color_code','size.name as size_name','size.code as size_code','r.total as reserved')
             ->orderBy('v.id')->get()->groupBy('product_id');
         $images=DB::table('product_images')->whereIn('product_id',$ids)->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
-        $bests=DB::table('order_items as oi')->join('orders as o','o.id','=','oi.order_id')
-            ->join('product_variants as bv','bv.id','=','oi.variant_id')->where('o.status_id',$this->status('orders','delivered'))
-            ->whereIn('bv.product_id',$ids)->where('oi.is_gift',false)->groupBy('bv.product_id')
-            ->selectRaw('bv.product_id, SUM(oi.quantity) AS sold')->pluck('sold','product_id');
+        $bests=$this->soldCounts($ids);
         return $rows->map(function($p)use($active,$variants,$images,$bests,$public){
             $photos=$images->get($p->id,collect());$general=$photos->whereNull('variant_id')->values();
             $vs=$variants->get($p->id,collect())->map(function($v)use($p,$photos,$public){

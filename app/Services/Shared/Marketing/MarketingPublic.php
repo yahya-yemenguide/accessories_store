@@ -15,7 +15,7 @@ final class MarketingPublic {
             $label=match($o->offer_type){'shipping'=>'مجاني','bundle'=>number_format($o->bundle_price,0).' ر.ي','bogo'=>$o->reward_method==='free'?'هدية':number_format($o->reward_value,0).'% ',default=>number_format($o->discount_value,0).($o->discount_type==='percent'?'%':' ر.ي')};
             $title=match($o->offer_type){'shipping'=>'التوصيل','bundle'=>'سعر الطقم','bogo'=>'القطعة الإضافية',default=>'خصم'};
             $details=[];if($o->minimum_order)$details[]='الحد الأدنى '.number_format($o->minimum_order).' ر.ي';if($o->maximum_discount)$details[]='حتى '.number_format($o->maximum_discount).' ر.ي';if($o->offer_type==='quantity')$details[]='عند شراء '.(int)$o->buy_quantity.' قطع مشمولة';if($o->offer_type==='bogo')$details[]='اشتري '.(int)$o->buy_quantity.' وأضيفي '.(int)$o->reward_quantity.' من قطعة الهدية إلى الحقيبة';if($o->once_per_customer)$details[]='مرة لكل حساب';
-            $out[]=['id'=>$o->id,'name'=>$o->name,'description'=>$o->description,'label'=>$label,'kind'=>$title,'details'=>implode(' • ',$details),'code'=>$o->coupon_code,'image'=>$product['main']??$category['cover']??asset('assets/images/front/dar-alkurdi-mark.png'),'url'=>$product&&$p->count()===1?route('front.product.details',['id'=>$product['id']]):route('front.products',$category&&$c->count()===1?['category'=>$category['id']]:[])];
+            $out[]=['id'=>$o->id,'name'=>$o->name,'description'=>$o->description,'label'=>$label,'kind'=>$title,'details'=>implode(' • ',$details),'code'=>$o->coupon_code,'image'=>$product['main']??$category['cover']??\App\Services\Shared\System\StoreIdentity::current()['mark'],'url'=>$product&&$p->count()===1?route('front.product.details',['id'=>$product['id']]):route('front.products',$category&&$c->count()===1?['category'=>$category['id']]:[])];
             if(count($out)>=30)break;
         }return $out;
     }
@@ -40,7 +40,7 @@ final class MarketingPublic {
         $catalog=app(SalesRules::class)->catalog;
         $options=['home'=>'الرئيسية','all'=>'كل المنتجات','categories'=>'الأقسام','new'=>'المضاف حديثًا','best'=>'الأكثر مبيعًا','offers'=>'العروض والخصومات','contact'=>'تواصل معنا','about'=>'من نحن','faq'=>'الأسئلة الشائعة','privacy'=>'الخصوصية','terms'=>'الشروط والأحكام','shipping'=>'معلومات التوصيل','returns'=>'الاستبدال والاسترجاع'];
         foreach($catalog->categories(true) as $c)$options['category:'.$c['id']]='قسم: '.$c['name'];
-        foreach($catalog->products(true) as $p)$options['product:'.$p['id']]='منتج: '.$p['name'];
+        foreach($catalog->publicSummaries() as $p)$options['product:'.$p['id']]='منتج: '.$p['name'];
         return $options;
     }
     private static function legacyCategoryId(string $destination,array $categories):?int
@@ -101,7 +101,7 @@ final class MarketingPublic {
         if(is_array($saved))return $saved;
         $catalog=app(SalesRules::class)->catalog;
         $categories=$catalog->categories(true);
-        $products=$catalog->products(true);
+        $products=$catalog->publicSummaries();
         $offers=app(self::class)->offers($products,$categories);
         return self::rememberAvailability($categories,$products,$offers);
     }

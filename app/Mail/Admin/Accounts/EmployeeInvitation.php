@@ -15,7 +15,7 @@ final class EmployeeInvitation extends Mailable
 
     public function build(): static
     {
-        return $this->subject('دار الكردي | دعوتك للانضمام إلى فريق العمل')
+        return $this->from(config('mail.from.address'),\App\Services\Shared\System\StoreIdentity::current()['name'])->subject(\App\Services\Shared\System\StoreIdentity::current()['name'].' | دعوتك للانضمام إلى فريق العمل')
             ->view('emails.admin.accounts.employee-invitation', [
                 'employeeName'=>$this->employeeName,'username'=>$this->username,
                 'temporaryPassword'=>$this->temporaryPassword,'loginUrl'=>$this->loginUrl

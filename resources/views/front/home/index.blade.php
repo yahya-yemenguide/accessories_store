@@ -4,7 +4,8 @@
     Use the same server-side data to choose the layout; no empty placeholders,
     client-side visibility polling, or artificial page height. --}}
 @php
-    $catalogSectionsEmpty = empty($storeCategories)
+    $storeReviewsVisible=(bool)(app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.reviews',[])['visible']??false);
+    $catalogSectionsEmpty = !$storeReviewsVisible && empty($storeCategories)
         && empty($featured)
         && empty($royalBestSellers)
         && empty($liveOffers);
@@ -21,6 +22,7 @@
     @include('front.home.best-sellers')
     @include('front.home.offers')
     @include('front.home.why-choose')
+    @if($storeReviewsVisible) @include('front.home.reviews') @endif
     @include('front.home.contact')
     @include('front.home.footer')
 @endsection

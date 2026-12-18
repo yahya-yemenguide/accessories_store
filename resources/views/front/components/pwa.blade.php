@@ -1,6 +1,6 @@
 <div id="dkPwa" data-worker="{{ asset('sw.js') }}" data-home="{{ url('/') }}" dir="rtl">
   <aside class="dkpwa-install" hidden aria-label="تثبيت الموقع">
-    <div class="dkpwa-brand"><span class="dkpwa-logo"><img src="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" alt=""></span><div><strong>دار الكردي</strong><small>موقعك المفضل، أقرب إليك</small></div></div>
+    <div class="dkpwa-brand"><span class="dkpwa-logo"><img src="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt=""></span><div><strong>{{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</strong><small>موقعك المفضل، أقرب إليك</small></div></div>
     <div class="dkpwa-actions"><button type="button" data-pwa-install><i class="bi bi-download" aria-hidden="true"></i> تثبيت الموقع</button><button type="button" data-pwa-dismiss>ليس الآن</button></div>
   </aside>
   <div class="dkpwa-toast" role="status" hidden></div>

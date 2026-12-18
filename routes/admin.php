@@ -65,7 +65,7 @@ Route::prefix('admin/marketing-management')->middleware(RequireAccountManagement
     Route::post('ads/{id?}',[$c,'saveAd'])->whereNumber('id')->block(60,60);
     Route::post('ads/{id}/action',[$c,'adAction'])->whereNumber('id')->block(60,60);
     Route::get('content',[$c,'content']);
-    Route::post('content/{section}',[$c,'saveContent'])->whereIn('section',['hero','why','contact','footer','navigation'])->block(60,60);
+    Route::post('content/{section}',[$c,'saveContent'])->whereIn('section',['hero','why','contact','footer','navigation','reviews'])->block(60,60);
     Route::get('strip',[$c,'strip']);
     Route::post('strip',[$c,'saveStrip'])->block(60,60);
 });
@@ -90,7 +90,7 @@ Route::prefix('admin/backup-live')->middleware(RequireAccountManagement::class)-
 });
 Route::prefix('admin/dashboard-live')->middleware(RequireAccountManagement::class)->group(function(){
     $c=\App\Http\Controllers\Admin\Dashboard\LiveDashboardController::class;
-    Route::get('data',[$c,'data']); Route::get('notifications',[$c,'notifications']); Route::post('notifications/read',[$c,'read']);
+    Route::get('data',[$c,'data']); Route::post('goal',[$c,'saveGoal'])->middleware('throttle:20,1')->block(30,30); Route::get('notifications',[$c,'notifications']); Route::post('notifications/read',[$c,'read']);
 });
 Route::middleware(RequireAdminAccount::class)->group(function () {
     Route::get('/admin/notifications',[DashboardController::class,'notifications'])->name('admin.notifications');

@@ -1,6 +1,6 @@
 <style>{!! file_get_contents(resource_path('css/admin/sales/sales.css')) !!}</style>
 <style>{!! file_get_contents(resource_path('css/admin/sales/live-actions.css')) !!}</style>
-<div id="dkSales" data-api="{{ route('admin.sales.state') }}" data-base="{{ url('/admin/sales-management') }}" data-permissions="{{ json_encode(app(\App\Services\Admin\Auth\AdminAccess::class)->permissions(auth()->user())) }}" class="dk-sales" dir="rtl" data-logo="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" data-images="{{ asset('assets/images/front/products') }}" data-chat="{{ route('admin.preview',['section'=>'engagement']) }}">
+<div id="dkSales" data-api="{{ route('admin.sales.state') }}" data-base="{{ url('/admin/sales-management') }}" data-permissions="{{ json_encode(app(\App\Services\Admin\Auth\AdminAccess::class)->permissions(auth()->user())) }}" class="dk-sales" dir="rtl" data-logo="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" data-images="{{ asset('assets/images/front/products') }}" data-chat="{{ route('admin.preview',['section'=>'engagement']) }}">
 @include('admin.components.section-portal', ['portalTitle'=>'المبيعات والطلبات','portalIcon'=>'bag-check-fill','portalItems'=>[['cart-check-fill','الطلبات',''],['wallet2','المدفوعات',''],['arrow-repeat','المرتجعات والاستبدال',''],['graph-up-arrow','التقارير والتحليلات','']]])
 <div id="slBody" class="sl-body">
  <div class="sl-metrics" id="slMetrics"></div>

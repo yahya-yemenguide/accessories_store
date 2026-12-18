@@ -15,23 +15,62 @@ final class LiveDashboardController extends Controller
     public function __construct(private AccountManager $accounts,private SalesRules $rules,private SalesReports $reports){}
     public function data(Request $r)
     {
-        $this->accounts->require($r->user(),'dashboard.view');$period=$r->validate(['period'=>'required|in:day,week,month,year'])['period'];
+        $this->accounts->require($r->user(),'dashboard.view');
+        $period=$r->validate(['period'=>'required|in:day,week,month,year'])['period'];
+        $permissions=$this->accounts->access->permissions($r->user());
+        $can=fn($p)=>in_array($p,$permissions,true);
+        $financeAllowed=$can('reports.view');$ordersAllowed=$can('orders.view');
         $now=now('Asia/Aden');$start=match($period){'day'=>$now->copy()->startOfDay(),'week'=>$now->copy()->startOfWeek(Carbon::SATURDAY),'month'=>$now->copy()->startOfMonth(),'year'=>$now->copy()->startOfYear()};
-        $range=[$start->copy()->setTimezone(config('app.timezone')),$now->copy()->setTimezone(config('app.timezone'))];$orders=DB::table('orders as o')->whereBetween('o.created_at',$range);
-        $summary=$this->reports->data($start->toDateString(),$now->toDateString());$finance=$summary['finance'];$all=$summary['orders'];
-        $labels=[];$sales=[];$profits=[];$day=$start->copy();while($day->lte($now)){
-            $end=match($period){'year'=>$day->copy()->endOfMonth(),'month'=>$day->copy()->addDays(4)->endOfDay(),default=>$day->copy()->endOfDay()};if($end->gt($now))$end=$now->copy();
-            $labels[]=match($period){'year'=>$day->format('m/Y'),'month'=>$day->format('d').'–'.$end->format('d'),default=>$day->format('d/m')};
-            $part=$period==='day'?$summary:$this->reports->data($day->toDateString(),$end->toDateString());$sales[]=$part['finance']['sales'];$profits[]=$part['finance']['profit'];$day=$end->copy()->addDay()->startOfDay();
+        $range=[$start->copy()->setTimezone(config('app.timezone')),$now->copy()->setTimezone(config('app.timezone'))];
+        $orders=DB::table('orders as o')->whereBetween('o.created_at',$range);
+        $data=['labels'=>[],'sales'=>[],'profits'=>[],'categories'=>[],'products'=>[],'orders'=>[],'target'=>null,'heat'=>[],'recent'=>[],'kpis'=>[]];
+        if($financeAllowed){
+            $summary=$this->reports->data($start->toDateString(),$now->toDateString());$finance=$summary['finance'];
+            $day=$start->copy();while($day->lte($now)){
+                $end=match($period){'year'=>$day->copy()->endOfMonth(),'month'=>$day->copy()->addDays(4)->endOfDay(),default=>$day->copy()->endOfDay()};
+                if($end->gt($now))$end=$now->copy();
+                $data['labels'][]=match($period){'year'=>$day->format('m/Y'),'month'=>$day->format('d').'–'.$end->format('d'),default=>$day->format('d/m')};
+                $part=$period==='day'?$summary:$this->reports->data($day->toDateString(),$end->toDateString());
+                $data['sales'][]=$part['finance']['sales'];$data['profits'][]=$part['finance']['profit'];$day=$end->copy()->addDay()->startOfDay();
+            }
+            $data['products']=array_slice($summary['products'],0,5);
+            $lookup=DB::table('products as p')->join('categories as c','c.id','=','p.category_id')->whereIn('p.id',array_column($summary['products'],'id'))->pluck('c.name','p.id');
+            $cats=[];foreach($summary['products'] as $p){$name=$lookup[$p['id']]??'غير مصنف';$cats[$name]=($cats[$name]??0)+$p['qty'];}
+            $data['categories']=array_map(fn($k,$v)=>['name'=>$k,'value'=>$v],array_keys($cats),array_values($cats));
+            $data['target']=(float)$this->rules->setting('dashboard.sales_goal.'.$period,0);
+            $data['kpis']['sales']=$finance['sales'];$data['kpis']['profit']=$finance['profit'];
         }
-        $cats=[];$rank=array_slice($summary['products'],0,5);
-        $lookup=DB::table('products as p')->join('categories as c','c.id','=','p.category_id')->whereIn('p.id',array_column($summary['products'],'id'))->pluck('c.name','p.id');
-        foreach($summary['products'] as $p){$name=$lookup[$p['id']]??'غير مصنف';$cats[$name]=($cats[$name]??0)+$p['qty'];}
-        $statuses=(clone $orders)->join('statuses as s','s.id','=','o.status_id')->selectRaw('s.code,COUNT(*) as n')->groupBy('s.code')->pluck('n','s.code');
-        $low=DB::table('product_variants')->whereNull('deleted_at')->where('is_active',true)->whereRaw('stock_quantity <= COALESCE(low_stock_threshold,0)')->count();
-        $heat=array_fill(0,7,array_fill(0,12,0));$dates=(clone $orders)->select('o.created_at')->cursor();foreach($dates as $row){$d=Carbon::parse($row->created_at)->timezone('Asia/Aden');$heat[($d->dayOfWeek+1)%7][intdiv($d->hour,2)]++;}
-        $recent=in_array('orders.view',$this->accounts->access->permissions($r->user()),true)?(clone $orders)->join('users as u','u.id','=','o.user_id')->join('statuses as s','s.id','=','o.status_id')->orderByDesc('o.id')->limit(8)->get(['o.order_number','u.name','o.grand_total','s.name as status','s.code']):collect();
-        return ['labels'=>$labels,'sales'=>$sales,'profits'=>$profits,'categories'=>array_map(fn($k,$v)=>['name'=>$k,'value'=>$v],array_keys($cats),array_values($cats)),'products'=>$rank,'orders'=>[(int)($statuses['review']??0),(int)($statuses['confirmed']??0)+(int)($statuses['preparing']??0)+(int)($statuses['ready']??0),(int)($statuses['shipping']??0),(int)($statuses['delivered']??0),(int)($statuses['cancelled']??0)],'target'=>(float)$this->rules->setting('dashboard.sales_goal.'.$period,0),'heat'=>$heat,'recent'=>$recent,'kpis'=>['orders'=>$all['total'],'sales'=>$finance['sales'],'profit'=>$finance['profit'],'customers'=>DB::table('users')->where('account_type','customer')->whereNull('deleted_at')->whereBetween('created_at',$range)->count(),'products'=>DB::table('products')->whereNull('deleted_at')->count(),'stock'=>$low]];
+        if($ordersAllowed){
+            $statuses=(clone $orders)->join('statuses as s','s.id','=','o.status_id')->selectRaw('s.code,COUNT(*) as n')->groupBy('s.code')->pluck('n','s.code');
+            $data['orders']=[(int)($statuses['review']??0),(int)($statuses['confirmed']??0)+(int)($statuses['preparing']??0)+(int)($statuses['ready']??0),(int)($statuses['shipping']??0),(int)($statuses['delivered']??0),(int)($statuses['cancelled']??0)];
+            $data['kpis']['orders']=(clone $orders)->count();
+            $heat=array_fill(0,7,array_fill(0,12,0));
+            foreach((clone $orders)->select('o.created_at')->cursor() as $row){$d=Carbon::parse($row->created_at,config('app.timezone'))->timezone('Asia/Aden');$heat[($d->dayOfWeek+1)%7][intdiv($d->hour,2)]++;}
+            $data['heat']=$heat;
+            $data['recent']=(clone $orders)->join('users as u','u.id','=','o.user_id')->join('statuses as s','s.id','=','o.status_id')->orderByDesc('o.id')->limit(8)->get(['o.order_number','u.name','o.grand_total','s.name as status','s.code']);
+        }
+        if($can('customers.view'))$data['kpis']['customers']=DB::table('users')->where('account_type','customer')->whereNull('deleted_at')->whereBetween('created_at',$range)->count();
+        if($can('products.view'))$data['kpis']['products']=DB::table('products')->whereNull('deleted_at')->count();
+        if($can('inventory.view')){
+            $reserved=$this->rules->catalog->reservedQuery()->selectRaw('variant_id,SUM(quantity) AS total')->groupBy('variant_id');
+            $data['kpis']['stock']=DB::table('product_variants as v')->join('products as p','p.id','=','v.product_id')->leftJoinSub($reserved,'r','r.variant_id','=','v.id')
+                ->whereNull('v.deleted_at')->whereNull('p.deleted_at')->where('v.is_active',true)->where('p.status_id',$this->rules->id('products','active'))
+                ->whereRaw('v.stock_quantity - COALESCE(r.total,0) <= COALESCE(v.low_stock_threshold,p.low_stock_threshold,0)')->count();
+        }
+        return $data;
+    }
+
+    public function saveGoal(Request $r)
+    {
+        $d=$r->validate(['period'=>'required|in:day,week,month,year','target'=>'required|numeric|min:0|max:999999999999.99|regex:/^\d{1,12}(?:\.\d{1,2})?$/']);
+        return $this->accounts->write($r,'settings.view','settings.manage',function($actor)use($r,$d){
+            $this->accounts->require($actor,'dashboard.view');$this->accounts->require($actor,'reports.view');
+            $key='dashboard.sales_goal.'.$d['period'];
+            $this->rules->put($key,(float)$d['target'],$actor,'هدف المبيعات','number');
+            DB::table('store_settings')->where('setting_key',$key)->update(['is_public'=>false]);
+            $this->rules->audit($r,$actor,'dashboard.goal_update','store_settings',0,'تعديل هدف المبيعات');
+            return ['target'=>(float)$d['target']];
+        });
     }
     private function permitted(Request $r,string $kind):bool
     {

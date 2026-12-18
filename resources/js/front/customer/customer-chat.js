@@ -41,7 +41,7 @@ setInterval(async()=>{if(!root.isConnected||document.hidden||busy||ackBusy||load
 setTimeout(acknowledge,300);
 const returnURL=new URL(location.href), returnRef=returnURL.searchParams.get('return_order');
 if(returnRef && /^[A-Za-z0-9_-]{1,80}$/.test(returnRef)){
-  const requestText='مرحبًا دار الكردي، أود الاستفسار عن استبدال أو استرجاع الطلب رقم '+returnRef+'.';if(!input.value.trim())input.value=requestText;else if(!input.value.includes(returnRef))input.value=(input.value+'\n'+requestText).slice(0,input.maxLength>0?input.maxLength:2000);
+  const requestText='مرحبًا '+window.DarIdentity.name+'، أود الاستفسار عن استبدال أو استرجاع الطلب رقم '+returnRef+'.';if(!input.value.trim())input.value=requestText;else if(!input.value.includes(returnRef))input.value=(input.value+'\n'+requestText).slice(0,input.maxLength>0?input.maxLength:2000);
   remember();returnURL.searchParams.delete('return_order');
   try{history.replaceState(history.state,'',returnURL.href)}catch{}
 }

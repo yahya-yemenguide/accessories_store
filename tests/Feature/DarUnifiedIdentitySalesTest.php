@@ -1,0 +1,179 @@
+<?php
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\Admin\Sales\SalesReports;
+use App\Services\Shared\Auth\{AccountService,AccountStatus};
+use App\Services\Shared\Sales\SalesRules;
+use App\Services\Shared\System\StoreIdentity;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\{DB,Hash,Storage};
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class DarUnifiedIdentitySalesTest extends TestCase
+{
+    private SalesRules $rules;
+
+    protected function setUp():void
+    {
+        parent::setUp();
+        $sqlite=config('database.default')==='sqlite'&&config('database.connections.sqlite.database')===':memory:';
+        // MySQL is only destructive in the dedicated disposable CI database.
+        $mysql=config('database.default')==='mysql'&&config('database.connections.mysql.database')==='dar_ci_test'
+            &&config('database.connections.mysql.host')==='127.0.0.1'&&getenv('DAR_MYSQL_CI')==='1'
+            &&empty(config('database.connections.mysql.url'));
+        if(!app()->environment('testing')||(!$sqlite&&!$mysql))$this->markTestSkipped('Requires isolated SQLite memory or the disposable CI MySQL database.');
+        config(['cache.default'=>'array','session.driver'=>'array']);
+        $this->artisan($mysql?'migrate:fresh':'migrate',['--force'=>true])->assertExitCode(0);
+        $this->seed(\Database\Seeders\DarAlKurdiFoundationSeeder::class);
+        Storage::fake('local');
+        $this->rules=app(SalesRules::class);
+    }
+
+    private function owner():User
+    {
+        return $this->staff((int)DB::table('roles')->where('code','owner')->value('id'),'owner');
+    }
+    private function staff(int $role,string $suffix):User
+    {
+        $u=(new User)->forceFill(['name'=>'Test staff','email'=>$suffix.'@example.invalid','username'=>$suffix,
+            'password'=>Hash::make('Local-only-test!'),'account_type'=>'admin','role_id'=>$role,
+            'status_id'=>$this->rules->id('accounts','active'),'email_verified_at'=>now(),'must_change_password'=>false]);
+        $u->save();return $u;
+    }
+    private function login(User $u):void
+    {
+        $this->actingAs($u)->withSession(['dar.login.fingerprint'=>app(AccountStatus::class)->fingerprint($u)]);
+    }
+    private function product(string $key,int $category,int $stock=5,int $limit=0):array
+    {
+        $id=DB::table('products')->insertGetId(['category_id'=>$category,'name'=>$key,'slug'=>strtolower($key),'sku'=>$key,
+            'cost_price'=>10,'selling_price'=>20,'low_stock_threshold'=>$limit,'status_id'=>$this->rules->id('products','active'),'is_visible'=>true,'published_at'=>now(),'created_at'=>now()]);
+        $v=DB::table('product_variants')->insertGetId(['product_id'=>$id,'color_id'=>DB::table('colors')->where('code','none')->value('id'),
+            'size_id'=>DB::table('sizes')->where('code','none')->value('id'),'sku'=>'V-'.$key,'stock_quantity'=>$stock,
+            'cost_price'=>10,'selling_price'=>20,'is_active'=>true,'created_at'=>now()]);
+        return [$id,$v];
+    }
+    private function category():int
+    {
+        return DB::table('categories')->insertGetId(['name'=>'Test category','slug'=>'test-category','status_id'=>$this->rules->id('categories','active'),'is_visible'=>true]);
+    }
+
+    public function test_identity_save_updates_public_admin_mail_and_manifest():void
+    {
+        $owner=$this->owner();$this->login($owner);
+        $this->rules->put('marketing.why',['title'=>'لماذا تختارين دار الكردي؟','visible'=>false,'items'=>[]],$owner,'Why','json');
+        $png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGMUMgn7z8DAwMDEAAUAF6QBnxiXbewAAAAASUVORK5CYII=';
+        $saved=$this->postJson('/admin/system-live/identity',['name'=>'منصة نجمة الاختبار','subtitle'=>'للذوق','tagline'=>'عبارة اختبار متغيرة','logo'=>$png])
+            ->assertOk()->assertJsonPath('data.name','منصة نجمة الاختبار')->json('data');
+        $this->assertStringContainsString('/dar-media/',$saved['mark']);
+        $this->assertSame($saved['mark'],$saved['icon']);
+        $this->assertSame('لماذا تختارين منصة نجمة الاختبار؟',$this->rules->setting('marketing.why')['title']);
+        $this->get('/admin/dashboard')->assertOk()->assertSee('منصة نجمة الاختبار')->assertSee($saved['mark'],false);
+        $this->get('/information/about')->assertOk()->assertSee('عبارة اختبار متغيرة')->assertSee($saved['mark'],false);
+        $this->getJson('/store-manifest.webmanifest')->assertOk()->assertJsonPath('name','منصة نجمة الاختبار للذوق')
+            ->assertJsonPath('short_name','منصة نجمة الاختبار');
+        $this->get(route('front.identity.icon',['size'=>192]))->assertOk()->assertHeader('Content-Type','image/png');
+        $this->assertStringContainsString('منصة نجمة الاختبار',view('emails.auth.welcome',['name'=>'Test'])->render());
+        $this->app['auth']->guard()->logout();
+        $this->get('/cart')->assertOk()->assertSee('منصة نجمة الاختبار')->assertSee($saved['mark'],false);
+    }
+
+    public function test_dashboard_hides_financial_data_and_resolves_stock_threshold_and_goal():void
+    {
+        $owner=$this->owner();$cat=$this->category();$this->product('LOW',$cat,2,4);
+        $this->login($owner);
+        $this->postJson('/admin/dashboard-live/goal',['period'=>'month','target'=>'1234.50'])->assertOk();
+        $this->getJson('/admin/dashboard-live/data?period=month')->assertOk()->assertJsonPath('kpis.stock',1)
+            ->assertJsonPath('target',1234.5);
+        $limited=DB::table('roles')->insertGetId(['name'=>'Limited','code'=>'limited-dashboard','status_id'=>$this->rules->id('roles','active')]);
+        DB::table('role_permissions')->insert(['role_id'=>$limited,'permission_id'=>DB::table('permissions')->where('code','dashboard.view')->value('id')]);
+        $staff=$this->staff($limited,'limited');$this->login($staff);
+        $data=$this->getJson('/admin/dashboard-live/data?period=month')->assertOk()->json();
+        $this->assertArrayNotHasKey('sales',$data['kpis']);$this->assertArrayNotHasKey('profit',$data['kpis']);
+        $this->assertSame([],$data['sales']);$this->assertSame([],$data['products']);$this->assertNull($data['target']);
+        $this->postJson('/admin/dashboard-live/goal',['period'=>'month','target'=>1])->assertForbidden();
+    }
+
+    public function test_cash_checkout_delivery_return_and_refund_use_actual_event_dates():void
+    {
+        $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','customer@example.invalid',Hash::make('Local-only-test!'));
+        $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
+        $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
+        $this->rules->put('payment.cash_enabled',true,$owner,'Cash','boolean');
+        $day=Carbon::parse('2026-12-01 10:00:00','Asia/Aden')->setTimezone(config('app.timezone'));
+        $this->travelTo($day);
+        try{
+            [$product,$variant]=$this->product('SOLD',$this->category(),5);
+            $this->login($customer);
+            $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>2])->assertOk();
+            $data=['key'=>(string)Str::uuid(),'deliveryMethod'=>'pickup','recipient_name'=>'Customer','recipient_phone'=>'777123456',
+                'scheduleMode'=>'asap','payMode'=>'cash','expected_total'=>40];
+            $this->postJson('/checkout',$data)->assertCreated();
+            $this->postJson('/checkout',$data)->assertCreated();
+            $this->assertSame(1,DB::table('orders')->count());$order=(int)DB::table('orders')->value('id');
+            $this->assertSame(2,$this->rules->catalog->reserved($variant));
+
+            $this->travelTo($day->copy()->addDay());$this->login($owner);
+            $url='/admin/sales-management/orders/'.$order;
+            for($i=0;$i<3;$i++)$this->postJson($url,['op'=>'advance'])->assertOk();
+            $this->postJson($url,['op'=>'cash'])->assertOk();
+            $this->postJson($url,['op'=>'advance'])->assertOk();
+            $this->assertDatabaseHas('product_variants',['id'=>$variant,'stock_quantity'=>3]);
+            $this->assertDatabaseHas('invoices',['order_id'=>$order,'invoice_type'=>'sale']);
+            $reports=app(SalesReports::class);
+            $this->assertEquals(0,$reports->data('2026-12-01','2026-12-01')['finance']['sales']);
+            $finance=$reports->data('2026-12-02','2026-12-02')['finance'];
+            $this->assertEquals(40,$finance['sales']);$this->assertEquals(40,$finance['paid']);
+            $this->assertSame(2,$this->rules->catalog->soldCounts([$product])[$product]);
+
+            $this->travelTo($day->copy()->addDays(2));$this->login($customer);
+            $item=(int)DB::table('order_items')->where('order_id',$order)->value('id');
+            $this->postJson('/customer/orders/'.$order.'/return',['item_id'=>$item,'type'=>'return','quantity'=>1,'reason'=>'Test return'])->assertOk();
+            $rid=(int)DB::table('return_requests')->value('id');$this->login($owner);
+            foreach(['accept','receive','complete'] as $step)$this->postJson($url,['op'=>'return_step','related'=>$rid,'step'=>$step,'condition'=>'good','restock'=>1])->assertOk();
+            $this->assertSame(1,$this->rules->catalog->soldCounts([$product])[$product]);
+            $this->assertDatabaseHas('product_variants',['id'=>$variant,'stock_quantity'=>4]);
+            $refund=(int)DB::table('refunds')->value('id');
+            $this->postJson($url,['op'=>'refund','related'=>$refund,'reference'=>'TEST-REFUND'])->assertOk();
+            $f=$reports->data('2026-12-03','2026-12-03')['finance'];
+            $this->assertEquals(-20,$f['sales']);$this->assertEquals(20,$f['refund']);$this->assertEquals(-10,$f['profit']);
+        }finally{$this->travelBack();}
+    }
+    public function test_transfer_approval_and_exchange_move_net_sales_to_replacement():void
+    {
+        $owner=$this->owner();
+        $customer=app(AccountService::class)->newCustomer('Customer','transfer@example.invalid',Hash::make('Local-only-test!'));
+        $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
+        $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
+        $this->rules->put('payment.transfer_enabled',true,$owner,'Transfer','boolean');
+        $wallet=DB::table('wallets')->insertGetId(['name'=>'Test wallet','code'=>'test-wallet','is_active'=>true]);
+        $account=DB::table('wallet_accounts')->insertGetId(['wallet_id'=>$wallet,'account_name'=>'Test account','account_number'=>'123456789','is_active'=>true]);
+        $category=$this->category();
+        [$old,$variant]=$this->product('ORIGINAL',$category);
+        [$replacement,$replacementVariant]=$this->product('REPLACEMENT',$category);
+        $this->login($customer);
+        $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
+        $this->post('/checkout',['key'=>(string)Str::uuid(),'deliveryMethod'=>'pickup','recipient_name'=>'Customer','recipient_phone'=>'777123456',
+            'scheduleMode'=>'asap','payMode'=>'transfer','wallet'=>$account,'transferReference'=>'TEST-TRANSFER','transferConfirmed'=>'1',
+            'paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('proof.png',10,10),'expected_total'=>20],['Accept'=>'application/json'])->assertCreated();
+        $order=(int)DB::table('orders')->value('id');$payment=(int)DB::table('payments')->value('id');
+        $this->login($owner);$url='/admin/sales-management/orders/'.$order;
+        $this->postJson($url,['op'=>'advance'])->assertStatus(422);
+        $this->postJson($url,['op'=>'approve','related'=>$payment])->assertOk();
+        for($i=0;$i<4;$i++)$this->postJson($url,['op'=>'advance'])->assertOk();
+        $item=(int)DB::table('order_items')->where('order_id',$order)->value('id');
+        $this->login($customer);
+        $this->postJson('/customer/orders/'.$order.'/return',['item_id'=>$item,'type'=>'exchange','quantity'=>1,'replacement'=>$replacementVariant,'reason'=>'Test exchange'])->assertOk();
+        $rid=(int)DB::table('return_requests')->value('id');$this->login($owner);
+        foreach(['accept','receive','complete'] as $step)$this->postJson($url,['op'=>'return_step','related'=>$rid,'step'=>$step,'condition'=>'good','restock'=>1])->assertOk();
+        $sold=$this->rules->catalog->soldCounts([$old,$replacement]);
+        $this->assertSame(0,$sold[$old]);$this->assertSame(1,$sold[$replacement]);
+        $this->assertDatabaseHas('product_variants',['id'=>$variant,'stock_quantity'=>5]);
+        $this->assertDatabaseHas('product_variants',['id'=>$replacementVariant,'stock_quantity'=>4]);
+        $this->assertSame(0,DB::table('refunds')->count());
+        $this->assertEquals($replacement,app(SalesReports::class)->data(now('Asia/Aden')->toDateString(),now('Asia/Aden')->toDateString())['products'][0]['id']);
+    }
+
+}

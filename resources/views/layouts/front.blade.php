@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>window.DarIdentity = {{ \Illuminate\Support\Js::from(\App\Services\Shared\System\StoreIdentity::current()) }};</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -45,12 +46,13 @@
         <style data-front-css="{{ $styleFile }}">{!! file_get_contents(resource_path('css/front/' . $styleFilePath)) !!}</style>
     @endforeach
     @stack('styles')
+    <link rel="manifest" href="{{ route('front.manifest') }}">
     <meta name="dk-pwa-base" content="{{ rtrim(asset('sw.js'), '/') }}">
     <script>{!! file_get_contents(resource_path('js/front/pwa/pwa-manifest.js')) !!}</script>
-    <link rel="apple-touch-icon" href="{{ asset('pwa-icons/royal-gold-v6-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ route('front.identity.icon',['size'=>192,'v'=>\App\Services\Shared\System\StoreIdentity::current()['revision']]) }}">
     <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 </head>
-<body class="front-body" data-catalog-url="{{ route('front.products') }}" data-cart-state="{{ route('front.cart.state') }}" data-cart-change="{{ route('front.cart.change') }}" data-cart-url="{{ route('front.cart') }}" data-brand-image="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}">
+<body class="front-body" data-catalog-url="{{ route('front.products') }}" data-cart-state="{{ route('front.cart.state') }}" data-cart-change="{{ route('front.cart.change') }}" data-cart-url="{{ route('front.cart') }}" data-brand-image="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}">
     @include('front.components.royal-preloader')
     @include('front.components.sidebar')
     <div class="front-page-shell" id="frontPageShell">

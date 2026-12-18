@@ -7,6 +7,6 @@ class LoginVerification extends Mailable
     public function __construct(private string $otp) {}
     public function build(): static
     {
-        return $this->subject('دار الكردي | تأكيد تسجيل الدخول')->view('emails.auth.login-verification',['code'=>$this->otp,'minutes'=>2]);
+        return $this->from(config('mail.from.address'),\App\Services\Shared\System\StoreIdentity::current()['name'])->subject(\App\Services\Shared\System\StoreIdentity::current()['name'].' | تأكيد تسجيل الدخول')->view('emails.auth.login-verification',['code'=>$this->otp,'minutes'=>2]);
     }
 }

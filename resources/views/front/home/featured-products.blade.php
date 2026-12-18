@@ -17,7 +17,7 @@ $newIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
       @foreach($featured as $index => $product)
       <article class="dk-product" data-id="{{ $product['id'] }}">
         <div class="dk-product__media">
-          <img src="{{ $product['main'] ?? asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="{{ $product['name'] }}" loading="lazy" width="560" height="730">
+          <img src="{{ $product['main'] ?? \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="{{ $product['name'] }}" loading="lazy" width="560" height="730">
           <span class="dk-product__tag">{{ $product['qty']===0?'نفد':($product['fresh']?'وصل حديثًا':'متوفر') }}</span>
           <button class="dk-product__heart" type="button" aria-label="إضافة {{ $product['name'] }} إلى المفضلة" aria-pressed="false"><i class="bi bi-heart" aria-hidden="true"></i></button>
         </div>

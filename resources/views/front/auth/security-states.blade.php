@@ -37,7 +37,7 @@
   'otp-expired'=>['hourglass-split','انتهت صلاحية الرمز','اطلب رمز تحقق جديدًا لإكمال العملية.','forgot','طلب رمز جديد']
 ] as $state=>$info)
 <section data-view="{{ $state }}" hidden>
-  <div class="dk-auth-symbol dk-security-medal dk-security-alert"><i class="bi bi-{{ $info[0] }}"></i></div><span class="dk-security-eyebrow">أمان دار الكردي</span>
+  <div class="dk-auth-symbol dk-security-medal dk-security-alert"><i class="bi bi-{{ $info[0] }}"></i></div><span class="dk-security-eyebrow">أمان {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}</span>
   <h1>{{ $info[1] }}</h1><p class="dk-auth-sub">{{ $info[2] }}</p><button type="button" class="dk-primary" data-go="{{ $info[3] }}">{{ $info[4] }}</button>
 </section>
 @endforeach

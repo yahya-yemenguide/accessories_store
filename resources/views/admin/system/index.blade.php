@@ -7,7 +7,7 @@
 <details class="ds-identity-fold">
 <summary><span class="ds-identity-medal"><i class="bi bi-gem"></i></span><strong>هوية المنصة</strong><i class="bi bi-chevron-down ds-identity-arrow" aria-hidden="true"></i></summary>
 <form id="dsForm">
-<header class="ds-portrait"><div class="ds-orbit"><img id="dsBrand" alt="شعار المنصة"></div><h2 id="dsTitle">دار الكردي للإكسسوارات</h2><span class="ds-rule"><b></b></span></header>
+<header class="ds-portrait"><div class="ds-orbit"><img id="dsBrand" alt="شعار المنصة"></div><h2 id="dsTitle">{{ \App\Services\Shared\System\StoreIdentity::current()['full_name'] }}</h2><span class="ds-rule"><b></b></span></header>
 <div class="ds-fields"><label class="ds-name">اسم المنصة<input id="dsName" required maxlength="100" autocomplete="organization"></label>
 <label class="ds-name">الاسم الفرعي<input id="dsSubtitle" maxlength="100"></label>
 <label class="ds-name">العبارة التعريفية<input id="dsTagline" maxlength="150"></label>

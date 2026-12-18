@@ -1,5 +1,5 @@
 <style>{!! file_get_contents(resource_path('css/admin/opinions/opinions.css')) !!}</style>
-<section id="opPanel" data-mark="{{ asset('assets/images/front/dar-alkurdi-mark.png') }}" aria-label="آراء العميلات">
+<section id="opPanel" data-mark="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" aria-label="آراء العميلات">
     <div class="op-stats" id="opStats"></div>
     <div class="op-tools">
         <div class="op-filters" id="opFilters" aria-label="حالة الرأي">

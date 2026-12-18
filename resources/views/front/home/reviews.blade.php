@@ -10,7 +10,11 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
       <div class="dk-review__headline">
         <h2 id="dkReviewTitle">آراء <em>عميلاتنا</em></h2>
       </div>
+      @if(auth()->check() && auth()->user()->account_type === 'customer' && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user()))
       <button class="dk-review__write-pill" type="button" data-dkr-open aria-haspopup="dialog"><span aria-hidden="true">✎</span> اكتبي رأيك</button>
+      @else
+      <a class="dk-review__write-pill" href="{{ route('front.account') }}">سجلي الدخول لكتابة رأيك</a>
+      @endif
     </header>
 
     <div class="dk-review__showcase">
@@ -20,10 +24,10 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
       <div class="dk-review__stage" data-dkr-stage aria-live="polite">
         @php
           $reviewRows=\Illuminate\Support\Facades\DB::table('reviews as r')->join('users as u','u.id','=','r.user_id')->where('r.review_type','store')->whereNull('r.parent_id')->where('r.status_id',app(\App\Services\Shared\Sales\SalesRules::class)->id('reviews','published'))->whereBetween('r.rating',[1,5])->orderByDesc('r.is_pinned')->orderByDesc('r.id')->limit(30)->get(['r.rating','r.body','u.name']);
-          $demoReviews=$reviewRows->map(fn($r)=>['letter'=>mb_substr($r->name?:'ع',0,1),'name'=>$r->name,'kind'=>'رأي عام','stars'=>(int)$r->rating,'message'=>$r->body])->all();
+          $publishedReviews=$reviewRows->map(fn($r)=>['letter'=>mb_substr($r->name?:'ع',0,1),'name'=>$r->name,'kind'=>'رأي عام','stars'=>(int)$r->rating,'message'=>$r->body])->all();
         @endphp
-        @if(!$demoReviews)<p class="dk-review__copy" style="text-align:center">لا توجد آراء منشورة بعد.</p>@endif
-        @foreach($demoReviews as $i => $review)
+        @if(!$publishedReviews)<p class="dk-review__copy" style="text-align:center">لا توجد آراء منشورة بعد.</p>@endif
+        @foreach($publishedReviews as $i => $review)
           <article class="dk-review__card" data-dkr-card data-dkr-position="{{ $i === 0 ? 'center' : 'hidden' }}" aria-hidden="{{ $i === 0 ? 'false' : 'true' }}" aria-label="رأي {{ $i+1 }}">
             <svg class="dk-review__frame" viewBox="0 0 900 390" preserveAspectRatio="none" aria-hidden="true">
               <defs>
@@ -37,9 +41,9 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
               <path d="M113 31 Q73 29 67 78 Q28 81 28 114 L28 274 Q28 309 69 313 Q74 354 116 355 Q450 342 784 355 Q826 354 831 313 Q871 309 871 274 L871 114 Q871 81 832 78 Q826 29 788 31 Q450 58 113 31Z" fill="none" stroke="url(#dkrFrame{{ $i }})" stroke-width="2"/>
             </svg>
             <div class="dk-review__card-layout">
-              <div class="dk-review__jewel dk-review__store-identity" aria-label="دار الكردي للإكسسوارات">
+              <div class="dk-review__jewel dk-review__store-identity" aria-label="{{ \App\Services\Shared\System\StoreIdentity::current()['full_name'] }}">
                 <span class="dk-review__jewel-halo" aria-hidden="true"></span>
-                <img class="dk-review__store-logo" src="{{ $dkIdentity['mark'] }}" alt="شعار دار الكردي" width="140" height="128" loading="lazy">
+                <img class="dk-review__store-logo" src="{{ $dkIdentity['mark'] }}" alt="شعار {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}" width="140" height="128" loading="lazy">
                 <div class="dk-review__store-name"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></div>
               </div>
               <div class="dk-review__card-content">
@@ -54,7 +58,7 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
       </div>
       <button class="dk-review__arrow dk-review__arrow--next" type="button" data-dkr-next aria-label="الرأي التالي"><span aria-hidden="true">❮</span></button>
     </div>
-    <footer class="dk-review__footer"><div class="dk-review__dots" data-dkr-dots aria-label="التنقّل بين الآراء"></div><button type="button" class="dk-review__all-link" data-dkr-all>عرض جميع الآراء <span aria-hidden="true">←</span></button></footer>
+    <footer class="dk-review__footer"><div class="dk-review__dots" data-dkr-dots aria-label="التنقّل بين الآراء"></div><button type="button" class="dk-review__all-link" data-dkr-all>الرأي التالي <span aria-hidden="true">←</span></button></footer>
   </div>
 
   
@@ -74,7 +78,7 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
       <button class="dk-review__dialog-close" type="button" data-dkr-close aria-label="إغلاق النافذة">×</button>
       <div class="dk-review__crown-content">
         <div class="dk-review__dialog-heading">
-          <img class="dk-review__dialog-brand-logo" src="{{ $dkIdentity['mark'] }}" width="76" height="70" alt="شعار دار الكردي">
+          <img class="dk-review__dialog-brand-logo" src="{{ $dkIdentity['mark'] }}" width="76" height="70" alt="شعار {{ \App\Services\Shared\System\StoreIdentity::current()['name'] }}">
           <span class="dk-review__dialog-brand-type"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></span>
           <span class="dk-review__dialog-divider" aria-hidden="true">✧</span>
           <h3 id="dkReviewFormTitle">اكتبي رأيك في تجربتك</h3>

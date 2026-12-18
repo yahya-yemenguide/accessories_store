@@ -57,7 +57,8 @@ final class CartService
         if(!$cart)return ['items'=>[],'count'=>0];
         $lines=DB::table('cart_items')->where('cart_id',$cart->id)->orderByDesc('id')->get();
         if($lines->isEmpty())return ['items'=>[],'count'=>0];
-        $products=$this->catalog->products(true);$variants=[];
+        $ids=DB::table('product_variants')->whereIn('id',$lines->pluck('variant_id'))->distinct()->pluck('product_id')->all();
+        $products=$this->catalog->products(true,null,$ids);$variants=[];
         foreach($products as $p)foreach($p['variants'] as $v)$variants[$v['id']]=[$p,$v];
         $items=[];
         foreach($lines as $line){

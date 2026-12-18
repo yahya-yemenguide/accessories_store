@@ -34,7 +34,7 @@ final class SettingsController extends Controller
         $email=Str::lower(trim($r->input('email')));
         $code=(string)random_int(100000,999999);
         $r->session()->forget('dar.customer.email_change');
-        try{Mail::raw("رمز تأكيد تغيير بريدك الإلكتروني في دار الكردي: ".$code."\nصالح لمدة دقيقتين. لا تشارك الرمز مع أي شخص.",fn($m)=>$m->to($email)->subject('تأكيد البريد الإلكتروني'));}catch(\Throwable $e){report($e);abort(503,'تعذر إرسال رمز التحقق. حاولي لاحقًا.');}
+        try{Mail::raw("رمز تأكيد تغيير بريدك الإلكتروني في ".(\App\Services\Shared\System\StoreIdentity::current()['name']).": ".$code."\nصالح لمدة دقيقتين. لا تشارك الرمز مع أي شخص.",fn($m)=>$m->from(config('mail.from.address'),\App\Services\Shared\System\StoreIdentity::current()['name'])->to($email)->subject('تأكيد البريد الإلكتروني'));}catch(\Throwable $e){report($e);abort(503,'تعذر إرسال رمز التحقق. حاولي لاحقًا.');}
         $r->session()->put('dar.customer.email_change',['id'=>$r->user()->id,'email'=>$email,'hash'=>Hash::make($code),'expires'=>now()->addMinutes(2)->timestamp,'attempts'=>0,'password'=>$this->fingerprint($r->user())]);
         return ['message'=>'أُرسل الرمز إلى البريد الجديد.','seconds'=>120];
     }
