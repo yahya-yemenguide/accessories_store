@@ -24,17 +24,14 @@ final class EngagementController extends Controller
     }
     public function review(Request $r)
     {
-        $d=$r->validate(['product_id'=>'nullable|integer','rating'=>'required|integer|min:1|max:5','text'=>'required|string|max:1000']);
-        $u=$r->user();return DB::transaction(function()use($u,$d){
+        $d=$r->validate(['product_id'=>'nullable|integer|min:1','rating'=>'required|integer|min:1|max:5','text'=>'required|string|max:1000']);
+        $u=$r->user();
+        if(!empty($d['product_id']))return app(\App\Services\Front\Engagement\ProductReviews::class)->change($u,(int)$d['product_id'],['action'=>'create','rating'=>$d['rating'],'text'=>$d['text']]);
+        return DB::transaction(function()use($u,$d){
             DB::table('users')->where('id',$u->id)->lockForUpdate()->first();
-            $p=$d['product_id']??null;$item=null;
-            if($p){
-                $item=DB::table('order_items as i')->join('orders as o','o.id','=','i.order_id')->join('product_variants as v','v.id','=','i.variant_id')->where('o.user_id',$u->id)->where('o.status_id',$this->rules->id('orders','delivered'))->where('v.product_id',$p)->orderByDesc('i.id')->value('i.id');
-                abort_unless($item,422,'يتاح تقييم المنتج بعد استلامه.');
-            }
-            $q=DB::table('reviews')->where('user_id',$u->id)->whereNull('parent_id');$p?$q->where('product_id',$p):$q->whereNull('product_id')->where('review_type','store');
+            $q=DB::table('reviews')->where('user_id',$u->id)->whereNull('parent_id')->whereNull('product_id')->where('review_type','store');
             abort_if($q->where('status_id','!=',$this->rules->id('reviews','rejected'))->exists(),422,'سبق أن أرسلتِ تقييمًا لهذا العنصر.');
-            DB::table('reviews')->insert(['user_id'=>$u->id,'product_id'=>$p,'order_item_id'=>$item,'review_type'=>$p?'product':'store','rating'=>$d['rating'],'body'=>trim($d['text']),'status_id'=>$this->rules->id('reviews','pending'),'created_at'=>now(),'updated_at'=>now()]);
+            DB::table('reviews')->insert(['user_id'=>$u->id,'product_id'=>null,'order_item_id'=>null,'review_type'=>'store','rating'=>$d['rating'],'body'=>trim($d['text']),'status_id'=>$this->rules->id('reviews','pending'),'created_at'=>now(),'updated_at'=>now()]);
             return ['message'=>'تم إرسال تقييمكِ للمراجعة.'];
         });
     }
@@ -47,7 +44,12 @@ final class EngagementController extends Controller
     public function reviewImage(Request $r,int $id)
     {
         $v=DB::table('reviews')->where('id',$id)->first();abort_unless($v&&$v->image_path,404);
-        if($v->status_id!=$this->rules->id('reviews','published')){abort_unless($r->user(),403);$this->accounts->require($r->user(),'reviews.view');}
+        $reviews=app(\App\Services\Front\Engagement\ProductReviews::class);
+        $public=$reviews->publicDepth($v)!==null && (!$v->product_id||$this->rules->catalog->products(true,(int)$v->product_id));
+        $u=$r->user();
+        $ownPending=$u&&(int)$u->id===(int)$v->user_id&&$v->status_id==$this->rules->id('reviews','pending')&&app(\App\Services\Front\Auth\CustomerAccess::class)->allowed($u);
+        if(!$public&&!$ownPending){abort_unless($u,403);$this->accounts->require($u,'reviews.view');}
         return $this->media->response($v->image_path);
     }
 }
+
