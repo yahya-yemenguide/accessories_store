@@ -1,7 +1,10 @@
 @php
     $contact = app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.contact',['visible'=>true]);
-    $hasContactDetails = !empty($contact['phone']) || !empty($contact['whatsapp'])
-        || !empty($contact['email']) || !empty($contact['hours']);
+    $contactPhone = trim((string) ($contact['phone'] ?? ''));
+    $contactWhatsapp = preg_replace('/[^0-9]/', '', (string) ($contact['whatsapp'] ?? ''));
+    $contactEmail = trim((string) ($contact['email'] ?? ''));
+    $contactHours = trim((string) ($contact['hours'] ?? ''));
+    $contactDays = trim((string) ($contact['days'] ?? ''));
 @endphp
 @if($contact['visible'] ?? true)
 <section class="dkc" id="darContact" dir="rtl" aria-labelledby="dkcTitle">
@@ -13,30 +16,58 @@
       <p>نحن هنا للإجابة على استفساراتك ومساعدتك في اختيار الأنسب لكِ.</p>
     </header>
 
-    <div @class(['dkc__layout', 'dkc__layout--form-only' => !$hasContactDetails])>
-      @if($hasContactDetails)
+    <div class="dkc__layout">
       <div class="dkc__info">
         <div class="dkc__section-heading"><span></span><h3>معلومات التواصل</h3><span></span></div>
+        {{-- Always keep all four cards, even before their data is configured. --}}
         <div class="dkc__cards">
-          @if(!empty($contact['phone']))<article class="dkc__contact-card dkc__contact-card--phone">
+          <article class="dkc__contact-card dkc__contact-card--phone">
             <span class="dkc__badge" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
-            <div class="dkc__card-inner"><h4>الهاتف</h4><p dir="ltr">{{ $contact['phone'] }}</p><a href="tel:{{ $contact['phone'] }}" class="dkc__card-action">اتصال الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></a></div>
-          </article>@endif
-          @if(!empty($contact['whatsapp']))<article class="dkc__contact-card dkc__contact-card--wa">
+            <div class="dkc__card-inner">
+              <h4>الهاتف</h4>
+              <p dir="ltr">{{ $contactPhone !== '' ? $contactPhone : '—' }}</p>
+              @if($contactPhone !== '')
+                <a href="tel:{{ $contactPhone }}" class="dkc__card-action">اتصال الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+              @else
+                <button type="button" class="dkc__card-action dkc__card-action--disabled" disabled>اتصال الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+              @endif
+            </div>
+          </article>
+          <article class="dkc__contact-card dkc__contact-card--wa">
             <span class="dkc__badge" aria-hidden="true"><i class="bi bi-whatsapp"></i></span>
-            <div class="dkc__card-inner"><h4>واتساب</h4><p>تواصلي معنا بسهولة</p><a href="https://wa.me/{{ ltrim(str_replace(' ','',$contact['whatsapp']),'+') }}" class="dkc__card-action">مراسلة الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></a></div>
-          </article>@endif
-          @if(!empty($contact['email']))<article class="dkc__contact-card dkc__contact-card--email">
+            <div class="dkc__card-inner">
+              <h4>واتساب</h4>
+              @if($contactWhatsapp !== '')
+                <p>تواصلي معنا بسهولة</p>
+                <a href="https://wa.me/{{ $contactWhatsapp }}" class="dkc__card-action">مراسلة الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+              @else
+                <p>—</p>
+                <button type="button" class="dkc__card-action dkc__card-action--disabled" disabled>مراسلة الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+              @endif
+            </div>
+          </article>
+          <article class="dkc__contact-card dkc__contact-card--email">
             <span class="dkc__badge" aria-hidden="true"><i class="bi bi-envelope-fill"></i></span>
-            <div class="dkc__card-inner"><h4>البريد الإلكتروني</h4><p class="dkc__english" dir="ltr">{{ $contact['email'] }}</p><a class="dkc__card-action" href="mailto:{{ $contact['email'] }}">إرسال بريد <i class="bi bi-arrow-left" aria-hidden="true"></i></a></div>
-          </article>@endif
-          @if(!empty($contact['hours']))<article class="dkc__contact-card dkc__contact-card--hours">
+            <div class="dkc__card-inner">
+              <h4>البريد الإلكتروني</h4>
+              <p class="dkc__english" dir="ltr">{{ $contactEmail !== '' ? $contactEmail : '—' }}</p>
+              @if($contactEmail !== '')
+                <a class="dkc__card-action" href="mailto:{{ $contactEmail }}">إرسال بريد <i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+              @else
+                <button type="button" class="dkc__card-action dkc__card-action--disabled" disabled>إرسال بريد <i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+              @endif
+            </div>
+          </article>
+          <article class="dkc__contact-card dkc__contact-card--hours">
             <span class="dkc__badge" aria-hidden="true"><i class="bi bi-calendar2-week-fill"></i></span>
-            <div class="dkc__card-inner"><h4>ساعات العمل</h4><p class="dkc__hours-text">{{ $contact['hours'] }}</p><span class="dkc__card-note">{{ $contact['days'] ?? '' }}</span></div>
-          </article>@endif
+            <div class="dkc__card-inner">
+              <h4>ساعات العمل</h4>
+              <p class="dkc__hours-text">{{ $contactHours !== '' ? $contactHours : '—' }}</p>
+              <span class="dkc__card-note">{{ $contactDays !== '' ? $contactDays : '—' }}</span>
+            </div>
+          </article>
         </div>
       </div>
-      @endif
 
       {{-- The message is stored as a support ticket. A store email is only
            required for the optional email notification, not to send a message. --}}

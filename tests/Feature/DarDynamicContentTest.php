@@ -59,9 +59,16 @@ final class DarDynamicContentTest extends TestCase
              'value_type'=>'json','is_public'=>true,'label'=>'Contact']
         );
         $this->get('/')->assertOk()
-            ->assertSee('dkc__layout--form-only',false)
-            ->assertSee('id="dkcMessageForm"',false)
-            ->assertDontSee('class="dkc__info"',false);
+            ->assertSee('class="dkc__info"',false)
+            ->assertSee('dkc__contact-card--phone',false)
+            ->assertSee('dkc__contact-card--wa',false)
+            ->assertSee('dkc__contact-card--email',false)
+            ->assertSee('dkc__contact-card--hours',false)
+            ->assertSee('class="dkc__card-action dkc__card-action--disabled" disabled',false)
+            ->assertDontSee('href="tel:"',false)
+            ->assertDontSee('href="https://wa.me/"',false)
+            ->assertDontSee('href="mailto:"',false)
+            ->assertSee('id="dkcMessageForm"',false);
         $this->postJson(route('front.contact.send'),[
             'name'=>'اختبار التواصل',
             'phone'=>'777123456',
@@ -73,6 +80,23 @@ final class DarDynamicContentTest extends TestCase
             'sender_phone'=>'777123456',
             'message'=>'رسالة اختبار من الصفحة الرئيسية',
         ]);
+    }
+
+    public function test_configured_contact_links_return_without_hiding_other_cards():void
+    {
+        DB::table('store_settings')->updateOrInsert(
+            ['setting_key'=>'marketing.contact'],
+            ['setting_group'=>'marketing','setting_value'=>json_encode([
+                'visible'=>true,'phone'=>'777123456','email'=>'store@example.invalid',
+                'whatsapp'=>'+967 777 123 456'
+            ]),'value_type'=>'json','is_public'=>true,'label'=>'Contact']
+        );
+        $this->get('/')->assertOk()
+            ->assertSee('href="tel:777123456"',false)
+            ->assertSee('href="https://wa.me/967777123456"',false)
+            ->assertSee('href="mailto:store@example.invalid"',false)
+            ->assertSee('dkc__contact-card--hours',false)
+            ->assertSee('id="dkcMessageForm"',false);
     }
 
     public function test_visible_hero_without_configured_slides_uses_default_banner():void

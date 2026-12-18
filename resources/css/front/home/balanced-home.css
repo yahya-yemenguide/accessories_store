@@ -2,7 +2,7 @@
  * DAR AL-KURDI — balanced homepage.
  * A server-selected class enables the quieter layout only when every
  * catalog section is empty. Existing artwork, color system and controls
- * are retained; no synthetic products or empty placeholders are rendered.
+ * are retained; no synthetic products are rendered.
  */
 
 /* The homepage stays edge-to-edge if a merchant disables the banner. */
@@ -13,18 +13,17 @@
     margin: 0;
 }
 
-/* A contact form is useful even before the store configures public channels. */
-.dar-home .dkc__layout--form-only {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    max-width: 710px;
-    margin-inline: auto;
+/* Keep the full contact grid, including unconfigured channels. */
+.dar-home .dkc__card-action--disabled,
+.dar-home .dkc__card-action--disabled:hover {
+    opacity: .65;
+    cursor: not-allowed;
+    animation: none;
+    transform: none;
 }
-.dar-home .dkc__layout--form-only .dkc__form-frame {
-    width: 100%;
-    max-width: 710px;
-    margin: 0 auto;
+.dar-home .dkc__card-action--disabled::after {
+    animation: none;
+    display: none;
 }
 
 /* Empty catalog: give the real content a little more breathing room. */
