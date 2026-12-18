@@ -35,6 +35,11 @@ final class DarDynamicContentTest extends TestCase
     public function test_empty_home_omits_sections_and_navigation_but_keeps_contact():void
     {
         $this->get('/')->assertOk()
+            ->assertSee('class="front-main dar-home dar-home--catalog-empty"',false)
+            ->assertSee('id="ysHero"',false)
+            ->assertSee('id="darWhyChoose"',false)
+            ->assertSee('id="darFooter"',false)
+            ->assertSee('data-front-home-css="balanced-home.css"',false)
             ->assertDontSee('id="luxuryCategories"',false)
             ->assertDontSee('id="featuredProducts"',false)
             ->assertDontSee('id="akBestSellers"',false)
@@ -45,6 +50,41 @@ final class DarDynamicContentTest extends TestCase
             ->assertSee('id="darContact"',false)
             ->assertSee('data-nav-section="darContact"',false)
             ->assertDontSee('class="ys-hero__eyebrow"',false);
+    }
+    public function test_empty_catalog_keeps_contact_form_without_store_email():void
+    {
+        DB::table('store_settings')->updateOrInsert(
+            ['setting_key'=>'marketing.contact'],
+            ['setting_group'=>'marketing','setting_value'=>json_encode(['visible'=>true]),
+             'value_type'=>'json','is_public'=>true,'label'=>'Contact']
+        );
+        $this->get('/')->assertOk()
+            ->assertSee('dkc__layout--form-only',false)
+            ->assertSee('id="dkcMessageForm"',false)
+            ->assertDontSee('class="dkc__info"',false);
+        $this->postJson(route('front.contact.send'),[
+            'name'=>'اختبار التواصل',
+            'phone'=>'777123456',
+            'subject'=>'موضوع آخر',
+            'message'=>'رسالة اختبار من الصفحة الرئيسية',
+        ])->assertOk()->assertJsonStructure(['message','reference']);
+        $this->assertDatabaseHas('support_tickets',[
+            'sender_name'=>'اختبار التواصل',
+            'sender_phone'=>'777123456',
+            'message'=>'رسالة اختبار من الصفحة الرئيسية',
+        ]);
+    }
+
+    public function test_visible_hero_without_configured_slides_uses_default_banner():void
+    {
+        DB::table('store_settings')->updateOrInsert(
+            ['setting_key'=>'marketing.hero'],
+            ['setting_group'=>'marketing','setting_value'=>json_encode(['visible'=>true,'items'=>[]]),
+             'value_type'=>'json','is_public'=>true,'label'=>'Hero']
+        );
+        $this->get('/')->assertOk()
+            ->assertSee('id="ysHero"',false)
+            ->assertSee('hero-1-desktop.webp',false);
     }
     public function test_availability_shows_real_sections_without_reordering_navigation():void
     {
@@ -62,7 +102,9 @@ final class DarDynamicContentTest extends TestCase
         foreach([['Recently published',2,false],['Older featured',10,true],['Too old',40,true]] as $i=>[$name,$days,$featured]){
             DB::table('products')->insert(['category_id'=>$cat,'name'=>$name,'slug'=>'test-'.$i,'sku'=>'TEST-'.$i,'description'=>'Product','cost_price'=>10,'selling_price'=>20,'status_id'=>$rules->id('products','active'),'is_visible'=>true,'is_featured'=>$featured,'published_at'=>now()->subDays($days),'created_at'=>now()->subDays($days)]);
         }
-        $this->get('/')->assertOk()->assertViewHas('featured',fn($items)=>array_column($items,'name')===['Recently published','Older featured'])->assertSee('id="luxuryCategories"',false)->assertSee('id="featuredProducts"',false)->assertDontSee('id="akBestSellers"',false);
+        $this->get('/')->assertOk()->assertViewHas('featured',fn($items)=>array_column($items,'name')===['Recently published','Older featured'])->assertSee('class="front-main dar-home"',false)
+            ->assertDontSee('class="front-main dar-home dar-home--catalog-empty"',false)
+            ->assertSee('id="luxuryCategories"',false)->assertSee('id="featuredProducts"',false)->assertDontSee('id="akBestSellers"',false);
     }
     public function test_price_preview_matches_real_single_unit_offer_without_coupon():void
     {

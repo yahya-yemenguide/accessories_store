@@ -1,4 +1,8 @@
-@php($contact = app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.contact',['visible'=>true]))
+@php
+    $contact = app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.contact',['visible'=>true]);
+    $hasContactDetails = !empty($contact['phone']) || !empty($contact['whatsapp'])
+        || !empty($contact['email']) || !empty($contact['hours']);
+@endphp
 @if($contact['visible'] ?? true)
 <section class="dkc" id="darContact" dir="rtl" aria-labelledby="dkcTitle">
   <div class="dkc__ambient" aria-hidden="true"></div>
@@ -9,11 +13,11 @@
       <p>نحن هنا للإجابة على استفساراتك ومساعدتك في اختيار الأنسب لكِ.</p>
     </header>
 
-    <div class="dkc__layout">
+    <div @class(['dkc__layout', 'dkc__layout--form-only' => !$hasContactDetails])>
+      @if($hasContactDetails)
       <div class="dkc__info">
         <div class="dkc__section-heading"><span></span><h3>معلومات التواصل</h3><span></span></div>
         <div class="dkc__cards">
-          @if(empty($contact['phone'])&&empty($contact['whatsapp'])&&empty($contact['email'])&&empty($contact['hours']))<p>يمكنك التواصل مع المتجر عبر نموذج الرسائل.</p>@endif
           @if(!empty($contact['phone']))<article class="dkc__contact-card dkc__contact-card--phone">
             <span class="dkc__badge" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
             <div class="dkc__card-inner"><h4>الهاتف</h4><p dir="ltr">{{ $contact['phone'] }}</p><a href="tel:{{ $contact['phone'] }}" class="dkc__card-action">اتصال الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></a></div>
@@ -32,11 +36,15 @@
           </article>@endif
         </div>
       </div>
+      @endif
 
-      @if(!empty($contact['email']))<div class="dkc__form-frame">
+      {{-- The message is stored as a support ticket. A store email is only
+           required for the optional email notification, not to send a message. --}}
+      <div class="dkc__form-frame">
         <span class="dkc__ribbon" aria-hidden="true"><i class="bi bi-envelope-paper-heart-fill"></i></span>
         <div class="dkc__form-head"><span class="dkc__tiny-star" aria-hidden="true">✧</span><h3>أرسلي لنا رسالة</h3><div class="dkc__ornament" aria-hidden="true">─ ✦ ─</div></div>
-        <form class="dkc__form" id="dkcMessageForm" data-endpoint="{{ route('front.contact.send') }}">
+        <form class="dkc__form" id="dkcMessageForm" action="{{ route('front.contact.send') }}" method="POST" data-endpoint="{{ route('front.contact.send') }}">
+          @csrf
           <div class="dkc__form-row">
             <label class="dkc__field"><span>الاسم الكامل <em>*</em></span><span class="dkc__input-wrap"><i class="bi bi-person-fill" aria-hidden="true"></i><input name="name" autocomplete="name" placeholder="اكتبي اسمكِ" required maxlength="80"></span></label>
             <label class="dkc__field"><span>رقم الهاتف <em>*</em></span><span class="dkc__input-wrap"><i class="bi bi-telephone-fill" aria-hidden="true"></i><input name="phone" type="tel" autocomplete="tel" placeholder="رقم التواصل" required maxlength="25" inputmode="tel"></span></label>
@@ -48,10 +56,11 @@
           <p class="dkc__feedback" id="dkcFeedback" role="status" aria-live="polite"></p>
         </form>
         <div class="dkc__base-engrave" aria-hidden="true">❖ ── ✦ ── ❖</div>
-      </div>@endif
+      </div>
     </div>
   </div>
 </section>
 
 
 @endif
+

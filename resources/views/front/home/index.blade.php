@@ -1,5 +1,17 @@
 @extends('layouts.front')
 
+{{-- The catalog sections are omitted individually by their own views.
+    Use the same server-side data to choose the layout; no empty placeholders,
+    client-side visibility polling, or artificial page height. --}}
+@php
+    $catalogSectionsEmpty = empty($storeCategories)
+        && empty($featured)
+        && empty($royalBestSellers)
+        && empty($liveOffers);
+@endphp
+
+@section('main_class', $catalogSectionsEmpty ? 'dar-home dar-home--catalog-empty' : 'dar-home')
+
 @section('title', 'الرئيسية | '.app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'])
 
 @section('content')
@@ -15,7 +27,7 @@
 
 {{-- تنسيقات الأقسام مستقلة حتى تعمل مباشرة مع XAMPP بدون Vite --}}
 @push('styles')
-    @foreach (['featured-products.css' => 'home/featured-products.css','best-sellers.css' => 'home/best-sellers.css','offers.css' => 'home/offers.css','why-choose.css' => 'home/why-choose.css','reviews.css' => 'home/reviews.css','contact.css' => 'home/contact.css','footer.css' => 'home/footer.css'] as $styleFile => $styleFilePath)
+    @foreach (['featured-products.css' => 'home/featured-products.css','best-sellers.css' => 'home/best-sellers.css','offers.css' => 'home/offers.css','why-choose.css' => 'home/why-choose.css','reviews.css' => 'home/reviews.css','contact.css' => 'home/contact.css','footer.css' => 'home/footer.css','balanced-home.css' => 'home/balanced-home.css'] as $styleFile => $styleFilePath)
         @if (is_file(resource_path('css/front/' . $styleFilePath)))
             @php
                 $homeCss = file_get_contents(resource_path('css/front/' . $styleFilePath));
@@ -39,5 +51,6 @@
         @endif
     @endforeach
 @endpush
+
 
 

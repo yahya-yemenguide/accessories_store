@@ -22,7 +22,7 @@
       </div>
     </article>
     @endforeach
-    @elseif(!empty($heroSetting))
+    @elseif(!empty($heroSetting['items']))
       @foreach($heroSetting['items'] as $slide)
         <article @class(['ys-hero__slide','is-current'=>$loop->first]) data-slide="{{ $loop->index }}" aria-hidden="{{ $loop->first?'false':'true' }}" @if(!$loop->first) inert @endif>
           <picture class="ys-hero__picture"><source media="(max-width: 767px)" srcset="{{ asset($slide['mobile'] ?? $slide['desktop']) }}"><img class="ys-hero__photo" src="{{ asset($slide['desktop']) }}" alt="{{ $slide['title'] }}"></picture>
@@ -122,7 +122,7 @@
       @foreach($liveAds as $ad)
         <button @class(['ys-hero__dot','is-current'=>$loop->first]) type="button" data-go="{{ $loop->index }}" aria-label="عرض الإعلان {{ $loop->iteration }}" aria-pressed="{{ $loop->first?'true':'false' }}"><span class="ys-hero__dot-track"></span></button>
       @endforeach
-    @elseif(!empty($heroSetting))
+    @elseif(!empty($heroSetting['items']))
       @foreach($heroSetting['items'] as $slide)
         <button @class(['ys-hero__dot','is-current'=>$loop->first]) type="button" data-go="{{ $loop->index }}" aria-label="عرض الصورة {{ $loop->iteration }}" aria-pressed="{{ $loop->first?'true':'false' }}"><span class="ys-hero__dot-track"></span></button>
       @endforeach
