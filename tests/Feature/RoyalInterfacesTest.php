@@ -1,7 +1,7 @@
 <?php
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\{DB,Route};
 use Tests\TestCase;
 
 class RoyalInterfacesTest extends TestCase
@@ -19,6 +19,30 @@ class RoyalInterfacesTest extends TestCase
     {
         foreach (['about','faq','privacy','terms','shipping','returns'] as $section) $this->get(route('front.info',['section'=>$section]))->assertOk();
     }
+    public function test_information_pages_render_saved_rows_and_escape_markup(): void
+    {
+        foreach (['about','faq','privacy','terms','shipping','returns'] as $section) {
+            $this->get(route('front.info',['section'=>$section]))->assertOk()
+                ->assertDontSee('Published policy '.$section);
+            $rows=[
+                ['title'=>'Published title '.$section,'text'=>'Published policy '.$section],
+                ['title'=>'Second title '.$section,'text'=>'<script>policy-test</script>'],
+                ['title'=>'','text'=>'Invalid empty title'],
+            ];
+            DB::table('store_settings')->updateOrInsert(['setting_key'=>'pages.'.$section],[
+                'setting_group'=>'pages','setting_value'=>json_encode($rows,JSON_THROW_ON_ERROR),
+                'value_type'=>'array','label'=>'Policy regression fixture','is_public'=>true,
+                'created_at'=>now(),'updated_at'=>now(),
+            ]);
+            $this->get(route('front.info',['section'=>$section]))->assertOk()
+                ->assertSee('Published policy '.$section)
+                ->assertSee('Second title '.$section)
+                ->assertSee('<script>policy-test</script>')
+                ->assertDontSee('<script>policy-test</script>',false)
+                ->assertDontSee('Invalid empty title');
+        }
+    }
+
     public function test_admin_sections_require_login(): void
     {
         foreach (['dashboard','store','sales','customers','marketing','engagement','system','profile'] as $section) $this->get(route('admin.preview',['section'=>$section]))->assertRedirect(route('front.account'));
