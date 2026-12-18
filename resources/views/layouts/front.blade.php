@@ -14,7 +14,28 @@
 <script>{!! file_get_contents(resource_path('js/front/common/store-display.js')) !!}</script>
 
     <meta name="theme-color" content="#3b1e13">
-    <title>@yield('title', 'YourStore')</title>
+    @php
+      $seoIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
+      $seoPublic=request()->is('/')||request()->routeIs('front.products','front.product.details','front.info');
+      $seoSearch=request()->routeIs('front.products')&&request()->filled('q');
+      $seoTitle=trim($__env->yieldContent('title',$seoIdentity['name']));
+      $seoDescription=\Illuminate\Support\Str::limit(trim(strip_tags($__env->yieldContent('meta_description',$seoIdentity['name'].' '.$seoIdentity['subtitle'].' — '.$seoIdentity['tagline']))),160,'');
+      $seoCanonical=trim($__env->yieldContent('canonical',url()->current()));
+      $seoImage=trim($__env->yieldContent('og_image',$seoIdentity['mark']));
+    @endphp
+    <title>{{ $seoTitle }}</title>
+    @if($seoPublic)
+      @if($seoSearch)<meta name="robots" content="noindex, follow">@endif
+      <meta name="description" content="{{ $seoDescription }}">
+      <link rel="canonical" href="{{ $seoCanonical }}">
+      <meta property="og:title" content="{{ $seoTitle }}">
+      <meta property="og:description" content="{{ $seoDescription }}">
+      <meta property="og:url" content="{{ $seoCanonical }}">
+      <meta property="og:image" content="{{ $seoImage }}">
+      <meta property="og:type" content="{{ request()->routeIs('front.product.details') ? 'product' : 'website' }}">
+    @else
+      <meta name="robots" content="noindex, nofollow">
+    @endif
     <style>{!! file_get_contents(resource_path('css/front/components/royal-preloader.css')) !!}</style>
     <script>{!! file_get_contents(resource_path('js/front/components/royal-preloader.js')) !!}</script>
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
@@ -49,4 +70,3 @@
     <script>{!! file_get_contents(resource_path('js/front/pwa/pwa.js')) !!}</script>
 </body>
 </html>
-

@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Storage;
  */
 final class BackupMedia
 {
-    public const MAX_PAYLOAD = 30 * 1024 * 1024;
+    // Absolute format ceiling; the configured/runtime limit is calculated separately.
+    public const MAX_PAYLOAD = BackupLimits::MAX_MIB * BackupLimits::MIB;
 
     public function isMediaPath(string $path): bool
     {
@@ -56,16 +57,18 @@ final class BackupMedia
         }
     }
 
-    public function capture(array $snapshot,int $databaseBytes):array
+    public function capture(array $snapshot,int $databaseBytes,?int $limit=null):array
     {
+        $limit=$limit??BackupLimits::effectiveBytes();
+        if($databaseBytes>$limit)throw BackupLimits::limitError();
         $paths=[]; $this->references($snapshot,$paths);
         $files=[];$bytes=$databaseBytes;
         foreach(array_keys($paths) as $path){
             $file=$this->location($path);
             if(!is_file($file)||!is_readable($file))throw new BackupException('يوجد مرفق مسجل غير موجود على القرص. أصلحيه قبل إنشاء نسخة كاملة.');
             $size=filesize($file);
-            if($size===false||$bytes+4*(int)ceil($size/3)+512>self::MAX_PAYLOAD)
-                throw new BackupException('تجاوزت البيانات والمرفقات حد النسخ داخل التطبيق. استخدمي النسخ الكامل من الاستضافة لقاعدة البيانات ومجلدات الرفع.');
+            if($size===false||$bytes+4*(int)ceil($size/3)+512>$limit)throw BackupLimits::limitError();
+            BackupLimits::requireHeadroom($size,4);
             $body=file_get_contents($file);
             if(!is_string($body)||strlen($body)!==$size)throw new BackupException('تعذرت قراءة أحد المرفقات؛ أعيدي المحاولة.');
             $files[$path]=['sha256'=>hash('sha256',$body),'data'=>base64_encode($body)];

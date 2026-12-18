@@ -9,6 +9,9 @@ $detailIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
 @endphp
 @extends('layouts.front')
 @section('title',$name.' | '.$detailIdentity['name'])
+@section('meta_description',\Illuminate\Support\Str::limit(trim(strip_tags((string)$description)) ?: $name,160,''))
+@section('canonical',route('front.product.details',['id'=>$id]))
+@section('og_image',$photo)
 @section('main_class','dkd-main')
 @section('content')
 <section class="dkd" id="dkDetails" data-id="{{ $id }}" data-price="{{ $price }}" data-bag-url="{{ route('front.cart') }}">
@@ -89,5 +92,3 @@ $detailIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
 
 @foreach(['product-details.js' => 'catalog/product-details.js','product-reviews.js' => 'catalog/product-reviews.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush
-
-

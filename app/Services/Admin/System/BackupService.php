@@ -17,19 +17,26 @@ final class BackupService
     }
     public function create(string $name,?User $actor=null,string $type='manual'):object
     {
-        $contents=DB::transaction(function(){
+        $limit=BackupLimits::effectiveBytes();
+        if($limit<BackupLimits::MIB)throw BackupLimits::limitError();
+        $contents=DB::transaction(function()use($limit){
             $data=[];$bytes=0;
             foreach($this->tables() as $t){
                 $cols=DB::getSchemaBuilder()->getColumnListing($t);$rows=[];
-                foreach(DB::table($t)->cursor() as $row){$r=(array)$row;$bytes+=strlen(json_encode($r,JSON_THROW_ON_ERROR));if($bytes>30*1024*1024)throw new BackupException('حجم القاعدة أكبر من حد النسخ عبر التطبيق؛ استخدمي نسخة MySQL من الاستضافة.');$rows[]=$r;}
+                $query=DB::table($t);
+                $source=in_array('id',$cols,true)?$query->lazyById(200,'id'):$query->orderBy($cols[0])->lazy(200);
+                foreach($source as $row){$r=(array)$row;$bytes+=strlen(json_encode($r,JSON_THROW_ON_ERROR));if($bytes>$limit)throw BackupLimits::limitError();BackupLimits::requireHeadroom($bytes,2);$rows[]=$r;}
                 $data[$t]=['columns'=>$cols,'rows'=>$rows];
             }
-            $media=$this->media->capture($data,$bytes);
+            $media=$this->media->capture($data,$bytes,$limit);
+            foreach($media as $entry)$bytes+=strlen($entry['data'])+512;
+            BackupLimits::requireHeadroom($bytes,2);
             $json=json_encode(['format'=>'dar-db-2','database'=>DB::connection()->getDatabaseName(),'created_at'=>now()->toISOString(),'data'=>$data,'media'=>$media],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-            if(strlen($json)>BackupMedia::MAX_PAYLOAD)throw new BackupException('تجاوزت البيانات والمرفقات الحد الآمن للنسخ عبر التطبيق. استخدمي نسخة الاستضافة الكاملة.');
+            if(strlen($json)>$limit)throw BackupLimits::limitError();
             return $json;
         });
-        $encrypted=Crypt::encryptString($contents);$path='dar-backups/'.Str::uuid().'.darbackup';$disk=Storage::disk('local');
+        BackupLimits::requireHeadroom(strlen($contents),6);
+        $encrypted=Crypt::encryptString($contents);unset($contents);$path='dar-backups/'.Str::uuid().'.darbackup';$disk=Storage::disk('local');
         if(!$disk->put($path,$encrypted))throw new BackupException('تعذر حفظ النسخة.');
         try{$id=DB::table('backups')->insertGetId(['backup_name'=>$name,'backup_type'=>$type,'storage_disk'=>'local','file_path'=>$path,'file_size'=>strlen($encrypted),'checksum'=>hash('sha256',$encrypted),'status_id'=>$this->rules->id('backups','completed'),'created_by'=>$actor?->id,'started_at'=>now(),'completed_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);}
         catch(\Throwable $e){$disk->delete($path);throw $e;}
@@ -43,7 +50,9 @@ final class BackupService
     }
     public function restore(string $file):void
     {
-        if(!is_file($file)||filesize($file)>100*1024*1024)throw new BackupException('ملف النسخة غير صالح.');
+        if(!is_file($file)||!is_readable($file)||($size=filesize($file))===false||$size>BackupLimits::archiveBytes())throw new BackupException('ملف النسخة غير صالح أو يتجاوز الحد المدعوم.');
+        if(!app()->isDownForMaintenance())throw new BackupException('أوقفي الموقع أولًا باستخدام php artisan down.');
+        BackupLimits::requireHeadroom($size,5);
         $data=json_decode(Crypt::decryptString(file_get_contents($file)),true,512,JSON_THROW_ON_ERROR);
         if(!in_array($data['format']??null,['dar-db-1','dar-db-2'],true)||($data['database']??null)!==DB::connection()->getDatabaseName())throw new BackupException('النسخة ليست من قاعدة البيانات نفسها.');
         $tables=$this->tables();$snapshot=$data['data']??null;
@@ -68,6 +77,8 @@ final class BackupService
                     foreach($tables as $t)foreach(array_chunk($snapshot[$t]['rows'],100) as $batch)DB::table($t)->insert($batch);
                 }finally{DB::statement('SET FOREIGN_KEY_CHECKS=1');}
                 DB::table('users')->update(['remember_token'=>null]);
+                // Older authenticated backups must not revive the retired contact permissions.
+                DB::table('permissions')->whereIn('code',\App\Services\Admin\Auth\AdminAccess::RETIRED_PERMISSIONS)->update(['is_active'=>false,'updated_at'=>now()]);
             });
         }catch(\Throwable $e){
             foreach($created as $file)if(is_file($file))@unlink($file);

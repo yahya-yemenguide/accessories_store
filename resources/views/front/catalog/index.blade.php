@@ -1,5 +1,8 @@
 @extends('layouts.front')
 @section('title','المجموعات الملكية | '.app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'])
+@php($seoCat=collect($storeCategories??[])->first(fn($c)=>is_scalar(request()->query('category'))&&(string)$c['id']===(string)request()->query('category')))
+@section('canonical',$seoCat?route('front.products',['category'=>$seoCat['id']]):route('front.products'))
+@section('meta_description',$seoCat?\Illuminate\Support\Str::limit(trim(strip_tags($seoCat['description']??'')) ?: 'تسوقي '.$seoCat['name'].' من دار الكردي',160,''):'استكشفي مجموعات الإكسسوارات والقطع المتاحة في دار الكردي.')
 @section('main_class','dkc-main')
 @section('content')
 @php
@@ -32,4 +35,3 @@ $categoryImages=array_column($storeCategories,'cover','id');
 @push('scripts')
 @foreach(['catalog.js' => 'catalog/catalog.js','footer.js' => 'home/footer.js'] as $file => $filePath)<script>{!! file_get_contents(resource_path('js/front/'.$filePath)) !!}</script>@endforeach
 @endpush
-

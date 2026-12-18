@@ -52,6 +52,6 @@ final class BackupHealth
         }
         return ['enabled'=>$enabled,'schedulerOnline'=>$online,'lastSeen'=>$s['lastSeen']??null,
             'lastAttempt'=>$s['lastAttempt']??null,'lastSuccess'=>$s['lastSuccess']??null,
-            'status'=>$s['status']??'idle','warning'=>$warning,'limitMiB'=>(int)(BackupMedia::MAX_PAYLOAD/1024/1024)];
+            'status'=>$s['status']??'idle','warning'=>$warning,'limitMiB'=>(int)(BackupLimits::effectiveBytes()/BackupLimits::MIB),'configuredLimitMiB'=>(int)(BackupLimits::configuredBytes()/BackupLimits::MIB)];
     }
 }

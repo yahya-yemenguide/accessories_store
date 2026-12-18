@@ -88,7 +88,7 @@ class DarAlKurdiFoundationSeeder extends Seeder
                 'offers'=>['view','manage'], 'advertisements'=>['view','manage'], 'content'=>['view','manage'],
                 'pages'=>['view','manage'], 'navigation'=>['view','manage'], 'statuses'=>['view','manage'],
                 'settings'=>['view','manage'], 'financial_settings'=>['view','manage'], 'delivery'=>['view','manage'],
-                'chat'=>['view','reply','manage'], 'support'=>['view','reply','manage'], 'reviews'=>['view','moderate'],
+                'chat'=>['view','reply','manage'], 'reviews'=>['view','moderate'],
                 'notifications'=>['view','manage'], 'reports'=>['view','export'], 'audit'=>['view'],
                 'backups'=>['view','create','restore'],
             ];
@@ -99,6 +99,8 @@ class DarAlKurdiFoundationSeeder extends Seeder
                     $permissions[$code] = $this->ensure('permissions',['code'=>$code],['name'=>$code,'module'=>$module,'is_active'=>true]);
                 }
             }
+            // Legacy contact permissions stay archived; never grant them again.
+            DB::table('permissions')->whereIn('code',['support.view','support.reply','support.manage'])->where('is_active',true)->update(['is_active'=>false,'updated_at'=>now()]);
             $roles = ['owner'=>'مدير المتجر'];
             foreach ($roles as $code=>$name) {
                 $new = !DB::table('roles')->where('code',$code)->exists();

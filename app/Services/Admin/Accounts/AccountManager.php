@@ -71,7 +71,7 @@ final class AccountManager
     {
         // Include inactive definitions so delegation cannot hide dormant privileges.
         return DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')
-            ->where('rp.role_id',$id)->pluck('p.code')->all();
+            ->where('rp.role_id',$id)->whereNotIn('p.code',AdminAccess::RETIRED_PERMISSIONS)->pluck('p.code')->all();
     }
 
     public function grantable(User $actor,array $codes): bool
@@ -97,7 +97,7 @@ final class AccountManager
     public function permissionsForRole(User $actor,array $ids): array
     {
         $ids=array_values(array_unique(array_map('intval',$ids)));
-        $permissions=DB::table('permissions')->whereIn('id',$ids)->where('is_active',true)->get(['id','code','module']);
+        $permissions=DB::table('permissions')->whereIn('id',$ids)->where('is_active',true)->whereNotIn('code',AdminAccess::RETIRED_PERMISSIONS)->get(['id','code','module']);
         if($permissions->count()!==count($ids))$this->field('permissions','توجد صلاحية غير متاحة.');
         $codes=$permissions->pluck('code')->all();
         abort_unless($this->grantable($actor,$codes),403,'لا يمكنك منح هذه الصلاحيات.');

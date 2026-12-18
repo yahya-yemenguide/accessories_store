@@ -30,7 +30,7 @@ final class ManagementController extends Controller
     {
         return ['id'=>(int)$r->id,'name'=>$r->code==='owner'?'الأدمن':$r->name,'code'=>$r->code,'description'=>$r->description,
             'active'=>(int)$r->status_id===$this->m->stateId('roles','active'),'system'=>$this->m->protectedRole($r),
-            'employee_count'=>(int)($r->employee_count??0),'permissions'=>DB::table('role_permissions')->where('role_id',$r->id)->pluck('permission_id')->map(fn($x)=>(int)$x)->all(),
+            'employee_count'=>(int)($r->employee_count??0),'permissions'=>DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')->where('rp.role_id',$r->id)->whereNotIn('p.code',\App\Services\Admin\Auth\AdminAccess::RETIRED_PERMISSIONS)->pluck('rp.permission_id')->map(fn($x)=>(int)$x)->all(),
             'editable'=>$manage&&$this->m->canManageRole($actor,$r)];
     }
 
@@ -43,7 +43,7 @@ final class ManagementController extends Controller
         if(!empty($f['q']))$q->where(function($b)use($f){$term=trim($f['q']);$b->where('r.name','like','%'.$term.'%')->orWhere('r.description','like','%'.$term.'%');if(mb_stripos('الأدمن الادمن admin',$term)!==false)$b->orWhere('r.code','owner');});
         if(in_array($f['status']??'',['active','inactive'],true))$q->where('r.status_id',$f['status']==='active'?'=':'!=',$active);
         $q->orderByDesc('r.is_system')->orderBy('r.name')->orderBy('r.id');
-        $perms=DB::table('permissions')->where('is_active',true)->orderBy('module')->orderBy('code')->get(['id','code','module','name']);
+        $perms=DB::table('permissions')->where('is_active',true)->whereNotIn('code',\App\Services\Admin\Auth\AdminAccess::RETIRED_PERMISSIONS)->orderBy('module')->orderBy('code')->get(['id','code','module','name']);
         $allowed=$this->m->access->permissions($actor);$owner=$this->m->owner($actor);
         return response()->json($this->page($q,fn($x)=>$this->roleRow($x,$actor,$manage))+[
             'manage'=>$manage,'permissions'=>$perms->map(fn($p)=>['id'=>(int)$p->id,'code'=>$p->code,'module'=>$p->module,'name'=>$p->name,

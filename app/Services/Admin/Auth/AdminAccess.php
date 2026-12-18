@@ -10,6 +10,7 @@ final class AdminAccess
     public function __construct(private AccountStatus $status) {}
     // Composite pages still render several demo tabs together. Require every relevant
     // view permission until the next phase separates and authorizes each operation.
+    public const RETIRED_PERMISSIONS = ['support.view','support.reply','support.manage'];
     public const SECTIONS = [
         'dashboard'=>['dashboard.view'],
         'store'=>['categories.view','products.view','inventory.view'],
@@ -25,7 +26,7 @@ final class AdminAccess
     {
         if (!$this->status->staff($u)||!$this->status->active($u)||$u->must_change_password||!$u->email_verified_at) return [];
         return DB::table('role_permissions as rp')->join('permissions as p','p.id','=','rp.permission_id')
-            ->where('rp.role_id',$u->role_id)->where('p.is_active',true)->pluck('p.code')->all();
+            ->where('rp.role_id',$u->role_id)->where('p.is_active',true)->whereNotIn('p.code',self::RETIRED_PERMISSIONS)->pluck('p.code')->all();
     }
     public static function canSeeSection(string $section,array $permissions): bool
     {

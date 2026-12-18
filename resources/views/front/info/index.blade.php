@@ -1,5 +1,8 @@
 @extends('layouts.front')
-@section('title',app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'].' | معلومات المتجر')
+@php($seoSectionTitle=['about'=>'من نحن','faq'=>'الأسئلة الشائعة','privacy'=>'سياسة الخصوصية','terms'=>'الشروط والأحكام','shipping'=>'الشحن والتوصيل','returns'=>'الاستبدال والاسترجاع'][$section] ?? 'معلومات المتجر')
+@section('title',$seoSectionTitle.' | '.app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'])
+@section('meta_description',\Illuminate\Support\Str::limit(trim(strip_tags((string)(collect($pageRows??[])->first()['text'] ?? ''))) ?: $seoSectionTitle.' — دار الكردي',160,''))
+@section('canonical',route('front.info',['section'=>$section]))
 @section('content')
 <?php
     $infoIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
@@ -23,6 +26,12 @@
 @endforeach
 </nav>
 <article class="dki-content" data-store-page="{{ $section }}"><header><span class="dki-medal"><i class="bi bi-{{ $sections[$section][0] }}"></i></span><h2>{{ $sections[$section][1] }}</h2></header>
+@if($section==='returns')
+    @php($returnDays=app(\App\Services\Shared\Sales\SalesPolicy::class)->data()['returnDays'])
+    @if($returnDays>0)
+      <div class="dki-policy-foot"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>المدة المحددة للطلبات المشمولة بالسياسة الحالية: {{ $returnDays }} يومًا من التسليم.</span></div>
+    @endif
+@endif
 @switch($section)
 @case('about')
     @if($first)
@@ -99,4 +108,3 @@
 <script>{!! file_get_contents(resource_path('js/front/home/footer.js')) !!}</script>
 <script>{!! file_get_contents(resource_path('js/front/info/store-info.js')) !!}</script>
 @endpush
-

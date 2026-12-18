@@ -79,6 +79,7 @@ final class DarProductionReadinessTest extends TestCase
             $this->assertTrue($p->reviewExpired($new,$p->data()));
             $this->assertTrue($p->returnAllowed($old));
             $this->assertFalse($p->returnAllowed($new));
+            $this->assertEquals($base->copy()->addSecond()->addDays(7),$p->returnDeadline($new));
             $p->save(24,14);
             $recent=(object)['delivered_at'=>now()->addSecond()];
             $this->travelTo($base->copy()->addDays(18));
@@ -116,5 +117,113 @@ final class DarProductionReadinessTest extends TestCase
             ->assertDontSee('<loc>'.route('front.cart').'</loc>',false);
         $this->get('/')->assertOk()->assertSee('class="header-icon-btn cart-btn"',false)
             ->assertSee('class="header-icon-btn dk-profile-orb"',false)->assertDontSee('aria-controls="dknQuick"',false);
+    }
+
+    private function owner():User
+    {
+        $rules=app(SalesRules::class);
+        $u=(new User)->forceFill(['name'=>'Owner test','email'=>'owner-test@example.invalid','username'=>'owner-test','password'=>Hash::make('Local-test-password!'),'account_type'=>'admin','role_id'=>DB::table('roles')->where('code','owner')->value('id'),'status_id'=>$rules->id('accounts','active'),'email_verified_at'=>now(),'must_change_password'=>false]);
+        $u->save();return $u;
+    }
+    private function ownerSession(User $u):void
+    {
+        $this->actingAs($u)->withSession(['dar.login.fingerprint'=>app(\App\Services\Shared\Auth\AccountStatus::class)->fingerprint($u)]);
+    }
+
+    public function test_legacy_contact_permissions_are_retired_without_erasing_assignments():void
+    {
+        $owner=$this->owner();$role=$owner->role_id;
+        // Simulate an existing installation before the data migration.
+        $id=DB::table('permissions')->insertGetId(['code'=>'support.view','name'=>'Legacy support','module'=>'support','is_active'=>true]);
+        DB::table('role_permissions')->insert(['role_id'=>$role,'permission_id'=>$id]);
+        $migration=require database_path('migrations/2026_12_18_235900_retire_legacy_contact_permissions.php');
+        $migration->up();
+        $this->assertDatabaseHas('permissions',['id'=>$id,'is_active'=>false]);
+        $this->assertDatabaseHas('role_permissions',['role_id'=>$role,'permission_id'=>$id]);
+        $this->assertNotContains('support.view',app(\App\Services\Admin\Auth\AdminAccess::class)->permissions($owner));
+        $this->assertNotContains('support.view',app(\App\Services\Admin\Accounts\AccountManager::class)->roleCodes($role));
+        $this->assertContains('chat.view',app(\App\Services\Admin\Auth\AdminAccess::class)->permissions($owner));
+    }
+
+    public function test_expiration_releases_real_reservations_and_preserves_protected_orders():void
+    {
+        $u=$this->customer('orders-test@example.invalid');
+        $rules=app(SalesRules::class);$p=app(SalesPolicy::class);
+        $cat=DB::table('categories')->insertGetId(['name'=>'Order test','slug'=>'order-test','status_id'=>$rules->id('categories','active'),'is_visible'=>true]);
+        $product=DB::table('products')->insertGetId(['category_id'=>$cat,'name'=>'Stock test','slug'=>'stock-test','sku'=>'STOCK-TEST','description'=>'Test','cost_price'=>10,'selling_price'=>20,'status_id'=>$rules->id('products','active'),'is_visible'=>true,'published_at'=>now()]);
+        $variant=DB::table('product_variants')->insertGetId(['product_id'=>$product,'color_id'=>DB::table('colors')->where('code','none')->value('id'),'size_id'=>DB::table('sizes')->where('code','none')->value('id'),'sku'=>'VAR-STOCK-TEST','stock_quantity'=>30,'cost_price'=>10,'selling_price'=>20,'is_active'=>true]);
+        $offer=DB::table('offers')->insertGetId(['name'=>'Reserved discount','code'=>'EXPIRY-TEST','offer_type'=>'store','discount_type'=>'percent','discount_value'=>10,'starts_at'=>now()->subDay(),'ends_at'=>now()->addDays(4),'status_id'=>$rules->id('offers','active'),'is_visible'=>true]);
+        $base=now()->startOfSecond();$this->travelTo($base);
+        try {
+            $make=function(string $suffix,$created,string $method='cash',string $payment='unpaid',string $state='review',?string $confirmed=null)use($u,$rules,$variant){
+                $id=DB::table('orders')->insertGetId(['order_number'=>'DK-EXP-'.$suffix,'user_id'=>$u->id,'status_id'=>$rules->id('orders',$state),'payment_status_id'=>$rules->id('order_payment',$payment),'payment_method'=>$method,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>40,'grand_total'=>40,'idempotency_key'=>hash('sha256',$suffix),'delivery_method'=>'pickup','recipient_name'=>'Test','recipient_phone'=>'777123456','schedule_mode'=>'asap','confirmed_at'=>$confirmed,'created_at'=>$created,'updated_at'=>$created]);
+                $item=DB::table('order_items')->insertGetId(['order_id'=>$id,'variant_id'=>$variant,'product_name'=>'Stock test','sku_snapshot'=>'VAR-STOCK-TEST','color_name'=>'None','size_name'=>'None','quantity'=>2,'unit_cost'=>10,'unit_price'=>20,'line_total'=>40]);
+                DB::transaction(fn()=>$rules->reserve($variant,2,$item));
+                return [$id,$item];
+            };
+            [$old,$oldItem]=$make('old',$base->copy()->subDays(2));
+            $p->save(24,0);
+            $created=$base->copy()->addSecond();
+            [$eligible,$eligibleItem]=$make('eligible',$created);
+            [$transfer,$transferItem]=$make('transfer',$created,'transfer','pending_review');
+            [$paid,$paidItem]=$make('paid',$created,'cash','paid');
+            [$confirmed,$confirmedItem]=$make('confirmed',$created,'cash','unpaid','confirmed',$created->toDateTimeString());
+            [$recorded,$recordedItem]=$make('recorded',$created);
+            DB::table('payments')->insert(['order_id'=>$recorded,'attempt_number'=>1,'method'=>'cash','status_id'=>$rules->id('payments','paid'),'amount'=>40,'currency_code'=>'YER','submitted_at'=>$created,'paid_at'=>$created]);
+            DB::table('offer_redemptions')->insert(['offer_id'=>$offer,'user_id'=>$u->id,'order_id'=>$eligible,'status_id'=>$rules->id('offer_redemptions','reserved'),'redeemed_at'=>$created]);
+            $this->assertSame(12,$rules->catalog->reserved($variant));
+            $this->travelTo($base->copy()->addHours(25));
+            $this->assertSame(1,app(OrderMaintenance::class)->expire());
+            $this->assertDatabaseHas('orders',['id'=>$eligible,'status_id'=>$rules->id('orders','cancelled')]);
+            $this->assertDatabaseHas('inventory_reservations',['order_item_id'=>$eligibleItem,'status_id'=>$rules->id('inventory_reservations','released')]);
+            $this->assertDatabaseHas('offer_redemptions',['order_id'=>$eligible,'status_id'=>$rules->id('offer_redemptions','released')]);
+            $this->assertDatabaseHas('order_status_history',['order_id'=>$eligible,'to_status_id'=>$rules->id('orders','cancelled'),'changed_by'=>null]);
+            foreach([$oldItem,$transferItem,$paidItem,$confirmedItem,$recordedItem] as $item)$this->assertDatabaseHas('inventory_reservations',['order_item_id'=>$item,'status_id'=>$rules->id('inventory_reservations','reserved')]);
+            $this->assertDatabaseHas('orders',['id'=>$transfer,'payment_status_id'=>$rules->id('order_payment','pending_review'),'status_id'=>$rules->id('orders','review')]);
+            $this->assertDatabaseHas('orders',['id'=>$paid,'payment_status_id'=>$rules->id('order_payment','paid'),'status_id'=>$rules->id('orders','review')]);
+            $this->assertDatabaseHas('orders',['id'=>$confirmed,'status_id'=>$rules->id('orders','confirmed')]);
+            $this->assertSame(10,$rules->catalog->reserved($variant));
+            $this->assertDatabaseHas('product_variants',['id'=>$variant,'stock_quantity'=>30]);
+            $this->assertSame(0,app(OrderMaintenance::class)->expire());
+        } finally {$this->travelBack();}
+    }
+
+    public function test_public_policy_and_seo_render_without_exposing_private_pages():void
+    {
+        app(SalesPolicy::class)->save(0,14);
+        $this->get(route('front.info',['section'=>'returns']))->assertOk()
+            ->assertSee('14 يومًا من التسليم')->assertSee('name="description"',false)
+            ->assertSee('rel="canonical"',false)->assertSee('property="og:title"',false);
+        $this->get('/')->assertOk()->assertSee('name="description"',false)->assertSee('rel="canonical"',false);
+        $this->get(route('front.cart'))->assertOk()->assertSee('name="robots" content="noindex, nofollow"',false);
+    }
+
+    public function test_backup_admin_state_resolves_correct_service_and_limits_are_bounded():void
+    {
+        $owner=$this->owner();$this->ownerSession($owner);
+        $this->getJson('/admin/backup-live/state')->assertOk()->assertJsonStructure(['records','health'=>['limitMiB','configuredLimitMiB','schedulerOnline']]);
+        $m=\App\Services\Admin\System\BackupLimits::MIB;
+        config(['dar_backup.max_payload_mib'=>500]);
+        $this->assertSame(120*$m,\App\Services\Admin\System\BackupLimits::configuredBytes());
+        $this->assertSame(10*$m,\App\Services\Admin\System\BackupLimits::effectiveBytes(128*$m,32*$m));
+        $this->assertSame(120*$m,\App\Services\Admin\System\BackupLimits::effectiveBytes(2048*$m,64*$m));
+        $this->assertEquals(256*$m,\App\Services\Admin\System\BackupLimits::memoryBytes('256M'));
+        $this->assertNull(\App\Services\Admin\System\BackupLimits::memoryBytes('-1'));
+    }
+
+    public function test_small_backup_is_an_authenticated_encrypted_archive():void
+    {
+        // The project test runner normally has an APP_KEY; isolated storage prevents touching real backups.
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $owner=$this->owner();
+        $b=app(\App\Services\Admin\System\BackupService::class)->create('Isolated test',$owner);
+        $encrypted=\Illuminate\Support\Facades\Storage::disk('local')->get($b->file_path);
+        $this->assertSame($b->checksum,hash('sha256',$encrypted));
+        $snapshot=json_decode(\Illuminate\Support\Facades\Crypt::decryptString($encrypted),true,512,JSON_THROW_ON_ERROR);
+        $this->assertSame('dar-db-2',$snapshot['format']);
+        $this->assertArrayHasKey('orders',$snapshot['data']);
+        $this->assertArrayNotHasKey('sessions',$snapshot['data']);
+        $this->assertArrayNotHasKey('verification_codes',$snapshot['data']);
+        $this->assertArrayHasKey('media',$snapshot);
     }
 }

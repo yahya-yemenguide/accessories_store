@@ -69,9 +69,18 @@ Artisan::command('dar:owner-check {--reset-password : Explicitly reset the exist
 })->purpose('Diagnose the existing owner account or explicitly reset its password');
 
 // Local/hosting CLI only: encrypted DB snapshots. Restore requires maintenance mode.
+Artisan::command('dar:backup-check', function(){
+    $m=\App\Services\Admin\System\BackupLimits::MIB;
+    $this->line('Configured payload MiB: '.(int)(\App\Services\Admin\System\BackupLimits::configuredBytes()/$m));
+    $this->line('Effective payload MiB: '.(int)(\App\Services\Admin\System\BackupLimits::effectiveBytes()/$m));
+    $this->line('PHP memory_limit: '.ini_get('memory_limit'));
+    return 0;
+});
 Artisan::command('dar:backup-create {name?}', function(){
-    $row=app(\App\Services\Admin\System\BackupService::class)->create($this->argument('name')?:'نسخة يدوية');
-    $this->info('Backup saved: '.\Illuminate\Support\Facades\Storage::disk('local')->path($row->file_path));
+    try {
+        $row=app(\App\Services\Admin\System\BackupService::class)->create($this->argument('name')?:'نسخة يدوية');
+        $this->info('Backup saved: '.\Illuminate\Support\Facades\Storage::disk('local')->path($row->file_path));return 0;
+    } catch(\App\Services\Admin\System\BackupException $e){$this->error($e->getMessage());return 1;}
 });
 Artisan::command('dar:backup-restore {file}', function(){
     if(!app()->isDownForMaintenance()){$this->error('Run php artisan down first.');return 1;}

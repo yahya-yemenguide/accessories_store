@@ -34,7 +34,9 @@ final class DriveBackup
         if (!$lock->get()) throw new RuntimeException('تجري مزامنة هذه النسخة، أعيدي المحاولة لاحقًا.');
         try {
             $disk = Storage::disk('local');
-            if ($disk->size($b->file_path)>100*1024*1024) throw new RuntimeException();
+            $archiveSize=$disk->size($b->file_path);
+            if ($archiveSize>BackupLimits::archiveBytes()) throw new RuntimeException();
+            BackupLimits::requireHeadroom($archiveSize,4);
             $bytes = $disk->get($b->file_path);
             if (!is_string($bytes) || !hash_equals((string)$b->checksum,hash('sha256',$bytes))) throw new RuntimeException();
             $md5=md5($bytes); $size=strlen($bytes);

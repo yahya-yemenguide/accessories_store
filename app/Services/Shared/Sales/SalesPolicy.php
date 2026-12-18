@@ -38,15 +38,21 @@ final class SalesPolicy
     }
 
     /** No retroactive restriction for deliveries that preceded the configured policy. */
-    public function returnAllowed(object $order): bool
+    public function returnDeadline(object $order): ?Carbon
     {
         $p=$this->data();
-        if(empty($order->delivered_at))return true;
+        if(empty($order->delivered_at))return null;
         $delivered=Carbon::parse($order->delivered_at);$days=0;
         $history=$p['returnHistory'];
         if(!$history&&$p['returnFrom'])$history[]=['from'=>$p['returnFrom'],'days'=>$p['returnDays']];
         foreach($history as $rule)if($delivered->gte(Carbon::parse($rule['from'])))$days=(int)$rule['days'];
-        return !$days||now()->lte($delivered->copy()->addDays($days));
+        return $days>0?$delivered->copy()->addDays($days):null;
+    }
+
+    public function returnAllowed(object $order): bool
+    {
+        $deadline=$this->returnDeadline($order);
+        return !$deadline||now()->lte($deadline);
     }
 
     public function reviewExpired(object $order,array $p): bool

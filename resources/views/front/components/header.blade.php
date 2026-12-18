@@ -75,3 +75,4 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
 @if($dkCustomer)
 @include('front.components.notifications')
 @endif
+

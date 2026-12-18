@@ -82,3 +82,4 @@ $contactFooter=app(\App\Services\Shared\Sales\SalesRules::class)->setting('marke
 
 
 @endif
+
