@@ -89,3 +89,17 @@
 @keyframes dkcDisplayFloat{from{transform:translateY(2px)}to{transform:translateY(-4px)}}
 @media(max-width:799px){.dkc .dkc-hero{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:10px;padding:20px 14px;min-height:0}.dkc .dkc-hero-copy{padding:5px 0}.dkc .dkc-hero-copy h1{font-size:clamp(19px,5.5vw,29px);line-height:1.4}.dkc .dkc-hero-art,.dkc .dkc-hero-art.is-all{width:min(83%,180px)}.dkc .dkc-hero-art .dkc-jewel{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.dkc .dkc-hero::before,.dkc .dkc-hero-art::before,.dkc .dkc-hero-art::after,.dkc .dkc-hero-art .dkc-orbit,.dkc .dkc-hero-art img,.dkc .dkc-hero-art .dkc-jewel{animation:none!important}}
+
+/* The catalog categories use the same compact behavior as the homepage. */
+.dkc .dkc-dock .dkc-cats{
+  justify-content:flex-start;
+  justify-content:safe center;
+  gap:clamp(12px,1.5vw,22px);
+}
+@media(min-width:800px){
+  .dkc .dkc-dock .dkc-cats .category-card{
+    flex:0 0 clamp(110px,12vw,160px);
+    min-width:0;
+    max-width:160px;
+  }
+}

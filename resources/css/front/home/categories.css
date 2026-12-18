@@ -256,3 +256,21 @@
   .luxury-categories .category-card.is-royal-active .category-orbit {animation:none!important}
   .luxury-categories .category-card.is-royal-active .category-frame{transform:none!important}
 }
+
+/* Compact category gallery: never distribute the remaining width between a few circles.
+   Safe centering keeps the first/last cards reachable when the row overflows. */
+#luxuryCategories .categories-row{
+  justify-content:flex-start;
+  justify-content:safe center;
+  gap:clamp(12px,1.6vw,24px);
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding-block:20px 12px;
+}
+@media(min-width:992px){
+  #luxuryCategories .categories-row .category-card{
+    flex:0 0 clamp(140px,13vw,190px);
+    min-width:0;
+    max-width:190px;
+  }
+}

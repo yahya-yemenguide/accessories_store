@@ -1,4 +1,4 @@
-@php($contact = app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.contact',['visible'=>true,'phone'=>'773349205','email'=>'tahakurdi@gmail.com','hours'=>'من ٨ صباحًا إلى ١٢ منتصف الليل','days'=>'يوميًا']))
+@php($contact = app(\App\Services\Shared\Sales\SalesRules::class)->setting('marketing.contact',['visible'=>true]))
 @if($contact['visible'] ?? true)
 <section class="dkc" id="darContact" dir="rtl" aria-labelledby="dkcTitle">
   <div class="dkc__ambient" aria-hidden="true"></div>
@@ -13,6 +13,7 @@
       <div class="dkc__info">
         <div class="dkc__section-heading"><span></span><h3>معلومات التواصل</h3><span></span></div>
         <div class="dkc__cards">
+          @if(empty($contact['phone'])&&empty($contact['whatsapp'])&&empty($contact['email'])&&empty($contact['hours']))<p>يمكنك التواصل مع المتجر عبر نموذج الرسائل.</p>@endif
           @if(!empty($contact['phone']))<article class="dkc__contact-card dkc__contact-card--phone">
             <span class="dkc__badge" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
             <div class="dkc__card-inner"><h4>الهاتف</h4><p dir="ltr">{{ $contact['phone'] }}</p><a href="tel:{{ $contact['phone'] }}" class="dkc__card-action">اتصال الآن <i class="bi bi-arrow-left" aria-hidden="true"></i></a></div>

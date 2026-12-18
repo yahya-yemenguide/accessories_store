@@ -1,6 +1,6 @@
 @extends('layouts.front')
 
-@section('title', 'الرئيسية | دار الكردي للإكسسوارات')
+@section('title', 'الرئيسية | '.app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'])
 
 @section('content')
     @include('front.home.hero')

@@ -65,7 +65,7 @@ Route::prefix('admin/marketing-management')->middleware(RequireAccountManagement
     Route::post('ads/{id?}',[$c,'saveAd'])->whereNumber('id')->block(60,60);
     Route::post('ads/{id}/action',[$c,'adAction'])->whereNumber('id')->block(60,60);
     Route::get('content',[$c,'content']);
-    Route::post('content/{section}',[$c,'saveContent'])->whereIn('section',['hero','why','contact','footer'])->block(60,60);
+    Route::post('content/{section}',[$c,'saveContent'])->whereIn('section',['hero','why','contact','footer','navigation'])->block(60,60);
     Route::get('strip',[$c,'strip']);
     Route::post('strip',[$c,'saveStrip'])->block(60,60);
 });

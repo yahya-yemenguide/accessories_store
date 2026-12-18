@@ -8,6 +8,7 @@
     @endforeach
   </div><button type="button" class="dan-mark" data-dan-mark><i class="bi bi-check2-all"></i> قراءة الكل</button></div>
   <div class="dan-list" data-dan-list></div>
+  <div class="dan-tools" aria-label="صفحات الإشعارات"><button type="button" class="dan-mark" data-dan-prev disabled>السابق</button><span class="dan-count" data-dan-page aria-live="polite"></span><button type="button" class="dan-mark" data-dan-next disabled>التالي</button></div>
   
 </section>
 @endsection

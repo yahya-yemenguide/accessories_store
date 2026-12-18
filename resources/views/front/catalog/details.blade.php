@@ -3,16 +3,18 @@ $name=$product['name'];$cat=$product['cat'];$price=$product['price'];$old=0;$des
 $photo=$product['main'] ?? asset('assets/images/front/dar-alkurdi-mark.png');
 $images=array_unique(array_filter(array_merge([$photo],$product['extra'],array_column($product['variants'],'image'))));
 $gallery=[];foreach($images as $image)$gallery[]=['url'=>$image,'label'=>'صورة '.(count($gallery)+1),'detail'=>false];
-$chosen=collect($product['variants'])->first(fn($v)=>$v['available']>0);
+$chosen=collect($product['variants'])->first(fn($v)=>$v['available']>0&&$v['id']===($product['display_variant']??null))??collect($product['variants'])->first(fn($v)=>$v['available']>0);
+$price=$chosen['display_price']??$chosen['price']??$price;$old=$chosen['original_price']??0;
+$detailIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
 @endphp
 @extends('layouts.front')
-@section('title',$name.' | دار الكردي')
+@section('title',$name.' | '.$detailIdentity['name'])
 @section('main_class','dkd-main')
 @section('content')
 <section class="dkd" id="dkDetails" data-id="{{ $id }}" data-price="{{ $price }}" data-bag-url="{{ route('front.cart') }}">
 <nav class="dkd-crumb" aria-label="مسار الصفحة"><a href="{{ url('/') }}"><i class="bi bi-house-door"></i> الرئيسية</a><i class="bi bi-chevron-left"></i><a href="{{ route('front.products',['category'=>$cat]) }}">{{ $cats[$cat] }}</a><i class="bi bi-chevron-left"></i><span>{{ $name }}</span></nav>
 <div class="dkd-showcase">
-<div class="dkd-gallery"><div class="dkd-stage"><div class="dkd-stage-orbit" aria-hidden="true"></div><button type="button" class="dkd-photo" data-zoom aria-label="تكبير صورة {{ $name }}"><img src="{{ $photo }}" alt="{{ $name }}" width="560" height="730"><span class="dkd-zoom"><i class="bi bi-arrows-fullscreen"></i> تكبير الصورة</span></button>@if($old)<span class="dkd-discount">خصم {{ round(100*(1-$price/$old)) }}%</span>@endif<span class="dkd-stage-star" aria-hidden="true">✦</span></div>
+<div class="dkd-gallery"><div class="dkd-stage"><div class="dkd-stage-orbit" aria-hidden="true"></div><button type="button" class="dkd-photo" data-zoom aria-label="تكبير صورة {{ $name }}"><img src="{{ $photo }}" alt="{{ $name }}" width="560" height="730"><span class="dkd-zoom"><i class="bi bi-arrows-fullscreen"></i> تكبير الصورة</span></button><span class="dkd-discount" data-discount-badge @if(!$old) hidden @endif>خصم {{ $old?round(100*(1-$price/$old)):0 }}%</span><span class="dkd-stage-star" aria-hidden="true">✦</span></div>
 @if(count($gallery) > 1)
 <div class="dkd-filmstrip" aria-label="صور القطعة">
 @foreach($gallery as $view)
@@ -23,13 +25,14 @@ $chosen=collect($product['variants'])->first(fn($v)=>$v['available']>0);
 </div>
 @endif
 </div>
-<div class="dkd-info"><div class="dkd-signature"><span></span> دار الكردي <span></span></div><h1>{{ $name }}</h1><a class="dkd-review-jump" href="#dkdReviews"><i class="bi bi-star-fill"></i> <span data-review-label>{{ $reviewSummary['count'] ? number_format($reviewSummary['average'],1).' · '.$reviewSummary['count'].' تقييم' : 'لا توجد تقييمات بعد' }}</span></a>
-<div class="dkd-price"><strong data-dar-money="{{ $price }}">{{ number_format($price,fmod($price,1)?2:0) }} <small data-dar-unit>ر.ي</small></strong>@if($old)<del data-dar-money="{{ $old }}">{{ number_format($old) }} ر.ي</del>@endif</div>
+<div class="dkd-info"><div class="dkd-signature"><span></span> {{ $detailIdentity['name'] }} <span></span></div><h1>{{ $name }}</h1><a class="dkd-review-jump" href="#dkdReviews"><i class="bi bi-star-fill"></i> <span data-review-label>{{ $reviewSummary['count'] ? number_format($reviewSummary['average'],1).' · '.$reviewSummary['count'].' تقييم' : 'لا توجد تقييمات بعد' }}</span></a>
+<div class="dkd-price"><strong data-dar-money="{{ $price }}">{{ number_format($price,fmod($price,1)?2:0) }} <small data-dar-unit>ر.ي</small></strong><del data-dar-money="{{ $old }}" data-original-price @if(!$old) hidden @endif>{{ number_format($old) }} ر.ي</del></div>
+<small data-discount-note @if(!$old) hidden @endif>سعر القطعة بعد العرض، والخصم النهائي حسب محتويات الحقيبة.</small>
 <p class="dkd-desc">{{ $description }}</p><div class="dkd-status"><i class="bi bi-gem"></i> <span data-stock>{{ $chosen?'متوفرة':'نفد المخزون' }}</span></div>
 <fieldset class="dkd-sizes" data-sizes>
 <legend>اختاري اللون والمقاس</legend>
 @forelse($product['variants'] as $v)
-<label><input type="radio" name="variant" value="{{ $v['id'] }}" data-stock="{{ $v['available'] }}" data-price="{{ $v['price'] }}" data-image="{{ $v['image'] ?? $photo }}" @checked($chosen && $chosen['id']===$v['id']) @disabled(!$v['available'])><span>{{ trim($v['color'].' '.$v['size']) ?: 'القطعة' }} @if(!$v['available'])<small>نفد</small>@endif</span></label>
+<label><input type="radio" name="variant" value="{{ $v['id'] }}" data-stock="{{ $v['available'] }}" data-price="{{ $v['price'] }}" data-display-price="{{ $v['display_price']??$v['price'] }}" data-original-price="{{ $v['original_price']??0 }}" data-image="{{ $v['image'] ?? $photo }}" @checked($chosen && $chosen['id']===$v['id']) @disabled(!$v['available'])><span>{{ trim($v['color'].' '.$v['size']) ?: 'القطعة' }} @if(!$v['available'])<small>نفد</small>@endif</span></label>
 @empty<p>غير متوفرة حاليًا</p>@endforelse
 </fieldset>
 <div class="dkd-options"><strong>الكمية</strong><div class="dkd-qty" aria-label="الكمية"><button type="button" data-qty="-1" aria-label="تقليل الكمية">−</button><output id="dkdQty" aria-live="polite">1</output><button type="button" data-qty="1" aria-label="زيادة الكمية">+</button></div></div>
@@ -69,7 +72,9 @@ $chosen=collect($product['variants'])->first(fn($v)=>$v['available']>0);
 </div>
 </div></div></div>
 </section>
-<section class="dkd-related dk-products"><div class="dkd-related-head"><div><span>✦ مختارات دار الكردي</span><h2>قطع قد تعجبكِ</h2></div><a href="{{ route('front.products') }}">عرض الكل <i class="bi bi-arrow-left"></i></a></div><div class="dkd-rail" tabindex="0" aria-label="منتجات مقترحة قابلة للسحب">@forelse($related as $rp)@php([$rid,$rname,$rprice]=[$rp['id'],$rp['name'],$rp['price']])<article class="dk-product"><div class="dk-product__media"><a class="dkc-home-image" href="{{ route('front.product.details',$rid) }}"><img loading="lazy" src="{{ $rp['main'] ?? asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="{{ $rname }}"></a><a class="dkc-detail-link" href="{{ route('front.product.details',$rid) }}">عرض التفاصيل <i class="bi bi-arrow-left"></i></a></div><div class="dk-product__info"><h3><a href="{{ route('front.product.details',$rid) }}">{{ $rname }}</a></h3><div class="dk-product__bottom"><span class="dk-product__price" data-dar-money="{{ $rprice }}">{{ number_format($rprice,fmod($rprice,1)?2:0) }} <small data-dar-unit>ر.ي</small></span><a class="dk-product__cart dkd-related-cart" href="{{ route('front.product.details',$rid) }}" aria-label="اختيار {{ $rname }}"><i class="bi bi-arrow-left"></i></a></div></div></article>@empty<p>لا توجد قطع أخرى حاليًا.</p>@endforelse</div><p class="dkd-swipe">✦ اسحبي لاستكشاف المزيد ✦</p></section>
+@if(!empty($related))
+<section class="dkd-related dk-products"><div class="dkd-related-head"><div><span>✦ مختارات {{ $detailIdentity['name'] }}</span><h2>قطع قد تعجبكِ</h2></div><a href="{{ route('front.products') }}">عرض الكل <i class="bi bi-arrow-left"></i></a></div><div class="dkd-rail" tabindex="0" aria-label="منتجات مقترحة قابلة للسحب">@foreach($related as $rp)@php([$rid,$rname,$rprice]=[$rp['id'],$rp['name'],$rp['display_price']??$rp['price']])<article class="dk-product"><div class="dk-product__media"><a class="dkc-home-image" href="{{ route('front.product.details',$rid) }}"><img loading="lazy" src="{{ $rp['main'] ?? asset('assets/images/front/dar-alkurdi-mark.png') }}" alt="{{ $rname }}"></a><a class="dkc-detail-link" href="{{ route('front.product.details',$rid) }}">عرض التفاصيل <i class="bi bi-arrow-left"></i></a></div><div class="dk-product__info"><h3><a href="{{ route('front.product.details',$rid) }}">{{ $rname }}</a></h3><div class="dk-product__bottom"><span class="dk-product__price" data-dar-money="{{ $rprice }}">{{ number_format($rprice,fmod($rprice,1)?2:0) }} <small data-dar-unit>ر.ي</small>@if(!empty($rp['original_price'])) <del data-dar-money="{{ $rp['original_price'] }}" data-dar-no-unit>{{ number_format($rp['original_price']) }}</del>@endif</span><a class="dk-product__cart dkd-related-cart" href="{{ route('front.product.details',$rid) }}" aria-label="اختيار {{ $rname }}"><i class="bi bi-arrow-left"></i></a></div></div></article>@endforeach</div><p class="dkd-swipe">✦ اسحبي لاستكشاف المزيد ✦</p></section>
+@endif
 
 <dialog class="dkd-lightbox" id="dkdLightbox" aria-label="صورة المنتج المكبرة"><form method="dialog"><button aria-label="إغلاق" class="dkd-icon">×</button></form><div class="dkd-zoom-frame"><img src="{{ $photo }}" alt="{{ $name }}"></div></dialog><div class="dkd-toast" role="status" hidden></div>
 </section>

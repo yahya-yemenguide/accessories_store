@@ -7,17 +7,26 @@ final class OfferEngine {
     public function __construct(private SalesRules $rules){}
     public function used(int $id,bool $lock=false){$q=DB::table('offer_redemptions')->where('offer_id',$id)->whereIn('status_id',[$this->rules->id('offer_redemptions','reserved'),$this->rules->id('offer_redemptions','redeemed')]);return ($lock?$q->lockForUpdate():$q)->get();}
     public function active(){return DB::table('offers')->where('status_id',$this->rules->id('offers','active'))->where('starts_at','<=',now())->where('ends_at','>',now());}
-    public function quote(int $uid,array $rows,int $fee,string $coupon='',bool $lock=false):array {
+    // Read-only request snapshot. Checkout still reloads and locks the authoritative offers.
+    public function previewSnapshot():array {
+        $offers=$this->active()->whereNull('coupon_code')->orderBy('id')->get();
+        $ids=$offers->pluck('id');
+        return ['offers'=>$offers,
+            'used'=>DB::table('offer_redemptions')->whereIn('offer_id',$ids)->whereIn('status_id',[$this->rules->id('offer_redemptions','reserved'),$this->rules->id('offer_redemptions','redeemed')])->get()->groupBy('offer_id'),
+            'products'=>DB::table('offer_products')->whereIn('offer_id',$ids)->get()->groupBy('offer_id'),
+            'categories'=>DB::table('offer_categories')->whereIn('offer_id',$ids)->get()->groupBy('offer_id')];
+    }
+    public function quote(int $uid,array $rows,int $fee,string $coupon='',bool $lock=false,?array $snapshot=null):array {
         $coupon=strtoupper(trim($coupon));$subtotal=array_sum(array_map(fn($r)=>$r['unit']*$r['qty'],$rows));$best=['offer'=>null,'lines'=>[],'discount'=>0,'shipping'=>0,'total'=>$subtotal+$fee];
         $q=$this->active()->orderBy('id');
         $q->where(fn($q)=>$coupon!==''?$q->where('coupon_code',$coupon):$q->whereNull('coupon_code'));
-        $offers=($lock?$q->lockForUpdate():$q)->get();
+        $offers=$snapshot!==null&&!$lock&&$coupon===''?$snapshot['offers']:($lock?$q->lockForUpdate():$q)->get();
         foreach($offers as $o){
             if($subtotal<$this->rules->minor($o->minimum_order))continue;
-            $used=$this->used($o->id,$lock);if(($o->usage_limit&&$used->count()>=$o->usage_limit)||($o->once_per_customer&&$used->contains('user_id',$uid)))continue;
+            $used=$snapshot!==null&&!$lock&&$coupon===''?$snapshot['used']->get($o->id,collect()):$this->used($o->id,$lock);if(($o->usage_limit&&$used->count()>=$o->usage_limit)||($o->once_per_customer&&$used->contains('user_id',$uid)))continue;
             $pq=DB::table('offer_products')->where('offer_id',$o->id);$cq=DB::table('offer_categories')->where('offer_id',$o->id);
-            $p=($lock?$pq->lockForUpdate():$pq)->get();
-            $c=($lock?$cq->lockForUpdate():$cq)->pluck('category_id')->all();
+            $p=$snapshot!==null&&!$lock&&$coupon===''?$snapshot['products']->get($o->id,collect()):($lock?$pq->lockForUpdate():$pq)->get();
+            $c=$snapshot!==null&&!$lock&&$coupon===''?$snapshot['categories']->get($o->id,collect())->pluck('category_id')->all():($lock?$cq->lockForUpdate():$cq)->pluck('category_id')->all();
             $ids=$p->where('target_role','buy')->pluck('product_id')->all();$reward=$p->firstWhere('target_role','reward')->product_id??null;
             if((in_array($o->offer_type,['product','bogo','bundle','quantity'],true)&&!$ids)||($o->offer_type==='category'&&!$c))continue;
             $eligible=[];$qty=0;foreach($rows as $i=>$r)if((!$ids||in_array($r['product'],$ids))&&(!$c||in_array($r['category'],$c))){$eligible[$i]=$r['unit']*$r['qty'];$qty+=$r['qty'];}

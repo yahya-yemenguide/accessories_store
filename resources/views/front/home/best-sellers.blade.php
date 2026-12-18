@@ -26,7 +26,7 @@
                     <div class="ak-best__details">
                         <span class="ak-best__category">{{ $product['category'] }}</span>
                         <h3>{{ $product['name'] }}</h3>
-                        <div class="ak-best__price" data-dar-money="{{ $product['price'] }}"><span data-dar-value>{{ number_format($product['price'],fmod($product['price'],1)?2:0) }}</span> <small data-dar-unit>ر.ي</small></div>
+                        <div class="ak-best__price" data-dar-money="{{ ($product['display_price']??$product['price']) }}"><span data-dar-value>{{ number_format(($product['display_price']??$product['price']),fmod(($product['display_price']??$product['price']),1)?2:0) }}</span> <small data-dar-unit>ر.ي</small>@if(!empty($product['original_price'])) <del data-dar-money="{{ $product['original_price'] }}" data-dar-no-unit>{{ number_format($product['original_price']) }}</del>@endif</div>
                     </div>
                 </article>
             @endforeach

@@ -19,10 +19,27 @@ final class SystemController extends Controller
         $this->rules->put($key,$data,$actor,'إعدادات المتجر',$type);
         if(str_starts_with($key,'notifications.')||str_starts_with($key,'backup.'))DB::table('store_settings')->where('setting_key',$key)->update(['is_public'=>false]);
     }
+    private const NOTICE_TEMPLATES=[
+        'order.created'=>['الطلبات','طلب جديد','الطلب {order_number}',['order_number']],
+        'payment.submitted'=>['التحويلات','تحويل مالي جديد','رقم الحوالة {transfer_reference}',['transfer_reference','order_number']],
+        'inventory.low'=>['المخزون','انخفاض المخزون','{product_name} — المتبقي {available_quantity}',['product_name','available_quantity']],
+        'return.created'=>['المرتجعات','طلب استبدال أو استرجاع','رقم {return_number}',['return_number']],
+        'message.received'=>['المحادثات','رسالة جديدة','رسالة من عميلة — رقم {message_id}',['message_id']],
+        'support.received'=>['التواصل','رسالة تواصل','{subject} — {ticket_number}',['subject','ticket_number']],
+        'review.created'=>['التقييمات','تقييم جديد','تقييم رقم {review_id}',['review_id']],
+    ];
+    private function noticeTemplates():array
+    {
+        $rows=DB::table('notification_templates')->where('channel','database')->where('recipient_type','admin')->get()->keyBy('event_code');
+        $out=[];foreach(self::NOTICE_TEMPLATES as $event=>[$label,$title,$body,$variables]){
+            $row=$rows->get($event);
+            $out[]=['event'=>$event,'label'=>$label,'title'=>$row?->title_template??$title,'body'=>$row?->body_template??$body,'active'=>(bool)($row?->is_active??false),'variables'=>$variables];
+        }return $out;
+    }
     public function read(Request $r,string $kind)
     {
         $this->accounts->require($r->user(),$this->perm($kind).'.view');
-        $data=$this->get($kind);return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))];
+        $data=$this->get($kind);return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))]+($kind==='notifications'?['templates'=>$this->noticeTemplates()]:[]);
     }
     public function get(string $kind):array
     {
@@ -47,15 +64,25 @@ final class SystemController extends Controller
         return $this->accounts->write($r,$perm.'.view',$perm.'.manage',function($actor)use($r,$kind){
             if(in_array($kind,['financial','delivery'],true)){if($kind==='financial')DB::table('store_settings')->where('setting_key','financial.rates')->lockForUpdate()->first();$version=$r->validate(['version'=>'required|string|size:64'])['version'];$current=hash('sha256',json_encode($this->get($kind),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));abort_unless(hash_equals($current,$version),409,'عُدلت الإعدادات من جلسة أخرى. أعيدي تحميل الصفحة.');}
             if($kind==='identity'){
-                $d=$r->validate(['name'=>'required|string|max:100','logo'=>'nullable|string|max:2800000','icon'=>'nullable|string|max:2800000']);
-                $this->put('identity.store_name',trim($d['name']),$actor,'string');$this->put('identity.store_subtitle','',$actor,'string');
+                $d=$r->validate(['name'=>'required|string|max:100','subtitle'=>'nullable|string|max:100','tagline'=>'nullable|string|max:150','logo'=>'nullable|string|max:2800000','icon'=>'nullable|string|max:2800000']);
+                $this->put('identity.store_name',trim($d['name']),$actor,'string');if(array_key_exists('subtitle',$d))$this->put('identity.store_subtitle',trim($d['subtitle']??''),$actor,'string');
+                if(array_key_exists('tagline',$d))$this->put('identity.tagline',trim($d['tagline']??''),$actor,'string');
                 foreach(['logo','icon'] as $k)if(!empty($d[$k])&&str_starts_with($d[$k],'data:'))$this->put('identity.'.$k,$this->media->store($d[$k],'identity'),$actor,'string');
             }elseif($kind==='pages'){
                 $d=$r->validate(['page'=>'required|in:'.implode(',',self::PAGES),'rows'=>'present|array|max:50','rows.*.title'=>'required|string|max:200','rows.*.text'=>'required|string|max:4000']);
                 $this->put('pages.'.$d['page'],$d['rows'],$actor);
             }elseif($kind==='notifications'){
-                $d=$r->validate(['prefs'=>'required|array','prefs.*'=>'boolean']);$allowed=array_map(fn($k)=>'admin.'.$k,['orders','payments','stock','returns','messages','reviews']);
+                $d=$r->validate(['prefs'=>'required|array','prefs.*'=>'boolean','templates'=>'sometimes|array|max:7','templates.*.event'=>'required|string|distinct|in:'.implode(',',array_keys(self::NOTICE_TEMPLATES)),'templates.*.title'=>'required|string|max:255','templates.*.body'=>'required|string|max:1000','templates.*.active'=>'required|boolean']);$allowed=array_map(fn($k)=>'admin.'.$k,['orders','payments','stock','returns','messages','reviews']);
                 $this->put('notifications.admin',array_intersect_key($d['prefs'],array_flip($allowed)),$actor);
+                foreach($d['templates']??[] as $template){
+                    $event=$template['event'];[$label,$title,$body,$vars]=self::NOTICE_TEMPLATES[$event];
+                    preg_match_all('/\{([^{}]+)\}/',$template['title'].' '.$template['body'],$matches);
+                    abort_if(array_diff($matches[1],$vars),422,'يحتوي قالب الإشعار على متغير غير مدعوم.');
+                    $key=['event_code'=>$event,'channel'=>'database','recipient_type'=>'admin'];
+                    $row=['name'=>$label,'title_template'=>$template['title'],'body_template'=>$template['body'],'available_variables'=>json_encode($vars,JSON_THROW_ON_ERROR),'is_active'=>$template['active'],'updated_by'=>$actor->id,'updated_at'=>now()];
+                    if(DB::table('notification_templates')->where($key)->exists())DB::table('notification_templates')->where($key)->update($row);
+                    else DB::table('notification_templates')->insert($key+$row+['created_at'=>now()]);
+                }
             }elseif($kind==='delivery'){
                 $d=$r->validate(['delivery'=>'required|boolean','pickup'=>'required|boolean','pickupAddress'=>'nullable|string|max:180','custom'=>'required|boolean','days'=>'required|array|min:1|max:7','days.*'=>'integer|between:0,6','open'=>'required|date_format:H:i','close'=>'required|date_format:H:i|after:open','regions'=>'required|array|max:30','regions.*.enabled'=>'required|boolean','regions.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas'=>'present|array|max:80','regions.*.areas.*.name'=>'required|string|max:80','regions.*.areas.*.fee'=>'required|numeric|min:0|max:1000000','regions.*.areas.*.enabled'=>'required|boolean']);
                 abort_unless($d['delivery']||$d['pickup'],422,'فعّلي طريقة استلام واحدة على الأقل.');
@@ -106,7 +133,7 @@ final class SystemController extends Controller
                 }
             }
             $this->rules->audit($r,$actor,'system.'.$kind,'store_settings',0,'تحديث إعدادات النظام');
-            $data=$this->get($kind);return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))];
+            $data=$this->get($kind);return ['data'=>$data,'version'=>hash('sha256',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))]+($kind==='notifications'?['templates'=>$this->noticeTemplates()]:[]);
         });
     }
     public function refreshRates(Request $r){

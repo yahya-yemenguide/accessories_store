@@ -14,7 +14,7 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
         <button type="button" class="menu-toggle-btn" id="menuToggleBtn" aria-label="فتح القائمة" aria-controls="mobileSidebar" aria-expanded="false">
             <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
-        <a class="brand-logo kurdi-brand" href="{{ url('/') }}" aria-label="دار الكردي للإكسسوارات - الرئيسية">
+        <a class="brand-logo kurdi-brand" href="{{ url('/') }}" aria-label="{{ $dkIdentity['name'] }} - الرئيسية">
             <img class="kurdi-brand__mark" src="{{ $dkIdentity['mark'] }}" alt="" width="110" height="100">
             <span class="kurdi-brand__type"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></span>
         </a>
@@ -28,7 +28,13 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
         @include('front.components.search-bar')
     </div>
     <nav class="desktop-nav" aria-label="التنقل الرئيسي">
+        @foreach(\App\Services\Shared\Marketing\MarketingPublic::navigation() as $navKey)
+        @switch($navKey)
+        @case('home')
         <a class="desktop-nav-link active" href="{{ url('/') }}" data-nav-section="home"><i class="bi bi-house-door-fill" aria-hidden="true"></i><span>الرئيسية</span></a>
+
+        @break
+        @case('categories')
         <div class="dk-nav-dropdown" id="dkDesktopCategories">
             <button type="button" class="desktop-nav-link dk-nav-dropdown__trigger" aria-expanded="false" aria-haspopup="true" aria-controls="dkDesktopCategoryMenu"><i class="bi bi-grid" aria-hidden="true"></i><span>الأقسام</span><i class="bi bi-chevron-down dk-nav-dropdown__chevron" aria-hidden="true"></i></button>
             <div class="dk-nav-dropdown__panel" id="dkDesktopCategoryMenu">
@@ -38,10 +44,22 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
             @endforeach
             </div>
         </div>
+
+        @break
+        @case('new')
         <a class="desktop-nav-link" href="{{ url('/') }}#featuredProducts" data-nav-section="featuredProducts"><i class="bi bi-stars" aria-hidden="true"></i><span>المضاف حديثًا</span></a>
+        @break
+        @case('best')
         <a class="desktop-nav-link" href="{{ url('/') }}#akBestSellers" data-nav-section="akBestSellers"><i class="bi bi-award" aria-hidden="true"></i><span>الأكثر مبيعًا</span></a>
+        @break
+        @case('offers')
         <a class="desktop-nav-link" href="{{ url('/') }}#akOffers" data-nav-section="akOffers"><i class="bi bi-tag-fill" aria-hidden="true"></i><span>العروض والخصومات</span></a>
+        @break
+        @case('contact')
         <a class="desktop-nav-link" href="{{ url('/') }}#darContact" data-nav-section="darContact"><i class="bi bi-headset" aria-hidden="true"></i><span>تواصل معنا</span></a>
+        @break
+        @endswitch
+        @endforeach
         @guest
         <a class="desktop-nav-link dk-account-cta" href="{{ route('front.account') }}" data-nav-section="account"><i class="bi bi-person-circle dk-account-emblem" aria-hidden="true"></i><span>تسجيل الدخول</span><i class="bi bi-stars dk-account-spark" aria-hidden="true"></i></a>
         @endguest

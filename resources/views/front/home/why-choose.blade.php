@@ -5,7 +5,7 @@
       ['type'=>'jewel','title'=>'تصاميم تأسر الأنظار','desc'=>'تشكيلة أنيقة تضيف لمسة جمال لكل إطلالة.'],
       ['type'=>'collection','title'=>'تشكيلة لكل الأذواق','desc'=>'خيارات متنوعة تناسب أسلوبك ومناسباتك.'],
       ['type'=>'offer','title'=>'عروض مميزة','desc'=>'فرص وتخفيضات على قطع مختارة عند توفر العروض.'],
-      ['type'=>'delivery','title'=>'توصيل لحد بابك','desc'=>'تسوّقي إكسسواراتك بسهولة مع خدمة التوصيل المتاحة.'],
+      ['type'=>'delivery','title'=>app(\App\Services\Shared\Sales\SalesRules::class)->setting('delivery.enabled',false)?'توصيل لحد بابك':'خيارات الاستلام','desc'=>'تعرّفي على طرق الاستلام المتاحة عند الطلب.'],
     ];
     if($why!==null)$whyFeatures=array_map(fn($item)=>['type'=>['gem'=>'jewel','stars'=>'collection','tag'=>'offer','truck'=>'delivery'][$item['icon']]??'custom','icon'=>$item['icon'],'title'=>$item['title'],'desc'=>$item['description']],$why['items']);
 @endphp
@@ -14,7 +14,7 @@
   <div class="dkw-royal__inner">
     <header class="dkw-royal__heading">
       <span class="dkw-royal__crown" aria-hidden="true">♛</span>
-      <div class="dkw-royal__titleframe"><h2 id="darWhyTitle">{{ $why['title'] ?? 'لماذا تختارين دار الكردي؟' }}</h2></div>
+      <div class="dkw-royal__titleframe"><h2 id="darWhyTitle">{{ $why['title'] ?? 'لماذا تختارين '.app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'].'؟' }}</h2></div>
       <p>{{ $why['description'] ?? 'تفاصيل أنيقة، خيارات متنوعة، وتجربة تسوّق تليق بذوقك.' }}</p>
     </header>
     <div class="dkw-royal__grid">

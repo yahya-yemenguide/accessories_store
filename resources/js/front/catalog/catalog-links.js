@@ -21,14 +21,14 @@
   });
   document.querySelectorAll('#ysHero .ys-hero__cta').forEach(a=>{if(a.getAttribute('href')==='#')a.href=base;a.removeAttribute('data-pending-feature');a.setAttribute('aria-label',a.textContent.trim())});
   const best=document.querySelector('.ak-best__heading');if(best&&!best.querySelector('.dkc-home-all')){const a=document.createElement('a');a.className='dkc-home-all';a.textContent='عرض جميع المنتجات الأكثر مبيعًا ←';a.href=url({popular:'1'});best.append(a)}
-  document.querySelectorAll('#akfNav a').forEach(a=>{const hash=new URL(a.href).hash, map={'#categories':{},'#featured-products':{fresh:'1'},'#best-sellers':{popular:'1'},'#akOffers':{mode:'offers'}};if(Object.hasOwn(map,hash))a.href=url(map[hash])});
+  document.querySelectorAll('#akfNav a').forEach(a=>{const hash=new URL(a.href).hash, map={'#categories':{},'#featured-products':{fresh:'1'},'#best-sellers':{popular:'1'}};if(Object.hasOwn(map,hash))a.href=url(map[hash])});
   const search=document.getElementById('frontSearchForm');if(search)search.action=base;
   // Existing homepage links to published sections; never link to a sample category.
-  document.querySelectorAll('a[href*="#akOffers"]').forEach(a=>{if(!document.querySelector('#akOffers'))a.href=url({mode:'offers'})});
-  document.querySelectorAll('a[href*="#akBestSellers"]').forEach(a=>{if(!document.querySelector('#akBestSellers'))a.href=url({popular:'1'})});
+  document.querySelectorAll('a[href*="#akOffers"]').forEach(a=>{if(new URL(a.href).pathname===location.pathname&&!document.querySelector('#akOffers'))a.href=url({mode:'offers'})});
+  document.querySelectorAll('a[href*="#akBestSellers"]').forEach(a=>{if(new URL(a.href).pathname===location.pathname&&!document.querySelector('#akBestSellers'))a.href=url({popular:'1'})});
   document.querySelectorAll('a[href*="#darReviews"]').forEach(a=>{if(!document.querySelector('#darReviews'))a.hidden=true});
-  document.querySelectorAll('a[href*="#featuredProducts"]').forEach(a=>{if(!document.querySelector('#featuredProducts'))a.href=url({fresh:'1'})});
-  document.querySelectorAll('a[href*="#luxuryCategories"]').forEach(a=>{if(!document.querySelector('#luxuryCategories'))a.href=base});
+  document.querySelectorAll('a[href*="#featuredProducts"]').forEach(a=>{if(new URL(a.href).pathname===location.pathname&&!document.querySelector('#featuredProducts'))a.href=url({fresh:'1'})});
+  document.querySelectorAll('a[href*="#luxuryCategories"]').forEach(a=>{if(new URL(a.href).pathname===location.pathname&&!document.querySelector('#luxuryCategories'))a.href=base});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();
  addEventListener('pageshow',()=>window.DarCart.state().then(badge).catch(()=>{}));

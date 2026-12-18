@@ -27,10 +27,10 @@
         <article @class(['ys-hero__slide','is-current'=>$loop->first]) data-slide="{{ $loop->index }}" aria-hidden="{{ $loop->first?'false':'true' }}" @if(!$loop->first) inert @endif>
           <picture class="ys-hero__picture"><source media="(max-width: 767px)" srcset="{{ asset($slide['mobile'] ?? $slide['desktop']) }}"><img class="ys-hero__photo" src="{{ asset($slide['desktop']) }}" alt="{{ $slide['title'] }}"></picture>
           <div class="ys-hero__shade" aria-hidden="true"></div><div class="ys-hero__content">
-          @if(!empty($slide['eyebrow']))<div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>{{ $slide['eyebrow'] }}</span></div>@endif
+
           <h2 class="ys-hero__title"><span>{{ $slide['title'] }}</span>@if(!empty($slide['subtitle']))<strong>{{ $slide['subtitle'] }}</strong>@endif</h2>
           @if(!empty($slide['description']))<p class="ys-hero__copy">{{ $slide['description'] }}</p>@endif
-          @if(!empty($slide['button']))<a class="ys-hero__cta" href="{{ \App\Services\Shared\Marketing\MarketingPublic::link($slide['destination']) }}"><span>{{ $slide['button'] }}</span><i class="bi bi-arrow-left"></i></a>@endif
+          @if(!empty($slide['button']) && \App\Services\Shared\Marketing\MarketingPublic::destinationAvailable($slide['destination']??''))<a class="ys-hero__cta" href="{{ \App\Services\Shared\Marketing\MarketingPublic::link($slide['destination']) }}"><span>{{ $slide['button'] }}</span><i class="bi bi-arrow-left"></i></a>@endif
           </div><span class="ys-hero__signature" aria-hidden="true">♡</span>
         </article>
       @endforeach
@@ -42,10 +42,12 @@
       </picture>
       <div class="ys-hero__shade" aria-hidden="true"></div>
       <div class="ys-hero__content">
-        <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>SILVER EDIT</span></div>
+
         <h1 class="ys-hero__title"><span>بريق الفضة...</span><strong>أناقة لا تنتهي</strong></h1>
         <p class="ys-hero__copy">اكتشفي القلائد والخواتم والأساور الفضية بتفاصيل راقية تضيء إطلالتكِ.</p>
-        <a class="ys-hero__cta" href="{{ route('front.products', array_filter(['category'=>collect($storeCategories ?? [])->firstWhere('name','الفضيات')['id']??null])) }}" aria-label="اكتشفي الفضيات"><span>اكتشفي الفضيات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @if(\App\Services\Shared\Marketing\MarketingPublic::destinationAvailable('silver'))
+        <a class="ys-hero__cta" href="{{ \App\Services\Shared\Marketing\MarketingPublic::link('silver') }}" aria-label="اكتشفي الفضيات"><span>اكتشفي الفضيات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @endif
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -56,10 +58,12 @@
       </picture>
       <div class="ys-hero__shade" aria-hidden="true"></div>
       <div class="ys-hero__content">
-        <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>GOLDEN TOUCH</span></div>
+
         <h2 class="ys-hero__title"><span>لمسات ذهبية...</span><strong>تليق بكِ</strong></h2>
         <p class="ys-hero__copy">مجموعة من المطليات الذهبية تجمع بين اللمعان الناعم والتصميم الأنيق.</p>
-        <a class="ys-hero__cta" href="{{ route('front.products', array_filter(['category'=>collect($storeCategories ?? [])->firstWhere('name','المطليات')['id']??null])) }}" aria-label="تصفّحي المطليات"><span>تصفّحي المطليات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @if(\App\Services\Shared\Marketing\MarketingPublic::destinationAvailable('plated'))
+        <a class="ys-hero__cta" href="{{ \App\Services\Shared\Marketing\MarketingPublic::link('plated') }}" aria-label="تصفّحي المطليات"><span>تصفّحي المطليات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @endif
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -70,10 +74,12 @@
       </picture>
       <div class="ys-hero__shade" aria-hidden="true"></div>
       <div class="ys-hero__content">
-        <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>TIMELESS MOMENTS</span></div>
+
         <h2 class="ys-hero__title"><span>كل لحظة...</span><strong>تستحق الأناقة</strong></h2>
         <p class="ys-hero__copy">ساعات نسائية أنيقة بتفاصيل ذهبية وفضية تليق بكل مناسبة.</p>
-        <a class="ys-hero__cta" href="{{ route('front.products', array_filter(['category'=>collect($storeCategories ?? [])->firstWhere('name','الساعات')['id']??null])) }}" aria-label="اكتشفي الساعات"><span>اكتشفي الساعات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @if(\App\Services\Shared\Marketing\MarketingPublic::destinationAvailable('watches'))
+        <a class="ys-hero__cta" href="{{ \App\Services\Shared\Marketing\MarketingPublic::link('watches') }}" aria-label="اكتشفي الساعات"><span>اكتشفي الساعات</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @endif
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -84,10 +90,12 @@
       </picture>
       <div class="ys-hero__shade" aria-hidden="true"></div>
       <div class="ys-hero__content">
-        <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>THE SIGNATURE LOOK</span></div>
+
         <h2 class="ys-hero__title"><span>تفاصيل صغيرة...</span><strong>تصنع فرقًا كبيرًا</strong></h2>
         <p class="ys-hero__copy">حقائب أنيقة ونظارات راقية تمنح إطلالتك لمسة لا تُنسى.</p>
+        @if(\App\Services\Shared\Marketing\MarketingPublic::destinationAvailable('all'))
         <a class="ys-hero__cta" href="{{ route('front.products') }}" aria-label="تسوّقي الآن"><span>تسوّقي الآن</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @endif
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>
@@ -98,10 +106,12 @@
       </picture>
       <div class="ys-hero__shade" aria-hidden="true"></div>
       <div class="ys-hero__content">
-        <div class="ys-hero__eyebrow"><span class="ys-hero__star">✦</span><span>THE GIFT EDIT</span></div>
+
         <h2 class="ys-hero__title"><span>لأن أجمل الهدايا...</span><strong>من القلب</strong></h2>
         <p class="ys-hero__copy">أطقم إكسسوارات وهدايا مميزة بتغليف أنيق لكل لحظة تستحق الاحتفال.</p>
+        @if(\App\Services\Shared\Marketing\MarketingPublic::destinationAvailable('all'))
         <a class="ys-hero__cta" href="{{ route('front.products') }}" aria-label="اختاري هديتك"><span>اختاري هديتك</span><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        @endif
       </div>
       <span class="ys-hero__signature" aria-hidden="true">♡</span>
     </article>

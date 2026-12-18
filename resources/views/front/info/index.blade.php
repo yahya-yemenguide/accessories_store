@@ -1,5 +1,5 @@
 @extends('layouts.front')
-@section('title','دار الكردي | معلومات المتجر')
+@section('title',app(\App\Services\Shared\System\StoreIdentity::class)->data()['name'].' | معلومات المتجر')
 @section('content')
 <?php
     $infoIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();

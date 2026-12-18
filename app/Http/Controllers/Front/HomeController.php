@@ -22,9 +22,13 @@ class HomeController extends Controller
         }
         $storeCategories=$catalog->categories(true);
         $products=collect($catalog->products(true));
-        $featured=$products->sortByDesc(fn($p)=>[$p['featured'],$p['id']])->take(12)->values()->all();
+        $prices=app(\App\Services\Front\Catalog\PricePreview::class);
+        $featured=$products->filter(fn($p)=>$p['fresh'])->sortByDesc(fn($p)=>[$p['published_at'],$p['id']])->take(12)->values()->all();
         $royalBestSellers=$products->filter(fn($p)=>$p['sold']>0)->sortByDesc('sold')->take(12)->values()->all();
-        $liveOffers=$marketing->offers();$liveAds=$marketing->ads($request);
+        $featured=$prices->products($featured,$request->user());$royalBestSellers=$prices->products($royalBestSellers,$request->user());
+        $liveOffers=$marketing->offers($products->all(),$storeCategories);
+        $marketing->rememberAvailability($storeCategories,$products->all(),$liveOffers);
+        $liveAds=$marketing->ads($request);
         return response()->view('front.home.index',compact('storeCategories','featured','royalBestSellers','liveOffers','liveAds'))->header('Cache-Control','private, no-store');
     }
 }

@@ -99,6 +99,7 @@ final class CatalogData
                 'featured'=>(bool)$p->is_featured,'main'=>self::image($main?->image_path),
                 'extra'=>$extras->filter(fn($i)=>self::image($i->image_path)!==null)->map(fn($i)=>self::image($i->image_path))->values()->all(),
                 'variants'=>$vs,'qty'=>$available,'sold'=>(int)($bests[$p->id]??0),
+                'published_at'=>\Illuminate\Support\Carbon::parse($p->published_at??$p->created_at??'1970-01-01')->getTimestamp(),
                 'fresh'=>now()->subDays(30)->lte(\Illuminate\Support\Carbon::parse($p->published_at??$p->created_at??'1970-01-01')),
                 'variant'=>implode('، ',array_map(fn($v)=>trim($v['color'].' '.$v['size']),$vs)),
             ];
