@@ -76,12 +76,14 @@
 }
 
 
-/* Account discovery: anchored to the real profile icon on either screen size. */
-.dk-profile-guide[hidden]{display:none!important}
-.dk-profile-guide{position:fixed;z-index:1090;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:12px 14px;border:1px solid #e9cd8f;border-radius:17px;background:linear-gradient(135deg,#4d281a,#21140f);color:#fff4d8;box-shadow:0 12px 35px #321a1466,inset 0 1px 0 #f6e2b080;direction:rtl}
-.dk-profile-guide strong,.dk-profile-guide small{display:block;line-height:1.5}.dk-profile-guide strong{color:#ffe1a2;font-size:14px}.dk-profile-guide small{font-size:11px}
-.dk-profile-guide .dk-guide-arrow{position:absolute;top:-22px;left:var(--dk-tip-arrow,50%);font-size:29px;color:#e9bd63;text-shadow:0 2px 5px #452416;animation:dkProfileGuidePulse 1.3s ease-in-out infinite;transform:translateX(-50%)}
-.dk-profile-guide button{border:0;background:transparent;color:inherit;padding:6px;cursor:pointer}
-@keyframes dkProfileGuidePulse{50%{transform:translate(-50%,-7px);filter:brightness(1.3)}}
-@media(prefers-reduced-motion:reduce){.dk-profile-guide .dk-guide-arrow{animation:none}}
 
+/* Left-to-right visual order, without changing the surrounding RTL header. */
+#siteHeader .mobile-actions{direction:ltr!important;flex-direction:row!important}
+#siteHeader .dk-profile-orb:has(.dk-profile-signal){border-color:#c99245!important;box-shadow:0 0 0 3px #dfad5a42,0 4px 14px #b77e4766,inset 0 1px 2px #fff!important;z-index:4}
+#siteHeader .dk-profile-orb .dk-profile-signal{position:absolute;top:calc(100% - 1px);left:50%;z-index:5;display:flex;flex-direction:column;align-items:center;gap:0;transform:translateX(-50%);white-space:nowrap;pointer-events:auto;direction:rtl}
+#siteHeader .dk-profile-arrow{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff8dc;background:linear-gradient(150deg,#ffe4a0,#a76a28 55%,#62361b);border:1px solid #fce1ab;box-shadow:0 3px 8px #5e301e65;animation:dkGuideBounce 1.7s ease-in-out infinite}
+#siteHeader .mobile-actions .dk-profile-arrow i{font-size:16px!important;line-height:1}
+#siteHeader .dk-profile-caption{display:block;padding:2px 8px;border:1px solid #d7ab69;border-radius:9px;background:linear-gradient(135deg,#48271b,#70401e);color:#ffe5b2;font-size:11px;font-weight:800;line-height:1.5;box-shadow:0 3px 9px #49281645}
+@keyframes dkGuideBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px);filter:brightness(1.2)}}
+@media(max-width:1099.98px){#siteHeader .dk-profile-orb .dk-profile-signal{top:auto;bottom:-5px;left:auto;right:-4px;transform:none}#siteHeader .dk-profile-arrow{width:20px;height:20px}#siteHeader .mobile-actions .dk-profile-arrow i{font-size:13px!important}#siteHeader .dk-profile-caption{display:none}}
+@media(prefers-reduced-motion:reduce){#siteHeader .dk-profile-arrow{animation:none}}

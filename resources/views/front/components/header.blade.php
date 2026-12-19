@@ -1,7 +1,7 @@
 @php
 $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
     $dkCustomer = auth()->check() && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user());
-    $dkAccountUrl = $dkCustomer ? route('front.customer.panel',['section'=>'profile']) : route('front.account');
+    $dkAccountUrl = $dkCustomer ? route('front.customer.panel',['section'=>'overview']) : route('front.account');
     $dkAccountLabel = $dkCustomer ? 'حسابي' : 'تسجيل الدخول';
     if(auth()->check() && in_array(auth()->user()->account_type,['admin','employee'],true)) {
         $dkAccountUrl=route('admin.preview'); $dkAccountLabel='لوحة الإدارة';
@@ -19,7 +19,7 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
             <span class="kurdi-brand__type"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></span>
         </a>
         <nav class="mobile-actions" aria-label="روابط الحساب والتسوق">
-            <a class="header-icon-btn dk-profile-orb" href="{{ $dkAccountUrl }}" aria-label="{{ $dkAccountLabel }}" title="{{ $dkAccountLabel }}"><i class="bi bi-person" aria-hidden="true"></i></a>
+            <a class="header-icon-btn dk-profile-orb" href="{{ $dkAccountUrl }}" aria-label="{{ $dkAccountLabel }}" title="{{ $dkAccountLabel }}"><i class="bi bi-person" aria-hidden="true"></i>@if($dkCustomer && !request()->routeIs('front.customer.panel'))<span class="dk-profile-signal" aria-hidden="true"><span class="dk-profile-arrow"><i class="bi bi-arrow-up"></i></span><span class="dk-profile-caption">حسابكِ هنا</span></span>@endif</a>
             <a class="header-icon-btn cart-btn" href="{{ route('front.cart') }}" aria-label="حقيبة التسوق" title="حقيبة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>
             @if($dkCustomer)
             <button type="button" class="header-icon-btn dkn-trigger" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="dknQuick"><i class="bi bi-bell" aria-hidden="true"></i><span class="dkn-count" hidden></span></button>
@@ -66,13 +66,6 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
     </nav>
     <span class="royal-center-jewel" aria-hidden="true">✦</span>
 </header>
-@if($dkCustomer && request()->is('/') && session()->pull('dar.profile_tip',false))
-<div id="dkProfileGuide" class="dk-profile-guide" hidden role="status">
-  <i class="bi bi-arrow-up-circle-fill dk-guide-arrow" aria-hidden="true"></i>
-  <div><strong>حسابكِ، عالمكِ الخاص ✦</strong><small>تابعي طلباتكِ وعناوينكِ ومحادثاتكِ من هنا</small></div>
-  <button type="button" aria-label="إغلاق التلميح"><i class="bi bi-x-lg"></i></button>
-</div>
-@endif
 <style>{!! file_get_contents(resource_path('css/front/components/royal-navigation.css')) !!}</style>
 <script>{!! file_get_contents(resource_path('js/front/components/royal-navigation.js')) !!}</script>
 
@@ -83,3 +76,5 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
 @include('front.components.notifications')
 @endif
 
+
+<style data-dk-theme-style>{!! file_get_contents(resource_path('css/front/catalog/cart-quick-add.css')) !!}</style>

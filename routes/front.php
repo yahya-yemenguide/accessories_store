@@ -60,6 +60,7 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
 Route::get('/cart',[CartController::class,'index'])->name('front.cart');
 Route::get('/products',[CatalogController::class,'index'])->name('front.products');
 Route::get('/products/{id}/reviews',[\App\Http\Controllers\Front\Engagement\ProductReviewController::class,'state'])->whereNumber('id')->middleware('throttle:90,1');
+Route::get('/products/{id}/cart-options',[CartController::class,'options'])->whereNumber('id')->middleware('throttle:90,1')->name('front.product.cart.options');
 Route::get('/products/{id}',[CatalogController::class,'details'])->whereNumber('id')->name('front.product.details');
 Route::get('/cart/state',[CartController::class,'state'])->name('front.cart.state');
 Route::post('/cart/items',[CartController::class,'change'])->middleware('throttle:90,1')->name('front.cart.change')->block(30,30);

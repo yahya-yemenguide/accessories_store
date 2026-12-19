@@ -15,7 +15,7 @@ final class RequireCustomerAccount
     {
         $section = match($r->route()?->getName()) {
             'front.notifications'=>'notifications','front.checkout'=>'checkout','front.order.success'=>'success',
-            default=>$r->route('section')??'profile',
+            default=>$r->route('section')??'overview',
         };
         if (!$r->user()) return $this->login->guest($r,'customer',$section);
         if ($this->access->staff($r->user())) return redirect()->to($this->access->destination($r->user()));

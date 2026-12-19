@@ -18,7 +18,7 @@
       </div>
       <div class="dk-royal-drawer__seal" aria-hidden="true"><span></span><b>✦</b><span></span></div>
       <nav class="sidebar-nav dk-royal-drawer__nav" aria-label="روابط المتجر">
-        <a class="sidebar-link dk-royal-drawer__link dk-account-cta dk-account-drawer" href="{{ $drawerCustomer ? route('front.customer.panel',['section'=>'profile']) : ($drawerStaff ? route('admin.preview') : route('front.account')) }}" data-nav-section="account"><span class="sidebar-item-icon"><i class="bi bi-person-circle" aria-hidden="true"></i></span><span>{{ $drawerCustomer ? 'حسابي' : ($drawerStaff ? 'لوحة الإدارة' : 'تسجيل الدخول') }}</span><i class="bi bi-stars dk-royal-drawer__arrow" aria-hidden="true"></i></a>
+        <a class="sidebar-link dk-royal-drawer__link dk-account-cta dk-account-drawer" href="{{ $drawerCustomer ? route('front.customer.panel',['section'=>'overview']) : ($drawerStaff ? route('admin.preview') : route('front.account')) }}" data-nav-section="account"><span class="sidebar-item-icon"><i class="bi bi-person-circle" aria-hidden="true"></i></span><span>{{ $drawerCustomer ? 'حسابي' : ($drawerStaff ? 'لوحة الإدارة' : 'تسجيل الدخول') }}</span><i class="bi bi-stars dk-royal-drawer__arrow" aria-hidden="true"></i></a>
         @if($drawerCustomer)
         @foreach([['orders','box-seam','طلباتي'],['favorites','heart','المفضلة']] as $link)
         <a class="sidebar-link dk-royal-drawer__link" href="{{ route('front.customer.panel',['section'=>$link[0]]) }}"><span class="sidebar-item-icon"><i class="bi bi-{{ $link[1] }}"></i></span><span>{{ $link[2] }}</span><i class="bi bi-arrow-up-left dk-royal-drawer__arrow"></i></a>

@@ -145,7 +145,10 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $area=DB::table('delivery_areas')->insertGetId(['region_id'=>$region,'name'=>'Test area','delivery_fee'=>800,'is_active'=>true]);
         [$product,$variant]=$this->product('AREAPRODUCT',$this->category());
         $this->login($customer);
+        $this->getJson('/products/'.$product.'/cart-options')->assertOk()->assertJsonPath('variants.0.id',$variant)->assertJsonPath('variants.0.available',5);
+        $this->getJson('/products/99999999/cart-options')->assertNotFound();
         $this->get('/cart?add='.$product)->assertOk()->assertSee('AREAPRODUCT')->assertSee('dcAddForm');
+        $this->get('/customer/panel')->assertOk()->assertSee('data-dk-stat="orders"',false)->assertSee('data-dkov-count="0"',false);
         $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk()->assertJsonPath('summary.total','20.00');
         $this->postJson('/checkout/quote',['deliveryMethod'=>'delivery','governorate'=>$region,'area'=>$area])->assertOk()->assertJsonPath('fee','800.00')->assertJsonPath('total','820.00');
         $data=['key'=>(string)Str::uuid(),'deliveryMethod'=>'delivery','recipient_name'=>'Customer','recipient_phone'=>'777123456','governorate'=>$region,'city'=>'City','district'=>'District','scheduleMode'=>'asap','payMode'=>'cash','expected_total'=>820];
@@ -156,7 +159,10 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->postJson('/checkout',$data)->assertCreated()->assertJsonPath('redirect',$redirect);
         $this->assertSame(1,DB::table('orders')->count());
         $this->assertDatabaseHas('orders',['area_id'=>$area,'delivery_fee'=>800]);
+        $reference=DB::table('orders')->where('user_id',$customer->id)->value('order_number');
+        $this->get('/customer/panel/overview')->assertOk()->assertSee($reference)->assertSee('data-dk-stat="orders" data-dkov-count="1"',false);
         $this->login($other);
+        $this->get('/customer/panel/overview')->assertOk()->assertDontSee($reference);
         $this->postJson('/checkout/recovery',['key'=>$data['key']])->assertOk()->assertJsonPath('redirect',null);
     }
 

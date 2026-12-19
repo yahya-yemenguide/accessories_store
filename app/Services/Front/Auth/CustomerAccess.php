@@ -17,11 +17,11 @@ final class CustomerAccess
     {
         abort_unless($this->allowed($user),403);
         if (($intended['area']??null)==='customer') {
-            $s=$intended['section']??'profile';
+            $s=$intended['section']??'overview';
             if ($s==='notifications') return route('front.notifications');
             if ($s==='checkout') return route('front.checkout');
             if ($s==='success') return route('front.order.success');
-            if (in_array($s,['profile','orders','favorites','chat','settings'],true)) return route('front.customer.panel',['section'=>$s]);
+            if (in_array($s,['overview','profile','orders','favorites','chat','settings'],true)) return route('front.customer.panel',['section'=>$s]);
         }
         return url('/');
     }

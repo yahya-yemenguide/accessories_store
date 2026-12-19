@@ -24,10 +24,11 @@
     <script>{!! file_get_contents(resource_path('js/front/pwa/pwa-manifest.js')) !!}</script>
     <link rel="apple-touch-icon" href="{{ route('front.identity.icon',['size'=>192,'v'=>\App\Services\Shared\System\StoreIdentity::current()['revision']]) }}">
     <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
+<style>@media(max-width:767.98px){.dk-account-page .dka-dock{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding-inline:5px}.dk-account-page .dka-dock a{min-width:0;font-size:clamp(9px,2.6vw,11px)}.dk-account-page .dka-dock a.is-active .dka-dock-icon{max-width:100%}}</style>
 </head>
 <body class="front-body dk-account-page" data-catalog-url="{{ route('front.products') }}" data-cart-state="{{ route('front.cart.state') }}" data-cart-change="{{ route('front.cart.change') }}" data-cart-url="{{ route('front.cart') }}" data-brand-image="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" data-dk-auth="{{ route('front.account') }}">
 @include('front.components.royal-preloader')
-@php($tabs = ['profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'chat'=>['chat-dots','المحادثات','المحادثات'],'settings'=>['gear','الإعدادات','الإعدادات']])
+@php($tabs = ['overview'=>['grid-1x2-fill','نظرة عامة','الرئيسية'],'profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'chat'=>['chat-dots','المحادثات','الدردشة'],'settings'=>['gear','الإعدادات','الإعدادات']])
 @include('front.components.sidebar')
 <div class="front-page-shell dka-store-shell" id="frontPageShell">
     <div class="front-sticky-shell dka-store-header" id="frontStickyShell">
