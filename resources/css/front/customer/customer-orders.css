@@ -217,3 +217,39 @@
 :is(.is-dark,.dark,[data-theme=dark]) .dko-dialog .dko-proof-form :is(select,textarea){background:#38271f;color:#ffebc9;border-color:#957044}
 @media(max-width:991.98px){.dko-dialog[data-mode=details] .dko-modal-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:767.98px){.dko-dialog .dko-product{grid-template-columns:58px minmax(0,1fr);gap:9px}.dko-dialog .dko-product img{width:58px;height:58px}.dko-dialog .dko-product-price{grid-column:2}.dko-dialog .dko-product-actions{grid-column:1/-1}.dko-dialog .dko-line{gap:8px}.dko-dialog .dko-line b,.dko-dialog .dko-line span{font-size:.82rem}.dko-dialog .dko-proof-form :is(select,textarea){font-size:16px}}
+
+
+/* Compact details — row-based layout, not two unequal independent columns. */
+.dko-dialog[data-mode=details] .dko-compact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch;margin-top:14px}
+.dko-dialog[data-mode=details] .dko-compact-grid>.dko-wide{grid-column:1/-1;min-width:0}
+.dko-compact-grid .dko-panel{margin:0;padding:15px;min-width:0}
+.dko-compact-grid .dko-panel h4{margin:0 0 10px}
+.dko-compact-grid .dko-detail .dko-line{padding:8px 0;gap:9px}
+.dko-compact-grid .dko-compact-card{height:100%}
+.dko-compact-grid .dko-products{gap:10px}
+.dko-compact-grid .dko-products .dko-product{display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:12px}
+.dko-compact-grid .dko-products .dko-product-price{text-align:end}
+.dko-compact-grid .dko-financial-flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.75fr);gap:16px;align-items:center}
+.dko-compact-grid .dko-financial-flow .dko-total{margin:0;min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.dko-compact-grid .dko-actions-row{display:flex;flex-wrap:wrap;gap:9px;margin:0}
+.dko-compact-grid .dko-actions-row>button,.dko-compact-grid .dko-actions-row>a{flex:1 1 165px;min-width:0;width:auto;text-align:center;padding:10px 13px}
+.dko-compact-grid .dko-actions-row>.dko-note{flex:1 1 100%;margin:0}
+.dko-compact-grid .dko-disclosure{height:auto;padding:0}
+.dko-compact-grid .dko-disclosure summary{cursor:pointer;display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:10px;font-weight:700;padding:11px 15px;color:inherit;list-style:none}
+.dko-compact-grid .dko-disclosure summary::-webkit-details-marker{display:none}
+.dko-compact-grid .dko-disclosure summary::after{content:'+';font-size:1.2rem;color:#aa7a37;line-height:1}
+.dko-compact-grid .dko-disclosure[open] summary::after{content:'−'}
+.dko-compact-grid .dko-disclosure-body{padding:0 15px 13px}
+.dko-dialog[data-mode=details] .dko-signature{margin-bottom:0;padding-block:15px}
+.dko-dialog[data-mode=details] .dko-signature-text>p{margin-bottom:8px}
+.dko-dialog .dko-cancel-note{overflow-wrap:anywhere}
+@media(max-width:767.98px){
+ .dko-dialog[data-mode=details] .dko-compact-grid{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+ .dko-compact-grid .dko-panel{padding:12px}.dko-compact-grid .dko-disclosure{padding:0}
+ .dko-compact-grid .dko-financial-flow{grid-template-columns:minmax(0,1fr);gap:9px}
+ .dko-compact-grid .dko-financial-flow .dko-total{min-height:60px}
+ .dko-compact-grid .dko-products .dko-product{grid-template-columns:55px minmax(0,1fr);gap:8px;align-items:start}
+ .dko-compact-grid .dko-products .dko-product-price{grid-column:2;text-align:start}
+ .dko-compact-grid .dko-actions-row>button,.dko-compact-grid .dko-actions-row>a{flex:1 1 120px;font-size:.8rem}
+ .dko-dialog[data-mode=details] .dko-signature{padding-block:12px}
+}

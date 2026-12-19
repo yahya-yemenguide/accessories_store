@@ -1,83 +1,93 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تقرير الطلب {{ $order['reference'] }} | {{ $identity['name'] }}</title>
-<style>{!! file_get_contents(resource_path('css/front/customer/customer-invoice.css')) !!}
-.report-notice{font-size:11px;color:#805b36;text-align:center;margin:9px 0}
-.report-box{border:1px solid #c7a36a;background:#fff9eea6;border-radius:12px;padding:12px;min-width:0}
-.report-box h3{border-bottom:1px solid #d6ba87;padding-bottom:7px}
-.report-box .field{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px}
-.report-box .field dd{text-align:end}
-.report-total{background:linear-gradient(135deg,#f8e9c6,#d9b477);border:1px solid #b58b4a;border-radius:8px;padding:9px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
-.report-total strong{font-size:19px;color:#55301e}
-.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;align-items:start}
-.report-stack{display:grid;gap:12px;min-width:0}
-.report-table{margin:10px 0 14px}
-.report-table tr{break-inside:avoid}
-.report-table td{overflow-wrap:anywhere}
-.report-table th:first-child,.report-table td:first-child{width:36%}
-.report-table th:nth-child(2){width:10%}
-.report-table td:nth-child(5),.report-table th:nth-child(5){width:20%}
-@media screen and (max-width:650px){.report-grid{grid-template-columns:1fr}.report-table{font-size:10px}.report-box{padding:10px}.group+.group{border:1px solid #c7a36a;padding:10px}}
-/* Long reports flow over A4 pages, with margins on EVERY printed page. */
-@page{size:A4 portrait;margin:12mm 13mm}
-@media print{html,body{width:auto!important;background:white!important}.paper{display:block!important;width:auto!important;min-height:0!important;padding:0!important;background:white!important;border:0!important}.ornament{display:none}body::before{content:'';position:fixed;inset:-5mm;border:1px solid #c7a36a;outline:1px solid #e5d0ad;outline-offset:2px;pointer-events:none}.watermark{position:fixed;opacity:.04}.mast{border:2px solid #c7a36a;padding:10px;border-radius:10px}.report-grid{display:block}.report-stack{display:block}.report-box{margin-bottom:10px;break-inside:auto}.report-box h3{break-after:avoid}.report-box .field{break-inside:avoid}.report-table{font-size:11px}.paper>.footer{margin-top:14px}.report-notice{break-inside:avoid}}
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ملخص الطلب {{ $order['reference'] }} | {{ $identity['name'] }}</title>
+<style>
+/* Independent print stylesheet: no invoice min-height or stacked print grids. */
+*{box-sizing:border-box}html{font-family:Tahoma,Arial,sans-serif;color:#482a1b;background:#eee4d7;font-size:13px;line-height:1.55}body{margin:0}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(14px,calc((100vw - 190mm)/2));background:#48271b;color:#ffecc7}
+.toolbar button{font:inherit;font-weight:bold;border:1px solid #c39b60;border-radius:9px;padding:8px 18px;background:linear-gradient(140deg,#fff2c7,#dfb77a);color:#47271b;cursor:pointer}
+.sheet{position:relative;isolation:isolate;width:210mm;max-width:calc(100% - 16px);margin:16px auto;padding:12mm 13mm;background:#fffefa;border:1px solid #d3b37b;box-shadow:0 12px 35px #55321a1a;overflow-wrap:anywhere}
+.report-mast{display:flex;align-items:center;gap:13px;border-bottom:2px solid #c69c5e;padding:0 0 9px;margin-bottom:12px}
+.report-mast img{width:62px;height:62px;object-fit:contain;flex:none}
+.brand{flex:1;min-width:0}.brand h1{margin:0;font-size:23px;line-height:1.25;color:#4b2a1b}.brand p{margin:3px 0 0;font-size:11px;color:#916a36}
+.report-title{text-align:left;flex:0 1 auto}.report-title h2{font-size:16px;margin:0;color:#93632e}.report-title p{font-size:10px;color:#755a41;margin:3px 0 0}
+.order-strip{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:8px 11px;border:1px solid #ddc59c;border-radius:9px;background:#fbf4e6;margin-bottom:10px;font-size:11px}
+.order-strip div{min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}.order-strip strong{font-size:12px}.label{color:#805e3c;font-size:11px;font-weight:normal}
+.badge{border:1px solid #c9a36c;border-radius:12px;padding:3px 8px;color:#6a492c;font-weight:bold;background:#fffaf0;max-width:100%}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;margin:10px 0}
+.box{min-width:0;border:1px solid #d9bc8b;border-radius:9px;padding:9px 11px;background:#fffaf1}
+.box h3,.items-title{font-size:13px;margin:0 0 6px;color:#8a5e2c;font-weight:bold}.box h3{padding-bottom:5px;border-bottom:1px solid #e2cda8}
+.box dl,.financial dl{margin:0}.field{display:grid;grid-template-columns:minmax(72px,.8fr) minmax(0,1.25fr);gap:7px;padding:3px 0;align-items:baseline}
+.field dt{font-size:11px;color:#805e3c}.field dd{font-weight:600;margin:0;min-width:0;text-align:left;font-size:12px;overflow-wrap:anywhere}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;overflow-wrap:anywhere}.wide-note{font-size:11px;color:#705335;padding:5px 0;margin:5px 0}
+.items-title{margin-top:12px}.items{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.items th{padding:7px 5px;background:#efe2c9;color:#553321;font-weight:bold;font-size:11px;border-block:1px solid #c8a46f}
+.items td{padding:7px 5px;border-bottom:1px solid #e3d2b8;text-align:center;vertical-align:middle}
+.items th:first-child,.items td:first-child{text-align:right;width:44%}.items th:nth-child(2){width:11%}.items th:last-child{width:24%}.items small{display:block;color:#876b49;font-size:10px}
+.items tr{break-inside:avoid;page-break-inside:avoid}.items thead{display:table-header-group}
+.financial{width:100%;max-width:88mm;margin:10px 0 0 auto;padding:9px 11px;border:1px solid #d8ba85;border-radius:9px;background:#fffaf0}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:6px;padding:7px 9px;border:1px solid #bd914d;border-radius:7px;background:linear-gradient(125deg,#f9eaca,#e1bb7b);font-weight:bold}
+.total strong{font-size:18px;color:#4d2b1a}.footer{margin-top:12px;padding-top:6px;text-align:center;border-top:1px solid #d0ae74;color:#896339;font-size:10px}
+.watermark{position:absolute;inset:0;margin:auto;width:38%;height:auto;max-height:45%;object-fit:contain;opacity:.035;z-index:-1;pointer-events:none}
+.return-summary{margin:9px 0 0}.return-summary .field{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+@media screen and (max-width:650px){.sheet{padding:16px 12px;margin:8px auto}.report-mast{gap:9px;flex-wrap:wrap}.report-mast img{width:48px;height:48px}.brand h1{font-size:18px}.report-title{flex:1 0 100%;text-align:right}.info-grid{grid-template-columns:1fr}.items{font-size:11px}.items th{font-size:10px}.items th,.items td{padding:6px 3px}.financial{max-width:none}.toolbar button{padding:7px 10px}}
+@page{size:A4 portrait;margin:11mm 12mm}
+@media print{
+ html,body{width:auto;height:auto;min-height:0;background:#fff;margin:0;padding:0;font-size:11pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .toolbar{display:none!important}.sheet{display:block;width:auto;max-width:none;min-height:0;height:auto;overflow:visible;margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+ .report-mast{padding-bottom:7px;margin-bottom:9px;break-inside:avoid}.report-mast img{width:52px;height:52px}.brand h1{font-size:21px}
+ .order-strip{padding:6px 9px;margin-bottom:8px;break-inside:avoid}
+ /* Keep the short columns side by side on paper as well as on desktop. */
+ .info-grid{display:flex;gap:9px;align-items:flex-start;margin:8px 0}.info-grid>.box{flex:1 1 0;min-width:0}
+ .box,.financial{padding:7px 9px}.box h3,.items-title{break-after:avoid}.field{padding:2px 0;break-inside:avoid}.field dd{font-size:11px}
+ .items th,.items td{padding:6px 4px}.items-title{margin-top:10px}.items tr{break-inside:avoid}
+ .financial{break-inside:avoid;page-break-inside:avoid;margin-top:8px}.total{padding:6px 9px}.footer{margin-top:8px;break-inside:avoid}
+ .watermark{position:fixed;opacity:.035}
+}
 </style></head><body>
 @php
 $darDigits=app(\App\Services\Front\Customer\CustomerPreferences::class)->get((int)auth()->id())['digits'];
 $digits=fn($n)=>$darDigits==='arab'?strtr((string)$n,['0'=>'٠','1'=>'١','2'=>'٢','3'=>'٣','4'=>'٤','5'=>'٥','6'=>'٦','7'=>'٧','8'=>'٨','9'=>'٩',','=>'٬','.'=>'٫']):(string)$n;
-$money=fn($v)=>$digits(number_format((float)$v,2)).' ر.ي';
+$money=fn($v)=>$digits(number_format((float)$v, round((float)$v,2)===(float)(int)$v?0:2)).' ر.ي';
 $method=$order['method']==='cash'?'الدفع عند الاستلام':'التحويل الإلكتروني';
-$delivery=$order['delivery']==='pickup'?'الاستلام من المتجر':'التوصيل إلى العنوان';
-$payments=collect($order['payments']);
-$payment=$payments->first(fn($p)=>!$p->return_request_id);
+$pickup=$order['delivery']==='pickup';
+$delivery=$pickup?'الاستلام من المتجر':'التوصيل إلى العنوان';
+$location=$pickup?($order['pickup']??null):($order['address']??null);
+$payment=collect($order['payments'])->first(fn($p)=>!$p->return_request_id);
 $refunded=collect($order['refunds'])->where('state','completed')->sum('amount');
+$hasDiscount=(float)$order['discount']>0;
+$recipientFields=array_filter(['الاسم'=>$order['recipient'],'الهاتف'=>$order['phone'],'طريقة الاستلام'=>$delivery,($pickup?'مكان الاستلام':'العنوان')=>$location,($order['appointment']?'الموعد المؤكد':'الموعد المطلوب')=>$order['appointment']?:$order['requested'],'ملاحظات الطلب'=>$order['notes']],fn($v)=>$v!==null&&trim((string)$v)!=='');
+$paymentFields=['طريقة الدفع'=>$method,'حالة الدفع'=>$order['payment_label']];
+if($payment && $payment->wallet_name_snapshot)$paymentFields['المحفظة']=$payment->wallet_name_snapshot;
+if($payment && $payment->transfer_reference)$paymentFields['مرجع الحوالة']=$payment->transfer_reference;
+if($payment && $payment->rejection_reason)$paymentFields['سبب الرفض']=$payment->rejection_reason;
 @endphp
-<header class="toolbar"><span>معاينة تقرير الطلب</span><button type="button" onclick="window.print()">طباعة / حفظ PDF</button></header>
-<main class="paper">
-<svg class="ornament" viewBox="0 0 794 1123" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ivory" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#f4e4c4"/><stop offset=".23" stop-color="#fffcf6"/><stop offset=".78" stop-color="#fffdf8"/><stop offset="1" stop-color="#eed8ad"/></linearGradient><linearGradient id="gold"><stop stop-color="#91612d"/><stop offset=".5" stop-color="#e7c481"/><stop offset="1" stop-color="#ac793b"/></linearGradient><g id="corner" fill="none" stroke="url(#gold)"><path d="M12 125V12H125 M20 100V20H100" stroke-width="1.4"/><path d="M25 83Q25 25 83 25Q48 31 38 52Q31 70 47 67Q63 61 48 48Q39 40 30 48 M25 95Q46 40 95 25 M25 58Q52 58 58 25" stroke-width="1.2"/><path d="M32 32l8 8-8 8-8-8z" fill="#d2ac6a"/></g></defs><rect width="794" height="1123" fill="url(#ivory)"/><rect x="12" y="12" width="770" height="1099" fill="none" stroke="#c7a36a" stroke-width=".8"/><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#e3cda7" stroke-width=".6"/><use href="#corner"/><use href="#corner" transform="translate(794 0) scale(-1 1)"/><use href="#corner" transform="translate(0 1123) scale(1 -1)"/><use href="#corner" transform="translate(794 1123) scale(-1 -1)"/></svg>
-
+<header class="toolbar"><span>معاينة التقرير</span><button type="button" onclick="window.print()">طباعة / حفظ PDF</button></header>
+<main class="sheet">
 <img class="watermark" src="{{ $identity['mark'] }}" alt="" aria-hidden="true">
-<header class="mast"><img src="{{ $identity['mark'] }}" alt="شعار {{ $identity['name'] }}"><h1>{{ $identity['name'] }}</h1><p>{{ $identity['subtitle'] }}</p><h2>تقرير تفاصيل الطلب</h2></header>
-<p class="report-notice">ملخص محدث للطلب • ليس فاتورة ضريبية أو إثباتًا للسداد</p>
-<div class="report-grid">
-<section class="group report-box"><h3>بيانات الطلب</h3><dl>
-@foreach(['رقم الطلب'=>$order['reference'],'تاريخ التسجيل'=>$order['created'],'حالة الطلب'=>$order['state_label'],'تاريخ إصدار التقرير'=>now()->timezone('Asia/Aden')->format('Y-m-d H:i'),'حالة الدفع'=>$order['payment_label']] as $label=>$value)
-<div class="field"><dt>{{ $label }}</dt><dd>{{ $value ?? '—' }}</dd></div>
-@endforeach
-@if($order['reason'])<div class="field"><dt>سبب الإلغاء</dt><dd>{{ $order['reason'] }}</dd></div>@endif
+<header class="report-mast"><img src="{{ $identity['mark'] }}" alt="شعار {{ $identity['name'] }}"><div class="brand"><h1>{{ $identity['name'] }}</h1>@if(!empty($identity['subtitle']))<p>{{ $identity['subtitle'] }}</p>@endif</div><div class="report-title"><h2>تقرير تفاصيل الطلب</h2><p>ليس فاتورة أو إثبات سداد</p></div></header>
+<div class="order-strip"><div><span class="label">رقم الطلب</span><strong class="ltr">{{ $order['reference'] }}</strong></div><div><span class="label">تاريخ الطلب</span><strong class="ltr">{{ $order['created'] }}</strong></div><span class="badge">{{ $order['state_label'] }}</span></div>
+@if($order['reason'])<p class="wide-note"><strong>سبب الإلغاء:</strong> {{ $order['reason'] }}</p>@endif
+<div class="info-grid">
+<section class="box"><h3>المستلمة والاستلام</h3><dl>
+@foreach($recipientFields as $label=>$value)<div class="field"><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach
 </dl></section>
-<section class="group report-box"><h3>المستلمة والتوصيل</h3><dl>
-@foreach(['الاسم'=>$order['recipient'],'الهاتف'=>$order['phone'],'طريقة الاستلام'=>$delivery,'العنوان / الاستلام'=>$order['address'] ?: $order['pickup'],'الموعد المفضل'=>$order['requested'] ?: 'في أقرب وقت','الموعد المؤكد'=>$order['appointment'],'ملاحظات الطلب'=>$order['notes']] as $label=>$value)
-<div class="field"><dt>{{ $label }}</dt><dd>{{ $value ?: '—' }}</dd></div>
-@endforeach
+<section class="box"><h3>الدفع</h3><dl>
+@foreach($paymentFields as $label=>$value)<div class="field"><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach
 </dl></section>
 </div>
-<h3 class="products-title">المنتجات</h3>
-<table class="products report-table"><thead><tr><th scope="col">المنتج</th><th scope="col">الكمية</th><th scope="col">سعر الوحدة</th><th scope="col">الخصم</th><th scope="col">المجموع</th></tr></thead><tbody>
+<h3 class="items-title">المنتجات</h3>
+<table class="items"><thead><tr><th scope="col">المنتج</th><th scope="col">الكمية</th><th scope="col">سعر الوحدة</th>@if($hasDiscount)<th scope="col">الخصم</th>@endif<th scope="col">المجموع</th></tr></thead><tbody>
 @forelse($order['items'] as $i)
-<tr><td>{{ $i['name'] }} @if($i['option'])<small class="muted">{{ $i['option'] }}</small>@endif</td><td>{{ $digits($i['quantity']) }}</td><td>{{ $money($i['price']) }}</td><td>{{ $money(max(0,round($i['price']*$i['quantity']-$i['total'],2))) }}</td><td>{{ $money($i['total']) }}</td></tr>
-@empty<tr><td colspan="5">لا توجد تفاصيل منتجات.</td></tr>@endforelse
+<tr><td>{{ $i['name'] }}@if($i['option'])<small>{{ $i['option'] }}</small>@endif</td><td>{{ $digits($i['quantity']) }}</td><td>{{ $money($i['price']) }}</td>@if($hasDiscount)<td>{{ $money(max(0,round($i['price']*$i['quantity']-$i['total'],2))) }}</td>@endif<td>{{ $money($i['total']) }}</td></tr>
+@empty<tr><td colspan="{{ $hasDiscount?5:4 }}">لا توجد تفاصيل منتجات.</td></tr>@endforelse
 </tbody></table>
-<div class="report-grid">
-<div class="report-stack">
-<section class="group report-box"><h3>ملخص الحساب</h3><dl>
-@foreach(['قيمة المنتجات قبل الخصم'=>$order['subtotal'],'توفير العروض'=>$order['discount'],'قيمة المنتجات بعد الخصم'=>$order['subtotal']-$order['discount'],'رسوم التوصيل'=>$order['fee']] as $label=>$value)
-<div class="field"><dt>{{ $label }}</dt><dd>{{ $money($value) }}</dd></div>
-@endforeach
-@if($refunded > 0)<div class="field"><dt>المسترد فعليًا</dt><dd>{{ $money($refunded) }}</dd></div>@endif
-</dl><div class="report-total"><span>إجمالي الطلب الأصلي</span><strong>{{ $money($order['total']) }}</strong></div></section>
-@if(count($order['invoices']))<section class="group report-box"><h3>الفواتير الرسمية المرتبطة</h3><dl>@foreach($order['invoices'] as $i)<div class="field"><dt>{{ $i->invoice_number }}</dt><dd>{{ $money($i->grand_total) }}</dd></div>@endforeach</dl></section>@endif
-</div>
-<div class="report-stack"><section class="group report-box"><h3>متابعة الدفع</h3><dl>
-<div class="field"><dt>طريقة الدفع</dt><dd>{{ $method }}</dd></div>
-<div class="field"><dt>حالة الدفع</dt><dd>{{ $order['payment_label'] }}</dd></div>
-@if($payment && $payment->wallet_name_snapshot)<div class="field"><dt>المحفظة</dt><dd>{{ $payment->wallet_name_snapshot }}</dd></div>@endif
-@if($payment && $payment->transfer_reference)<div class="field"><dt>مرجع الحوالة</dt><dd>{{ $payment->transfer_reference }}</dd></div>@endif
-@foreach($payments as $p)<div class="field"><dt>{{ $p->state_label }}</dt><dd>{{ $money($p->amount) }}</dd></div>@if($p->rejection_reason)<div class="field"><dt>سبب الرفض</dt><dd>{{ $p->rejection_reason }}</dd></div>@endif @endforeach
-</dl></section>
-@if(count($order['refunds']))<section class="group report-box"><h3>الاسترداد</h3><dl>@foreach($order['refunds'] as $r)<div class="field"><dt>{{ $r->refund_number }} • {{ $r->state_label }}</dt><dd>{{ $money($r->amount) }}</dd></div>@endforeach</dl></section>@endif
-</div></div>
-@if(count($order['history']))<section class="group report-box"><h3>تحديثات الطلب</h3><dl>@foreach($order['history'] as $h)<div class="field"><dt>{{ $h->label }}</dt><dd>{{ $h->created_at }}</dd></div>@endforeach</dl></section>@endif
-@if(count($order['returns']))<section class="group report-box"><h3>الاستبدال والاسترجاع</h3><dl>@foreach($order['returns'] as $r)<div class="field"><dt>{{ $r->return_number }} • {{ $r->product_name }} ({{ $digits($r->quantity) }})</dt><dd>{{ $r->state_label }} — {{ $r->type==='exchange'?'استبدال':'استرجاع' }}</dd></div>@endforeach</dl></section>@endif
-<footer class="footer"><strong>شكرًا لاختياركِ {{ $identity['name'] }}</strong></footer>
+<section class="financial" aria-label="ملخص الحساب"><dl>
+@if($hasDiscount || (float)$order['fee']>0)<div class="field"><dt>قيمة المنتجات</dt><dd>{{ $money($order['subtotal']) }}</dd></div>@endif
+@if($hasDiscount)<div class="field"><dt>خصم العروض</dt><dd>{{ $money($order['discount']) }}</dd></div>@endif
+@if(!$pickup || (float)$order['fee']>0)<div class="field"><dt>التوصيل</dt><dd>{{ (float)$order['fee']===0.0?'مجاني':$money($order['fee']) }}</dd></div>@endif
+@if($refunded>0)<div class="field"><dt>المبلغ المسترد</dt><dd>{{ $money($refunded) }}</dd></div>@endif
+</dl><div class="total"><span>{{ $refunded>0?'إجمالي الطلب الأصلي':'إجمالي الطلب' }}</span><strong>{{ $money($order['total']) }}</strong></div></section>
+<footer class="footer">شكرًا لاختياركِ {{ $identity['name'] }}</footer>
 </main></body></html>
