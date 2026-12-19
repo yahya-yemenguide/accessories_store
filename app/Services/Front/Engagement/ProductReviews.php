@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Front\Auth\CustomerAccess;
 use App\Services\Shared\Engagement\{Media,ReviewThread};
 use App\Services\Shared\Sales\SalesRules;
+use App\Services\Shared\System\StoreIdentity;
 use Illuminate\Support\Facades\{DB,Storage};
 
 final class ProductReviews
@@ -84,7 +85,7 @@ final class ProductReviews
         $authors=DB::table('users')->whereIn('id',$rows->getCollection()->pluck('user_id'))->get(['id','name','account_type'])->keyBy('id');
         $items=$rows->getCollection()->map(function($v)use($authors,$likes,$counts,$mine,$permission,$user,$depth){
             $author=$authors->get($v->user_id);$staff=in_array($author?->account_type,['admin','employee'],true);
-            return ['id'=>(string)$v->id,'name'=>$staff?'دار الكردي':($author?->name?:'عميلة'),
+            return ['id'=>(string)$v->id,'name'=>$staff?StoreIdentity::current()['name']:($author?->name?:'عميلة'),
                 'staff'=>$staff,'stars'=>$v->parent_id?null:(int)$v->rating,'text'=>$v->body,'created'=>$v->created_at,
                 'photo'=>$v->image_path?url('/engagement/reviews/image/'.$v->id):null,
                 'likes'=>(int)($likes[$v->id]??0),'liked'=>in_array((string)$v->id,$mine,true),

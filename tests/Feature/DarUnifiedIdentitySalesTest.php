@@ -18,7 +18,8 @@ final class DarUnifiedIdentitySalesTest extends TestCase
     protected function setUp():void
     {
         parent::setUp();
-        $sqlite=config('database.default')==='sqlite'&&config('database.connections.sqlite.database')===':memory:';
+        $sqlite=config('database.default')==='sqlite'&&config('database.connections.sqlite.database')===':memory:'
+            &&empty(config('database.connections.sqlite.url'));
         // MySQL is only destructive in the dedicated disposable CI database.
         $mysql=config('database.default')==='mysql'&&config('database.connections.mysql.database')==='dar_ci_test'
             &&config('database.connections.mysql.host')==='127.0.0.1'&&getenv('DAR_MYSQL_CI')==='1'
@@ -33,12 +34,12 @@ final class DarUnifiedIdentitySalesTest extends TestCase
 
     private function owner():User
     {
-        return $this->staff((int)DB::table('roles')->where('code','owner')->value('id'),'owner');
+        return $this->staff((int)DB::table('roles')->where('code','owner')->value('id'),'owner','admin');
     }
-    private function staff(int $role,string $suffix):User
+    private function staff(int $role,string $suffix,string $type='employee'):User
     {
         $u=(new User)->forceFill(['name'=>'Test staff','email'=>$suffix.'@example.invalid','username'=>$suffix,
-            'password'=>Hash::make('Local-only-test!'),'account_type'=>'admin','role_id'=>$role,
+            'password'=>Hash::make('Local-only-test!'),'account_type'=>$type,'role_id'=>$role,
             'status_id'=>$this->rules->id('accounts','active'),'email_verified_at'=>now(),'must_change_password'=>false]);
         $u->save();return $u;
     }
@@ -48,7 +49,7 @@ final class DarUnifiedIdentitySalesTest extends TestCase
     }
     private function product(string $key,int $category,int $stock=5,int $limit=0):array
     {
-        $id=DB::table('products')->insertGetId(['category_id'=>$category,'name'=>$key,'slug'=>strtolower($key),'sku'=>$key,
+        $id=DB::table('products')->insertGetId(['category_id'=>$category,'name'=>$key,'slug'=>strtolower($key),'sku'=>$key,'description'=>'Integration test product '.$key,
             'cost_price'=>10,'selling_price'=>20,'low_stock_threshold'=>$limit,'status_id'=>$this->rules->id('products','active'),'is_visible'=>true,'published_at'=>now(),'created_at'=>now()]);
         $v=DB::table('product_variants')->insertGetId(['product_id'=>$id,'color_id'=>DB::table('colors')->where('code','none')->value('id'),
             'size_id'=>DB::table('sizes')->where('code','none')->value('id'),'sku'=>'V-'.$key,'stock_quantity'=>$stock,
@@ -80,6 +81,42 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->get('/cart')->assertOk()->assertSee('منصة نجمة الاختبار')->assertSee($saved['mark'],false);
     }
 
+    public function test_existing_product_review_replies_follow_identity_changes():void
+    {
+        $owner=$this->owner();
+        $role=DB::table('roles')->insertGetId(['name'=>'Review employee','code'=>'review-employee','status_id'=>$this->rules->id('roles','active')]);
+        $employee=$this->staff($role,'employee');
+        $customer=app(AccountService::class)->newCustomer('Customer name','review@example.invalid',Hash::make('Local-only-test!'));
+        [$product]=$this->product('REVIEW',$this->category());
+        $published=$this->rules->id('reviews','published');
+        $root=DB::table('reviews')->insertGetId([
+            'user_id'=>$customer->id,'product_id'=>$product,'review_type'=>'product',
+            'rating'=>5,'body'=>'Customer review','status_id'=>$published,'created_at'=>now(),
+        ]);
+        foreach([$owner,$employee,$customer] as $author){
+            DB::table('reviews')->insert([
+                'user_id'=>$author->id,'product_id'=>$product,'parent_id'=>$root,'review_type'=>'reply',
+                'body'=>'Existing reply','status_id'=>$published,'created_at'=>now(),
+            ]);
+        }
+
+        $this->login($owner);
+        foreach(['المتجر الأول','المتجر الثاني'] as $name){
+            $this->postJson('/admin/system-live/identity',['name'=>$name])
+                ->assertOk()->assertJsonPath('data.name',$name);
+
+            $this->getJson('/products/'.$product.'/reviews')
+                ->assertOk()->assertJsonPath('items.0.name',$customer->name);
+            $this->getJson('/products/'.$product.'/reviews?parent='.$root)
+                ->assertOk()
+                ->assertJsonCount(3,'items')
+                ->assertJsonPath('items.0.name',$name)->assertJsonPath('items.0.staff',true)
+                ->assertJsonPath('items.1.name',$name)->assertJsonPath('items.1.staff',true)
+                ->assertJsonPath('items.2.name',$customer->name)->assertJsonPath('items.2.staff',false);
+        }
+        $this->assertDatabaseHas('reviews',['id'=>$root,'body'=>'Customer review','user_id'=>$customer->id]);
+    }
+
     public function test_dashboard_hides_financial_data_and_resolves_stock_threshold_and_goal():void
     {
         $owner=$this->owner();$cat=$this->category();$this->product('LOW',$cat,2,4);
@@ -98,13 +135,13 @@ final class DarUnifiedIdentitySalesTest extends TestCase
 
     public function test_cash_checkout_delivery_return_and_refund_use_actual_event_dates():void
     {
-        $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','customer@example.invalid',Hash::make('Local-only-test!'));
-        $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
-        $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
-        $this->rules->put('payment.cash_enabled',true,$owner,'Cash','boolean');
         $day=Carbon::parse('2026-12-01 10:00:00','Asia/Aden')->setTimezone(config('app.timezone'));
         $this->travelTo($day);
         try{
+            $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','customer@example.invalid',Hash::make('Local-only-test!'));
+            $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
+            $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
+            $this->rules->put('payment.cash_enabled',true,$owner,'Cash','boolean');
             [$product,$variant]=$this->product('SOLD',$this->category(),5);
             $this->login($customer);
             $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>2])->assertOk();
