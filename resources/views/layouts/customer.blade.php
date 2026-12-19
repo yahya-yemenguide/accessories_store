@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <script>window.DarIdentity = {{ \Illuminate\Support\Js::from(\App\Services\Shared\System\StoreIdentity::current()) }};</script>
-<script>try{document.documentElement.dataset.dkaCompact=localStorage.getItem("dk-account-compact")==="1"?"1":"0"}catch(e){document.documentElement.dataset.dkaCompact="0"}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="csrf-token" content="{{ csrf_token() }}">
+<script>try{document.documentElement.dataset.dkaCompact=localStorage.getItem("dk-account-compact")==="1"?"1":"0"}catch(e){document.documentElement.dataset.dkaCompact="0"}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="icon" href="{{ app(\App\Services\Shared\System\StoreIdentity::class)->data()['icon'] }}">
 <meta name="dar-live-base" content="{{ url('/') }}">
 <script>{!! file_get_contents(resource_path('js/shared/dar-live.js')) !!}</script>
@@ -26,7 +26,7 @@
     <style>{!! file_get_contents(resource_path('css/front/pwa/pwa.css')) !!}</style>
 <style>@media(max-width:767.98px){.dk-account-page .dka-dock{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding-inline:5px}.dk-account-page .dka-dock a{min-width:0;font-size:clamp(9px,2.6vw,11px)}.dk-account-page .dka-dock a.is-active .dka-dock-icon{max-width:100%}}</style>
 </head>
-<body class="front-body dk-account-page" data-catalog-url="{{ route('front.products') }}" data-cart-state="{{ route('front.cart.state') }}" data-cart-change="{{ route('front.cart.change') }}" data-cart-url="{{ route('front.cart') }}" data-brand-image="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" data-dk-auth="{{ route('front.account') }}">
+<body class="front-body dk-account-page {{ $section==='chat' ? 'dk-chat-screen' : '' }}" data-catalog-url="{{ route('front.products') }}" data-cart-state="{{ route('front.cart.state') }}" data-cart-change="{{ route('front.cart.change') }}" data-cart-url="{{ route('front.cart') }}" data-brand-image="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" data-dk-auth="{{ route('front.account') }}">
 @include('front.components.royal-preloader')
 @php($tabs = ['overview'=>['grid-1x2-fill','نظرة عامة','الرئيسية'],'profile'=>['person','الملف الشخصي','حسابي'],'orders'=>['box-seam','طلباتي','طلباتي'],'favorites'=>['heart','المفضلة','المفضلة'],'chat'=>['chat-dots','المحادثات','الدردشة'],'settings'=>['gear','الإعدادات','الإعدادات']])
 @include('front.components.sidebar')

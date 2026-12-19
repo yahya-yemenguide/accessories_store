@@ -19,7 +19,7 @@ $dkIdentity=app(\App\Services\Shared\System\StoreIdentity::class)->data();
             <span class="kurdi-brand__type"><strong>{{ $dkIdentity['name'] }}</strong><small>{{ $dkIdentity['subtitle'] }}</small></span>
         </a>
         <nav class="mobile-actions" aria-label="روابط الحساب والتسوق">
-            <a class="header-icon-btn dk-profile-orb" href="{{ $dkAccountUrl }}" aria-label="{{ $dkAccountLabel }}" title="{{ $dkAccountLabel }}"><i class="bi bi-person" aria-hidden="true"></i>@if($dkCustomer && !request()->routeIs('front.customer.panel'))<span class="dk-profile-signal" aria-hidden="true"><span class="dk-profile-arrow"><i class="bi bi-arrow-up"></i></span><span class="dk-profile-caption">حسابكِ هنا</span></span>@endif</a>
+            <a class="header-icon-btn dk-profile-orb" href="{{ $dkAccountUrl }}" aria-label="{{ $dkAccountLabel }}" title="{{ $dkAccountLabel }}"><i class="bi bi-person" aria-hidden="true"></i>@if($dkCustomer && !request()->routeIs('front.customer.panel','front.checkout','front.order.success'))<span class="dk-profile-signal" aria-hidden="true"><span class="dk-profile-arrow"><i class="bi bi-arrow-up"></i></span><span class="dk-profile-caption">حسابكِ هنا</span></span>@endif</a>
             <a class="header-icon-btn cart-btn" href="{{ route('front.cart') }}" aria-label="حقيبة التسوق" title="حقيبة التسوق"><i class="bi bi-cart3" aria-hidden="true"></i><span class="badge-dot" aria-label="صفر عناصر">0</span></a>
             @if($dkCustomer)
             <button type="button" class="header-icon-btn dkn-trigger" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="dknQuick"><i class="bi bi-bell" aria-hidden="true"></i><span class="dkn-count" hidden></span></button>

@@ -17,17 +17,17 @@ final class ChatPresence
             'user_id'=>$actor->id,
             'last_seen_at'=>$now,
             'typing_conversation_id'=>$typing&&$conversation?$conversation->id:null,
-            'typing_until'=>$typing&&$conversation?$now->copy()->addSeconds(9):null,
+            'typing_until'=>$typing&&$conversation?$now->copy()->addSeconds(7):null,
         ]],['user_id'],['last_seen_at','typing_conversation_id','typing_until']);
     }
 
     private function summarize($rows, ?object $conversation): array
     {
         $now=now();$last=$rows->max('last_seen_at');
-        $online=$last!==null&&Carbon::parse($last)->gte($now->copy()->subSeconds(35));
+        $online=$last!==null&&Carbon::parse($last)->gte($now->copy()->subSeconds(18));
         $typing=$conversation&&$rows->contains(fn($r)=>(int)$r->typing_conversation_id===(int)$conversation->id
             &&$r->typing_until&&Carbon::parse($r->typing_until)->gt($now)
-            &&Carbon::parse($r->last_seen_at)->gte($now->copy()->subSeconds(35)));
+            &&Carbon::parse($r->last_seen_at)->gte($now->copy()->subSeconds(18)));
         return ['online'=>$online,'lastSeen'=>$last?Carbon::parse($last)->toIso8601String():null,'typing'=>(bool)$typing];
     }
 

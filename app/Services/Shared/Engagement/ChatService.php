@@ -43,6 +43,30 @@ final class ChatService
             DB::table('message_user_states')->where('user_id',$u->id)->select('message_id'));
     }
 
+    /** Acknowledge only a visible incoming message belonging to this conversation.
+     * Delivery is not inferred from sending or presence, and read receipts never regress.
+     * Serialize receipt creation with messages and participant state.
+     */
+    public function receipt(User $u,object $c,int $message,bool $staff,bool $read=false):void
+    {
+        DB::transaction(function()use($u,$c,$message,$staff,$read){
+            $locked=$this->conversation($u,(int)$c->id,$staff,true);
+            $incoming=$this->visibleMessages($u,(int)$locked->id)->where('id',$message)
+                ->whereIn('sender_type',$staff?['customer']:['admin','employee','system'])
+                ->whereNull('deleted_for_everyone_at')->exists();
+            if(!$incoming)return;
+            $key=['conversation_id'=>$locked->id,'user_id'=>$u->id];
+            $q=DB::table('conversation_participants')->where($key);
+            $row=(clone $q)->lockForUpdate()->first();
+            $delivered=max((int)($row->last_delivered_message_id??0),$message);
+            $confirmed=max((int)($row->last_confirmed_read_message_id??0),$read?$message:0);
+            $values=['last_delivered_message_id'=>$delivered,'last_confirmed_read_message_id'=>$confirmed?:null,'updated_at'=>now()];
+            if($row){
+                if($delivered>(int)$row->last_delivered_message_id||$confirmed>(int)$row->last_confirmed_read_message_id)$q->update($values);
+            }else DB::table('conversation_participants')->insert($key+$values+['joined_at'=>now()]);
+        },3);
+    }
+
     public function history(User $u,object $c,bool $staff,?int $before=null,int $size=50):array
     {
         $query=$this->visibleMessages($u,(int)$c->id);
@@ -52,14 +76,16 @@ final class ChatService
         $map=$rows->keyBy('id');
         $replyIds=$rows->pluck('reply_to_id')->filter()->diff($rows->pluck('id'))->unique()->values();
         if($replyIds->isNotEmpty())foreach($this->visibleMessages($u,(int)$c->id)->whereIn('id',$replyIds)->get() as $reply)$map->put($reply->id,$reply);
-        $cursor=DB::table('conversation_participants as cp')->join('users as reader','reader.id','=','cp.user_id')->where('cp.conversation_id',$c->id)
-            ->whereIn('reader.account_type',$staff?['customer']:['admin','employee'])->max('cp.last_read_message_id');
-        $items=$rows->map(function($m)use($u,$staff,$map,$cursor){
+        $cursors=DB::table('conversation_participants as cp')->join('users as reader','reader.id','=','cp.user_id')->where('cp.conversation_id',$c->id)
+            ->whereIn('reader.account_type',$staff?['customer']:['admin','employee'])
+            ->selectRaw('MAX(cp.last_delivered_message_id) as delivered, MAX(cp.last_confirmed_read_message_id) as confirmed')->first();
+        $cursor=(int)($cursors->confirmed??0);$delivered=max($cursor,(int)($cursors->delivered??0));
+        $items=$rows->map(function($m)use($u,$staff,$map,$cursor,$delivered){
             $reply=$map->get($m->reply_to_id);
             $deleted=(bool)$m->deleted_for_everyone_at;$mine=$staff?in_array($m->sender_type,['admin','employee','system'],true):$m->sender_id==$u->id;
-            return ['id'=>(string)$m->id,'text'=>$deleted?'':($m->message_body??''),'mine'=>$mine,'read'=>$mine&&$cursor!==null&&(int)$m->id<=(int)$cursor,'owned'=>$m->sender_id==$u->id,'deleted'=>$deleted,'edited'=>(bool)$m->edited_at,'automatic'=>$m->sender_type==='system','createdAt'=>Carbon::parse($m->sent_at)->getTimestamp()*1000,'time'=>Carbon::parse($m->sent_at)->timezone('Asia/Aden')->format('H:i'),'image'=>$deleted?null:($m->attachment_path?url('/engagement/chat/image/'.$m->id):null),'reply'=>$deleted||!$reply||$reply->deleted_for_everyone_at?null:mb_substr($reply->message_body??'صورة',0,160)];
+            return ['id'=>(string)$m->id,'text'=>$deleted?'':($m->message_body??''),'mine'=>$mine,'read'=>$mine&&(int)$m->id<=$cursor,'delivered'=>$mine&&(int)$m->id<=$delivered,'owned'=>$m->sender_id==$u->id,'deleted'=>$deleted,'edited'=>(bool)$m->edited_at,'automatic'=>$m->sender_type==='system','createdAt'=>Carbon::parse($m->sent_at)->getTimestamp()*1000,'time'=>Carbon::parse($m->sent_at)->timezone('Asia/Aden')->format('H:i'),'image'=>$deleted?null:($m->attachment_path?url('/engagement/chat/image/'.$m->id):null),'reply'=>$deleted||!$reply||$reply->deleted_for_everyone_at?null:mb_substr($reply->message_body??'صورة',0,160)];
         })->all();
-        return ['messages'=>$items,'hasMore'=>$hasMore,'before'=>$rows->isNotEmpty()?(string)$rows->first()->id:null];
+        return ['messages'=>$items,'hasMore'=>$hasMore,'before'=>$rows->isNotEmpty()?(string)$rows->first()->id:null,'readThrough'=>(string)$cursor,'deliveredThrough'=>(string)$delivered];
     }
 
     private function lastSender(User $u): \Illuminate\Database\Query\Builder
@@ -157,7 +183,6 @@ final class ChatService
         $image=$this->media->store($d['image']??null,'engagement');if($text===''&&!$image)$this->fail('اكتبي رسالة أو اختاري صورة.');
         $id=DB::table('messages')->insertGetId(['conversation_id'=>$c->id,'sender_id'=>$u->id,'sender_type'=>$staff?$u->account_type:'customer','reply_to_id'=>$reply,'message_type'=>$image?'image':'text','message_body'=>$text?:null,'attachment_path'=>$image,'sent_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
         DB::table('conversations')->where('id',$c->id)->update(['status_id'=>$this->rules->id('conversations',$staff?'open':'pending'),'last_message_at'=>now(),'updated_at'=>now()]);
-        $this->mark($u,$c->id,$id);
         if($staff)$this->notifyCustomer($c,(int)$id);
         if(!$staff&&$this->rules->setting('chat.auto_reply_enabled',false)&&$text!==''){
             $t=DB::table('chat_templates')->where('template_type','quick')->where('is_active',true)->where('trigger_text',$text)->first();
@@ -172,6 +197,9 @@ final class ChatService
             if(isset($d['read_up_to']))$q->where('id','<=',(int)$d['read_up_to']);
             $last=$q->max('id');
             if($act==='read'){
+                $received=$this->visibleMessages($u,(int)$c->id)->whereIn('sender_type',$staff?['customer']:['admin','employee','system'])
+                    ->whereNull('deleted_for_everyone_at')->where('id','<=',(int)$last)->max('id');
+                if($received)$this->receipt($u,$c,(int)$received,$staff,true);
                 if(!$staff&&$last)$this->markCustomerNotices($u,(int)$c->id,(int)$last);
                 // Acknowledgement must not move the participant cursor backwards.
                 $prior=(int)DB::table('conversation_participants')->where('conversation_id',$c->id)->where('user_id',$u->id)->value('last_read_message_id');

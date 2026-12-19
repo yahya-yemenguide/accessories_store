@@ -24,11 +24,18 @@ final class EngagementController extends Controller
         }
         return $this->chat->adminState($r->user(),$options);
     }
+    public function liveChat(Request $r,int $id)
+    {
+        $this->accounts->require($r->user(),'chat.view');
+        $c=$this->chat->conversation($r->user(),$id,true);
+        return response()->json($this->chat->history($r->user(),$c,true)+['id'=>(string)$c->id])->header('Cache-Control','private, no-store');
+    }
     public function presence(Request $r,ChatPresence $presence)
     {
-        $actor=$r->user();$d=$r->validate(['conversation'=>'nullable|integer|min:1','typing'=>'required|boolean']);
+        $actor=$r->user();$d=$r->validate(['conversation'=>'nullable|integer|min:1','typing'=>'required|boolean','delivered_up_to'=>'nullable|integer|min:1']);
         $this->accounts->require($actor,'chat.view',$d['typing']?'chat.reply':null);
         $c=!empty($d['conversation'])?$this->chat->conversation($actor,(int)$d['conversation'],true):null;
+        if($c&&!empty($d['delivered_up_to']))$this->chat->receipt($actor,$c,(int)$d['delivered_up_to'],true);
         $presence->touch($actor,$c,(bool)$d['typing']);
         return response()->json($presence->forStaff($c))->header('Cache-Control','private, no-store');
     }

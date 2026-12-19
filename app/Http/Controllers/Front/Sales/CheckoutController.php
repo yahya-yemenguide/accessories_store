@@ -58,7 +58,7 @@ final class CheckoutController extends Controller
         $unread=(clone $q)->whereNull('read_at')->count();
         $filter=$r->validate(['filter'=>'nullable|in:all,unread,orders,offers,newProducts,messages'])['filter']??'all';
         if($filter==='unread')$q->whereNull('read_at');elseif($filter!=='all')$q->where('data->category',$filter);
-        $rows=$q->orderByDesc('created_at')->orderByDesc('id')->paginate(30);
+        $rows=$q->orderByDesc('created_at')->orderByDesc('id')->paginate($r->boolean('preview')?6:30);
         return response()->json(['unread'=>$unread,'page'=>$rows->currentPage(),'pages'=>$rows->lastPage(),'items'=>$rows->getCollection()->map(fn($n)=>['id'=>$n->id,'data'=>json_decode($n->data,true),'read'=>!!$n->read_at,'created'=>$n->created_at])])->header('Cache-Control','private, no-store');
     }
     public function mark(Request $r){$d=$r->validate(['id'=>'nullable|uuid','all'=>'nullable|boolean']);$q=DB::table('notifications')->where('notifiable_type',\App\Models\User::class)->where('notifiable_id',$r->user()->id)->whereNull('read_at');if(empty($d['all'])){$q->where('id',$d['id']??'');}$q->update(['read_at'=>now(),'updated_at'=>now()]);return response()->json(['ok'=>true]);}

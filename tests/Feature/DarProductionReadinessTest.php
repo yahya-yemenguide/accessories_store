@@ -87,6 +87,36 @@ final class DarProductionReadinessTest extends TestCase
         $this->assertEquals($last,DB::table('conversation_participants')->where('user_id',$a->id)->where('conversation_id',$c->id)->value('last_read_message_id'));
     }
 
+    public function test_chat_delivery_and_read_receipts_are_real_monotonic_and_private():void
+    {
+        $a=$this->customer('receipt-a@example.invalid');$b=$this->customer('receipt-b@example.invalid');
+        $rules=app(SalesRules::class);$chat=app(ChatService::class);
+        $staff=(new User)->forceFill(['name'=>'Staff','email'=>'receipt-staff@example.invalid','username'=>'receipt-staff',
+            'password'=>Hash::make('Local-test-password!'),'account_type'=>'admin','role_id'=>DB::table('roles')->where('code','owner')->value('id'),
+            'status_id'=>$rules->id('accounts','active'),'email_verified_at'=>now(),'must_change_password'=>false]);$staff->save();
+        [$ca,$cb]=DB::transaction(fn()=>[$chat->customerConversation($a,true),$chat->customerConversation($b,true)]);
+        DB::transaction(function()use($chat,$staff,$ca,$cb,$a){$chat->send($staff,$ca,['text'=>'Private A'],true);$chat->send($staff,$cb,['text'=>'Private B'],true);$chat->send($a,$ca,['text'=>'Customer A'],false);});
+        $aid=(int)DB::table('messages')->where('conversation_id',$ca->id)->where('sender_id',$staff->id)->value('id');
+        $bid=(int)DB::table('messages')->where('conversation_id',$cb->id)->value('id');
+        $cid=(int)DB::table('messages')->where('conversation_id',$ca->id)->where('sender_id',$a->id)->value('id');
+        $out=fn()=>collect($chat->history($staff,$ca,true)['messages'])->firstWhere('id',(string)$aid);
+        $this->assertFalse($out()['delivered']);$this->assertFalse($out()['read']);
+        $chat->receipt($a,$ca,$bid,false);
+        $this->assertFalse($out()['delivered']);
+        $chat->receipt($a,$ca,$aid,false);
+        $this->assertTrue($out()['delivered']);$this->assertFalse($out()['read']);
+        $chat->action($a,$ca,['action'=>'read','read_up_to'=>$aid],false);
+        $this->assertTrue($out()['read']);
+        $chat->action($a,$ca,['action'=>'unread'],false);
+        $this->assertTrue($out()['read']);
+        $incoming=fn()=>collect($chat->customerState($a)['messages'])->firstWhere('id',(string)$cid);
+        $this->assertFalse($incoming()['delivered']);
+        $chat->receipt($staff,$ca,$cid,true);
+        $this->assertTrue($incoming()['delivered']);$this->assertFalse($incoming()['read']);
+        $chat->action($staff,$ca,['action'=>'read','read_up_to'=>$cid],true);
+        $this->assertTrue($incoming()['read']);
+    }
+
     public function test_lifecycle_is_opt_in_and_return_policy_is_prospective():void
     {
         $p=app(SalesPolicy::class);

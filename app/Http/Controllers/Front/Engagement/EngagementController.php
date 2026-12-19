@@ -18,11 +18,13 @@ final class EngagementController extends Controller
         abort_unless(app(\App\Services\Front\Auth\CustomerAccess::class)->allowed($u),403);
         return $u;
     }
-    public function chat(Request $r){$u=$this->chatCustomer($r);$d=$r->validate(['before'=>'nullable|integer|min:1']);return $this->chat->customerState($u,isset($d['before'])?(int)$d['before']:null);}
+    public function chat(Request $r){$u=$this->chatCustomer($r);$d=$r->validate(['before'=>'nullable|integer|min:1']);return response()->json($this->chat->customerState($u,isset($d['before'])?(int)$d['before']:null))->header('Cache-Control','private, no-store');}
     public function presence(Request $r,ChatPresence $presence)
     {
-        $u=$this->chatCustomer($r);$d=$r->validate(['typing'=>'required|boolean']);
+        $u=$this->chatCustomer($r);$d=$r->validate(['typing'=>'required|boolean','delivered_up_to'=>'nullable|integer|min:1','conversation'=>'nullable|integer|min:1']);
         $c=$this->chat->customerConversation($u);
+        if(isset($d['conversation']))abort_unless($c&&(int)$c->id===(int)$d['conversation'],404);
+        if($c&&!empty($d['delivered_up_to']))$this->chat->receipt($u,$c,(int)$d['delivered_up_to'],false);
         $presence->touch($u,$c,(bool)$d['typing']);
         return response()->json($presence->forCustomer($c))->header('Cache-Control','private, no-store');
     }

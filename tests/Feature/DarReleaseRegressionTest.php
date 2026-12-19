@@ -29,7 +29,7 @@ final class DarReleaseRegressionTest extends TestCase
             'CREATE TABLE support_tickets (id INTEGER PRIMARY KEY,ticket_number TEXT,sender_name TEXT,sender_phone TEXT,sender_email TEXT,ticket_type TEXT,subject TEXT,message TEXT,status_id INTEGER,created_at TEXT)',
             'CREATE TABLE support_ticket_replies (id INTEGER PRIMARY KEY,ticket_id INTEGER,is_internal_note INTEGER,reply_text TEXT)',
             'CREATE TABLE conversations (id INTEGER PRIMARY KEY,customer_id INTEGER,order_id INTEGER,last_message_at TEXT)',
-            'CREATE TABLE conversation_participants (conversation_id INTEGER,user_id INTEGER,last_read_message_id INTEGER,is_pinned INTEGER,is_archived INTEGER)',
+            'CREATE TABLE conversation_participants (conversation_id INTEGER,user_id INTEGER,last_read_message_id INTEGER,last_delivered_message_id INTEGER,last_confirmed_read_message_id INTEGER,is_pinned INTEGER,is_archived INTEGER)',
             'CREATE TABLE messages (id INTEGER PRIMARY KEY,conversation_id INTEGER,sender_id INTEGER,sender_type TEXT,reply_to_id INTEGER,message_body TEXT,attachment_path TEXT,sent_at TEXT,deleted_for_everyone_at TEXT,edited_at TEXT)',
             'CREATE TABLE message_user_states (user_id INTEGER,message_id INTEGER)',
             'CREATE TABLE chat_templates (id INTEGER PRIMARY KEY,is_active INTEGER,sort_order INTEGER,template_type TEXT,trigger_text TEXT,response_text TEXT)',

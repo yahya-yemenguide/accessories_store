@@ -26,3 +26,43 @@
 .dkc-quick-head:has(button[aria-expanded=false]){margin-bottom:0}
 .dkc-quick-head button[aria-expanded=false] i{transform:rotate(180deg)}
 .dkc-quick-head button i{display:inline-block;transition:transform .2s ease}
+
+
+/* Refined chat room; the customer's mobile conversation becomes a dedicated screen. */
+.dkc-chat-head{min-height:70px;gap:12px;padding:12px 17px;flex:none}
+.dkc-chat-head>div:nth-of-type(2){min-width:0;flex:1}
+.dkc-chat-head h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 4px;font-weight:800}
+.dkc-chat-head .dkc-chat-back{display:none;margin:0}
+.dkc-chat-head .dkc-chat-orders{flex:none;margin-inline-start:auto;display:grid;place-items:center;width:38px;height:38px;padding:0}
+.dkc-chat-logo{position:relative;overflow:visible;border-radius:50%;width:49px;height:49px}
+.dkc-chat-logo img{width:40px;height:40px;border-radius:50%;object-fit:contain}
+.dkc-chat-head[data-online="1"] .dkc-chat-logo::after{content:"";position:absolute;bottom:-1px;right:0;width:13px;height:13px;background:#3ed091;border:2px solid #fff0cf;border-radius:50%;box-shadow:0 0 8px #3ed09145}
+.dkc-chat-head .dk-presence-status[data-typing="1"]{color:#a4f1ba;font-weight:700}
+.dkc-chat-stream{overflow-anchor:none}
+.dkc-chat-messages{gap:11px}
+.dkc-msg{border-radius:15px 4px 15px 15px}
+.dkc-msg.mine{border-radius:4px 15px 15px 15px}
+.dkc-msg p{line-height:1.65}
+.dkc-msg footer{gap:5px}
+.dkc-chat-form textarea{font-size:16px!important;resize:none}
+.dkc-chat-send:disabled{opacity:.58;cursor:wait}
+@media(max-width:767.98px){
+ body.dk-account-page.dk-chat-screen{margin:0!important;padding:0!important;overflow:hidden!important;min-height:0!important;overscroll-behavior:none}
+ .dk-chat-screen .dka-store-header,.dk-chat-screen .dka-dock,.dk-chat-screen .dka-sidebar{display:none!important}
+ .dk-chat-screen .dka-store-shell,.dk-chat-screen .dka-shell,.dk-chat-screen .dka-main{width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
+ .dk-chat-screen .dkc-chat{height:var(--dk-chat-vh,100dvh)!important;min-height:0!important;max-height:none!important;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+ .dk-chat-screen .dkc-chat-head{gap:9px;padding:calc(10px + env(safe-area-inset-top)) 11px 10px;min-height:68px}
+ .dk-chat-screen .dkc-chat-head .dkc-chat-back{display:grid;place-items:center;width:32px;height:36px;flex:0 0 32px;padding:0;border:0;margin:0}
+ .dk-chat-screen .dkc-chat-logo{width:43px;height:43px;flex:0 0 43px}
+ .dk-chat-screen .dkc-chat-logo img{width:35px;height:35px}
+ .dk-chat-screen .dkc-chat-head h1{font-size:14px}
+ .dk-chat-screen .dk-presence-status{font-size:11px;white-space:nowrap;overflow:hidden}
+ .dk-chat-screen .dkc-chat-head .dkc-chat-orders{width:34px;height:34px;font-size:17px}
+ .dk-chat-screen .dkc-chat-stream{flex:1;min-height:0;padding:12px 11px}
+ .dk-chat-screen .dkc-chat-form{flex:none;gap:6px;padding:9px 8px 8px}
+ .dk-chat-screen .dkc-chat-status{flex:none;min-height:env(safe-area-inset-bottom);padding-bottom:env(safe-area-inset-bottom)}
+ .dk-chat-screen .dkc-msg{max-width:89%;min-width:90px;padding:9px 11px 6px}
+ .dk-chat-screen .dkc-chat-messages{gap:10px}
+ .dk-chat-screen .dkc-quick,.dk-chat-screen .dkc-chat-preview,.dk-chat-screen .dkc-chat-reply,.dk-chat-screen .dkc-chat-edit{flex:none}
+ .dk-chat-screen .dkc-chat-emoji{flex:none;max-height:32dvh;overflow:auto}
+}

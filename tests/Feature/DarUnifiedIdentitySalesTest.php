@@ -166,6 +166,25 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->postJson('/checkout/recovery',['key'=>$data['key']])->assertOk()->assertJsonPath('redirect',null);
     }
 
+    public function test_wallet_activation_and_explicit_payment_switch_are_consistent():void
+    {
+        $owner=$this->owner();
+        $rules=$this->rules;
+        $this->assertFalse($rules->choices()['transfer']);
+        $wallet=DB::table('wallets')->insertGetId(['name'=>'Test wallet','code'=>'test-wallet','is_active'=>true,'sort_order'=>0,'created_at'=>now()]);
+        $account=DB::table('wallet_accounts')->insertGetId(['wallet_id'=>$wallet,'account_name'=>'Recipient','account_number'=>'123456789','is_active'=>true,'sort_order'=>0,'created_at'=>now()]);
+        $this->assertTrue($rules->choices()['transfer']);
+        $rules->put('payment.transfer_enabled',false,$owner,'Transfer','boolean');
+        $this->assertFalse($rules->choices()['transfer']);
+        $rules->put('payment.transfer_enabled',true,$owner,'Transfer','boolean');
+        $this->assertTrue($rules->choices()['transfer']);
+        DB::table('wallet_accounts')->where('id',$account)->update(['is_active'=>false]);
+        $this->assertFalse($rules->choices()['transfer']);
+        DB::table('wallet_accounts')->where('id',$account)->update(['is_active'=>true]);
+        DB::table('wallets')->where('id',$wallet)->update(['is_active'=>false]);
+        $this->assertFalse($rules->choices()['transfer']);
+    }
+
     public function test_cash_checkout_delivery_return_and_refund_use_actual_event_dates():void
     {
         $day=Carbon::parse('2026-12-01 10:00:00','Asia/Aden')->setTimezone(config('app.timezone'));

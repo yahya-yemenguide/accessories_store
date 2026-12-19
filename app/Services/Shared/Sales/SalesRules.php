@@ -20,6 +20,7 @@ final class SalesRules
     }
     public function put(string $key,mixed $value,User $actor,string $label,string $type): void {
         DB::table('store_settings')->updateOrInsert(['setting_key'=>$key],['setting_group'=>explode('.',$key)[0],'setting_value'=>json_encode($value,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'value_type'=>$type,'label'=>$label,'is_public'=>true,'updated_by'=>$actor->id,'updated_at'=>now()]);
+        if($key==='payment.transfer_enabled')$this->put('payment.transfer_configured',true,$actor,'تم ضبط التحويل يدويًا','boolean');
     }
     // Work in integer minor units. Only authoritative database prices and fees are used.
     public function minor(mixed $v): int {
@@ -29,15 +30,31 @@ final class SalesRules
     }
     public function amount(int $v): string {return intdiv($v,100).'.'.str_pad((string)($v%100),2,'0',STR_PAD_LEFT);}
     public function reference(string $prefix): string{return $prefix.'-'.now()->format('ymd').'-'.strtoupper(Str::random(12));}
+    /** One authoritative policy for checkout and the financial settings screen.
+     * Older installations seeded transfer=false without an administrator decision.
+     * An explicitly saved switch always wins; a valid active account enables the
+     * legacy default only when an administrator has never configured the switch.
+     */
+    public function paymentModes(?bool $walletReady=null): array {
+        $walletReady??=DB::table('wallet_accounts as a')->join('wallets as w','w.id','=','a.wallet_id')
+            ->where('a.is_active',true)->where('w.is_active',true)->whereNotNull('a.account_name')->where('a.account_name','!=','')
+            ->whereNotNull('a.account_number')->where('a.account_number','!=','')->exists();
+        $row=DB::table('store_settings')->where('setting_key','payment.transfer_enabled')->first(['setting_value','updated_by']);
+        $explicit=(bool)$this->setting('payment.transfer_configured',false)||($row!==null&&$row->updated_by!==null);
+        $configured=$row!==null&&json_decode($row->setting_value,true)===true;
+        $enabled=$explicit?$configured:($configured||$walletReady);
+        return ['cash'=>(bool)$this->setting('payment.cash_enabled',false),'transferEnabled'=>$enabled,'transfer'=>$enabled&&$walletReady,'walletReady'=>$walletReady,'transferConfigured'=>$explicit];
+    }
     public function choices(): array {
         $regions=DB::table('delivery_regions')->where('is_active',true)->orderBy('sort_order')->orderBy('name')->get(['id','name','delivery_fee']);
         $areas=DB::table('delivery_areas')->where('is_active',true)->whereIn('region_id',$regions->pluck('id'))->orderBy('name')->get(['id','region_id','name','delivery_fee']);
-        $wallets=DB::table('wallet_accounts as a')->join('wallets as w','w.id','=','a.wallet_id')->where('a.is_active',true)->where('w.is_active',true)->orderBy('a.sort_order')->get(['a.id','w.name','a.account_name','a.account_number','a.instructions','w.logo']);
+        $wallets=DB::table('wallet_accounts as a')->join('wallets as w','w.id','=','a.wallet_id')->where('a.is_active',true)->where('w.is_active',true)->whereNotNull('a.account_name')->where('a.account_name','!=','')->whereNotNull('a.account_number')->where('a.account_number','!=','')->orderBy('a.sort_order')->get(['a.id','w.name','a.account_name','a.account_number','a.instructions','w.logo']);
         foreach($wallets as $wallet)$wallet->logo_url=$wallet->logo?(str_starts_with($wallet->logo,'wallets/')?app(\App\Services\Shared\Engagement\Media::class)->url($wallet->logo):asset($wallet->logo)):null;
+        $payment=$this->paymentModes($wallets->isNotEmpty());
         return ['regions'=>$regions,'areas'=>$areas,'wallets'=>$wallets,'delivery'=>(bool)$this->setting('delivery.enabled',false)&&$regions->isNotEmpty(),
             'pickup'=>(bool)$this->setting('pickup.enabled',false)&&trim((string)$this->setting('pickup.location',''))!=='',
             'pickup_location'=>(string)$this->setting('pickup.location',''),'custom'=>(bool)$this->setting('delivery.custom_schedule',false),
-            'cash'=>(bool)$this->setting('payment.cash_enabled',false),'transfer'=>(bool)$this->setting('payment.transfer_enabled',false)&&$wallets->isNotEmpty(),
+            'cash'=>$payment['cash'],'transfer'=>$payment['transfer'],
             'fee'=>$this->setting('delivery.flat_fee',null)];
     }
     public function fee(int $regionId,?int $areaId=null): int {
