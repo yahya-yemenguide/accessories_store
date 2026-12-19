@@ -161,7 +161,13 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->assertDatabaseHas('orders',['area_id'=>$area,'delivery_fee'=>800]);
         $reference=DB::table('orders')->where('user_id',$customer->id)->value('order_number');
         $this->get('/customer/panel/overview')->assertOk()->assertSee($reference)->assertSee('data-dk-stat="orders" data-dkov-count="1"',false);
+        $orderId=(int)DB::table('orders')->where('order_number',$reference)->value('id');
+        $this->assertSame(0,DB::table('invoices')->where('order_id',$orderId)->count());
+        $this->getJson('/customer/orders/'.$orderId.'/state')->assertOk()->assertJsonPath('order.reference',$reference);
+        $this->get('/customer/orders/'.$orderId.'/report')->assertOk()->assertSee($reference)->assertSee('AREAPRODUCT')->assertSee('تقرير تفاصيل الطلب')->assertSee('طباعة / حفظ PDF')->assertHeader('X-Robots-Tag','noindex, nofollow');
         $this->login($other);
+        $this->get('/customer/orders/'.$orderId.'/report')->assertNotFound();
+        $this->getJson('/customer/orders/'.$orderId.'/state')->assertNotFound();
         $this->get('/customer/panel/overview')->assertOk()->assertDontSee($reference);
         $this->postJson('/checkout/recovery',['key'=>$data['key']])->assertOk()->assertJsonPath('redirect',null);
     }
@@ -266,3 +272,4 @@ final class DarUnifiedIdentitySalesTest extends TestCase
     }
 
 }
+

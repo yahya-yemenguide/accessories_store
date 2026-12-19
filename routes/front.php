@@ -53,6 +53,8 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::post('/customer/orders/{id}/cancel',[$sales,'cancel'])->whereNumber('id')->middleware('throttle:20,1')->block(60,60);
     Route::post('/customer/orders/{id}/return',[$sales,'returnItem'])->whereNumber('id')->middleware('throttle:20,1')->block(60,60);
     Route::post('/customer/orders/{id}/payment',[$sales,'payment'])->whereNumber('id')->middleware('throttle:10,1')->block(60,60);
+    Route::get('/customer/orders/{id}/state',[$sales,'orderState'])->whereNumber('id')->middleware('throttle:60,1')->name('front.orders.detail');
+    Route::get('/customer/orders/{id}/report',[$sales,'orderReport'])->whereNumber('id')->middleware('throttle:30,1')->name('front.orders.report');
     Route::get('/customer/invoices/{id}',[$sales,'invoice'])->whereNumber('id')->name('front.orders.invoice');
     Route::get('/customer/notifications/state',[$sales,'notifications'])->name('front.notifications.state');
     Route::post('/customer/notifications/read',[$sales,'mark'])->name('front.notifications.read')->middleware('throttle:60,1');
@@ -82,3 +84,4 @@ Route::get('/dk-offline-fonts', function () {
     }
     return response()->json(array_values(array_unique($files)));
 });
+

@@ -187,3 +187,33 @@
   .dko-journey li {grid-template-columns:37px 1fr; align-items:center; justify-items:start; gap:14px; text-align:start; padding:5px 0; font-size:.9rem}
   .dko-journey li::before {top:-5px; inset-inline-start:18px; width:1px; height:11px}
 }
+
+
+/* Restored royal details: scoped to the modal, leaving collection cards intact. */
+.dko-dialog-body .dko-print[hidden],.dko-dialog-top .dko-print[hidden]{display:none!important}
+.dko-dialog[data-mode=details] .dko-modal-grid{grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);align-items:start}
+.dko-dialog .dko-panel,.dko-dialog .dko-product,.dko-dialog .dko-line{min-width:0}
+.dko-dialog .dko-panel h4 i{color:#b18243}
+.dko-dialog .dko-detail{gap:0}
+.dko-dialog .dko-line b{flex:0 1 47%;white-space:normal}
+.dko-dialog .dko-line span{text-align:end;overflow-wrap:anywhere}
+.dko-dialog .dko-product-info{min-width:0;overflow-wrap:anywhere}
+.dko-dialog .dko-product-price{white-space:normal;overflow-wrap:anywhere}
+.dko-dialog .dko-product-actions{grid-column:2/-1;display:flex;justify-content:flex-end}
+.dko-dialog .dko-product-actions button{border:1px solid #bd914e;border-radius:12px;padding:9px 12px;font-size:.8rem;cursor:pointer}
+.dko-dialog .dko-signature h3{direction:ltr;text-align:start;unicode-bidi:isolate}
+.dko-dialog .dko-transfer-reference{margin-top:10px;overflow-wrap:anywhere}
+.dko-dialog .dko-actions-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.dko-dialog .dko-actions-stack>*{width:100%;min-width:0;text-align:center}
+.dko-dialog .dko-proof-form :is(select,textarea){width:100%;min-width:0;padding:11px;border:1px solid #d9b986;border-radius:12px;background:#fffdf8;color:#5d3520;font:inherit}
+.dko-dialog .dko-proof-form textarea{min-height:100px;resize:vertical}
+.dko-dialog .dko-note:empty{display:none}
+:is(.is-dark,.dark,[data-theme=dark]) .dko-dialog{background:#2e2019;border-color:#977044;color:#f5dfbe}
+:is(.is-dark,.dark,[data-theme=dark]) .dko-dialog-body{background:#2e2019}
+:is(.is-dark,.dark,[data-theme=dark]) .dko-dialog :is(.dko-panel,.dko-product){background:linear-gradient(145deg,#4b372c,#30231c);border-color:#927044;box-shadow:0 8px 18px #0002}
+:is(.is-dark,.dark,[data-theme=dark]) .dko-dialog :is(.dko-line span,.dko-product-name,.dko-panel h4,.dko-product b,.dko-note){color:#f5dfbe}
+:is(.is-dark,.dark,[data-theme=dark]) .dko-dialog :is(.dko-line b,.dko-product-meta){color:#e2bc87}
+:is(.is-dark,.dark,[data-theme=dark]) .dko-dialog .dko-line{border-color:#755638}
+:is(.is-dark,.dark,[data-theme=dark]) .dko-dialog .dko-proof-form :is(select,textarea){background:#38271f;color:#ffebc9;border-color:#957044}
+@media(max-width:991.98px){.dko-dialog[data-mode=details] .dko-modal-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:767.98px){.dko-dialog .dko-product{grid-template-columns:58px minmax(0,1fr);gap:9px}.dko-dialog .dko-product img{width:58px;height:58px}.dko-dialog .dko-product-price{grid-column:2}.dko-dialog .dko-product-actions{grid-column:1/-1}.dko-dialog .dko-line{gap:8px}.dko-dialog .dko-line b,.dko-dialog .dko-line span{font-size:.82rem}.dko-dialog .dko-proof-form :is(select,textarea){font-size:16px}}

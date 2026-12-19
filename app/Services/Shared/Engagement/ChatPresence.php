@@ -5,13 +5,14 @@ use App\Models\User;
 use App\Services\Admin\Auth\AdminAccess;
 use App\Services\Front\Auth\CustomerAccess;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{DB,Schema};
 
 /** Temporary chat activity; no message content or user-supplied identity is stored. */
 final class ChatPresence
 {
     public function touch(User $actor, ?object $conversation, bool $typing): void
     {
+        if(!Schema::hasTable('chat_presence'))return;
         $now=now();
         DB::table('chat_presence')->upsert([[
             'user_id'=>$actor->id,
@@ -33,6 +34,7 @@ final class ChatPresence
 
     public function forCustomer(?object $conversation): array
     {
+        if(!Schema::hasTable('chat_presence'))return ['online'=>false,'lastSeen'=>null,'typing'=>false,'available'=>false];
         $rows=DB::table('chat_presence as p')->join('users as u','u.id','=','p.user_id')
             ->whereIn('u.account_type',['admin','employee'])->orderByDesc('p.last_seen_at')->get(['p.*']);
         $users=User::query()->whereIn('id',$rows->pluck('user_id'))->get()->keyBy('id');
@@ -47,9 +49,11 @@ final class ChatPresence
 
     public function forStaff(?object $conversation): array
     {
+        if(!Schema::hasTable('chat_presence'))return ['online'=>false,'lastSeen'=>null,'typing'=>false,'available'=>false];
         if(!$conversation)return $this->summarize(collect(),null);
         $customer=User::query()->find($conversation->customer_id);
         if(!$customer||!app(CustomerAccess::class)->allowed($customer))return $this->summarize(collect(),null);
         return $this->summarize(DB::table('chat_presence')->where('user_id',$customer->id)->get(),$conversation);
     }
 }
+

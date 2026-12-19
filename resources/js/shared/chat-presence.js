@@ -31,6 +31,7 @@ window.DKChatPresence=function({endpoint,input,active,conversation=()=>null,rece
 };
 window.DKChatPresenceLabel=function(state,staff=false){
  if(!state)return 'جارٍ استعادة الاتصال…';
+ if(state.available===false)return 'حالة الاتصال غير متاحة مؤقتًا';
  if(state.typing)return staff?'تكتب الآن':'يكتب الآن';
  if(state.online)return staff?'متصلة الآن':'متصل الآن';
  if(state.lastSeen){
@@ -64,3 +65,4 @@ window.DKChatApplyCursors=function(messages,state){
 };
 window.DKChatMessageContent=function(messages){return JSON.stringify(messages.map(({read,delivered,...m})=>m))};
 })();
+

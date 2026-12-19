@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
+        if(Schema::hasTable('chat_presence'))return;
         Schema::create('chat_presence', function (Blueprint $table) {
             $table->foreignId('user_id')->primary()->constrained('users')->cascadeOnDelete();
             $table->timestamp('last_seen_at')->index();
@@ -16,3 +17,4 @@ return new class extends Migration {
     }
     public function down(): void { Schema::dropIfExists('chat_presence'); }
 };
+

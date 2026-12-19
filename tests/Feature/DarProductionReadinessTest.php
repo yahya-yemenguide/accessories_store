@@ -117,6 +117,27 @@ final class DarProductionReadinessTest extends TestCase
         $this->assertTrue($incoming()['read']);
     }
 
+    public function test_chat_history_survives_unapplied_receipt_migration_and_repair_preserves_messages():void
+    {
+        $a=$this->customer('legacy-chat@example.invalid');
+        $chat=app(ChatService::class);
+        $c=DB::transaction(fn()=>$chat->customerConversation($a,true));
+        DB::transaction(fn()=>$chat->send($a,$c,['text'=>'Permanent message'],false));
+        $message=(int)DB::table('messages')->where('conversation_id',$c->id)->value('id');
+        $schema=\Illuminate\Support\Facades\Schema::class;
+        $schema::table('conversation_participants',fn($t)=>$t->dropColumn(['last_delivered_message_id','last_confirmed_read_message_id']));
+        $legacy=app(ChatService::class);
+        $state=$legacy->customerState($a);
+        $this->assertSame('Permanent message',$state['messages'][0]['text']);
+        $this->assertFalse($state['messages'][0]['delivered']);
+        $this->assertFalse($state['messages'][0]['read']);
+        $repair=require database_path('migrations/2026_12_20_020000_repair_chat_receipt_schema.php');
+        $repair->up();$repair->up();
+        $this->assertTrue($schema::hasColumns('conversation_participants',['last_delivered_message_id','last_confirmed_read_message_id']));
+        $this->assertDatabaseHas('messages',['id'=>$message,'message_body'=>'Permanent message']);
+        $this->assertSame('Permanent message',app(ChatService::class)->customerState($a)['messages'][0]['text']);
+    }
+
     public function test_lifecycle_is_opt_in_and_return_policy_is_prospective():void
     {
         $p=app(SalesPolicy::class);
@@ -281,3 +302,4 @@ final class DarProductionReadinessTest extends TestCase
         $this->assertArrayHasKey('media',$snapshot);
     }
 }
+

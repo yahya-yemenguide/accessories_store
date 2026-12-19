@@ -3,7 +3,7 @@ namespace App\Services\Shared\Engagement;
 
 use App\Models\User;
 use App\Services\Shared\Sales\SalesRules;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{DB,Schema};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -43,12 +43,22 @@ final class ChatService
             DB::table('message_user_states')->where('user_id',$u->id)->select('message_id'));
     }
 
+    // A rolling deployment must keep existing chat available before migrate runs.
+    private ?bool $receiptColumns = null;
+    private function receiptsAvailable(): bool
+    {
+        return $this->receiptColumns ??= Schema::hasColumns('conversation_participants',[
+            'last_delivered_message_id','last_confirmed_read_message_id',
+        ]);
+    }
+
     /** Acknowledge only a visible incoming message belonging to this conversation.
      * Delivery is not inferred from sending or presence, and read receipts never regress.
      * Serialize receipt creation with messages and participant state.
      */
     public function receipt(User $u,object $c,int $message,bool $staff,bool $read=false):void
     {
+        if(!$this->receiptsAvailable())return;
         DB::transaction(function()use($u,$c,$message,$staff,$read){
             $locked=$this->conversation($u,(int)$c->id,$staff,true);
             $incoming=$this->visibleMessages($u,(int)$locked->id)->where('id',$message)
@@ -76,9 +86,9 @@ final class ChatService
         $map=$rows->keyBy('id');
         $replyIds=$rows->pluck('reply_to_id')->filter()->diff($rows->pluck('id'))->unique()->values();
         if($replyIds->isNotEmpty())foreach($this->visibleMessages($u,(int)$c->id)->whereIn('id',$replyIds)->get() as $reply)$map->put($reply->id,$reply);
-        $cursors=DB::table('conversation_participants as cp')->join('users as reader','reader.id','=','cp.user_id')->where('cp.conversation_id',$c->id)
+        $cursors=$this->receiptsAvailable()?DB::table('conversation_participants as cp')->join('users as reader','reader.id','=','cp.user_id')->where('cp.conversation_id',$c->id)
             ->whereIn('reader.account_type',$staff?['customer']:['admin','employee'])
-            ->selectRaw('MAX(cp.last_delivered_message_id) as delivered, MAX(cp.last_confirmed_read_message_id) as confirmed')->first();
+            ->selectRaw('MAX(cp.last_delivered_message_id) as delivered, MAX(cp.last_confirmed_read_message_id) as confirmed')->first():null;
         $cursor=(int)($cursors->confirmed??0);$delivered=max($cursor,(int)($cursors->delivered??0));
         $items=$rows->map(function($m)use($u,$staff,$map,$cursor,$delivered){
             $reply=$map->get($m->reply_to_id);
@@ -223,3 +233,4 @@ final class ChatService
         else abort(422);
     }
 }
+

@@ -28,7 +28,8 @@ final class CheckoutController extends Controller
         if(!empty($filters['q']))$q->where('o.order_number','like','%'.$filters['q'].'%');
         if(in_array($r->query('state'),['review','confirmed','preparing','ready','shipping','delivered','cancelled'],true))$q->where('s.code',$r->query('state'));
         $p=$q->orderBy('o.id',$r->query('sort')==='old'?'asc':'desc')->paginate(12);
-        return response()->json(['items'=>$p->getCollection()->map(fn($o)=>$this->read->data($o)),'page'=>$p->currentPage(),'pages'=>$p->lastPage(),'total'=>$p->total(),'wallets'=>$this->rules->choices()['wallets']])->header('Cache-Control','private, no-store');
+        $choices=$this->rules->choices();
+        return response()->json(['items'=>$p->getCollection()->map(fn($o)=>$this->read->data($o)),'page'=>$p->currentPage(),'pages'=>$p->lastPage(),'total'=>$p->total(),'wallets'=>$choices['transfer']?$choices['wallets']:[]])->header('Cache-Control','private, no-store');
     }
     public function cancel(Request $r,int $id){
         $d=$r->validate(['reason'=>'required|string|max:500']);DB::transaction(function()use($r,$id,$d){$o=$this->workflow->order($id);abort_unless($o->user_id==$r->user()->id,404);$this->workflow->cancel($o,$r->user()->id,$d['reason'],true);},3);return response()->json(['ok'=>true]);
@@ -52,6 +53,15 @@ final class CheckoutController extends Controller
             $this->rules->history('payment_status_history','payment_id',$pid,null,$status,$r->user()->id);$this->workflow->paymentStatus($o,'pending_review');
         },3);}catch(\Throwable $e){Storage::disk('local')->delete($proof);throw $e;}return response()->json(['ok'=>true]);
     }
+    public function orderState(Request $r,int $id){
+        $o=$this->read->customer($id,(int)$r->user()->id);
+        $choices=$this->rules->choices();
+        return response()->json(['order'=>$this->read->data($o),'wallets'=>$choices['transfer']?$choices['wallets']:[]])->header('Cache-Control','private, no-store');
+    }
+    public function orderReport(Request $r,int $id){
+        $o=$this->read->customer($id,(int)$r->user()->id);
+        return response()->view('front.orders.report',['order'=>$this->read->data($o),'identity'=>\App\Services\Shared\System\StoreIdentity::current()])->header('Cache-Control','private, no-store')->header('X-Robots-Tag','noindex, nofollow');
+    }
     public function invoice(Request $r,int $id){$i=DB::table('invoices as i')->join('orders as o','o.id','=','i.order_id')->where('i.id',$id)->where('o.user_id',$r->user()->id)->select('i.*')->first();abort_unless($i,404);return response()->view('front.orders.invoice',['invoice'=>$i])->header('Cache-Control','private, no-store');}
     public function notifications(Request $r){
         $q=DB::table('notifications')->where('notifiable_type',\App\Models\User::class)->where('notifiable_id',$r->user()->id);
@@ -63,3 +73,4 @@ final class CheckoutController extends Controller
     }
     public function mark(Request $r){$d=$r->validate(['id'=>'nullable|uuid','all'=>'nullable|boolean']);$q=DB::table('notifications')->where('notifiable_type',\App\Models\User::class)->where('notifiable_id',$r->user()->id)->whereNull('read_at');if(empty($d['all'])){$q->where('id',$d['id']??'');}$q->update(['read_at'=>now(),'updated_at'=>now()]);return response()->json(['ok'=>true]);}
 }
+
