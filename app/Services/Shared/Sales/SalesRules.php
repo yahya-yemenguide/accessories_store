@@ -32,7 +32,8 @@ final class SalesRules
     public function choices(): array {
         $regions=DB::table('delivery_regions')->where('is_active',true)->orderBy('sort_order')->orderBy('name')->get(['id','name','delivery_fee']);
         $areas=DB::table('delivery_areas')->where('is_active',true)->whereIn('region_id',$regions->pluck('id'))->orderBy('name')->get(['id','region_id','name','delivery_fee']);
-        $wallets=DB::table('wallet_accounts as a')->join('wallets as w','w.id','=','a.wallet_id')->where('a.is_active',true)->where('w.is_active',true)->orderBy('a.sort_order')->get(['a.id','w.name','a.account_name','a.account_number','a.instructions']);
+        $wallets=DB::table('wallet_accounts as a')->join('wallets as w','w.id','=','a.wallet_id')->where('a.is_active',true)->where('w.is_active',true)->orderBy('a.sort_order')->get(['a.id','w.name','a.account_name','a.account_number','a.instructions','w.logo']);
+        foreach($wallets as $wallet)$wallet->logo_url=$wallet->logo?(str_starts_with($wallet->logo,'wallets/')?app(\App\Services\Shared\Engagement\Media::class)->url($wallet->logo):asset($wallet->logo)):null;
         return ['regions'=>$regions,'areas'=>$areas,'wallets'=>$wallets,'delivery'=>(bool)$this->setting('delivery.enabled',false)&&$regions->isNotEmpty(),
             'pickup'=>(bool)$this->setting('pickup.enabled',false)&&trim((string)$this->setting('pickup.location',''))!=='',
             'pickup_location'=>(string)$this->setting('pickup.location',''),'custom'=>(bool)$this->setting('delivery.custom_schedule',false),

@@ -33,6 +33,30 @@ final class DarProductionReadinessTest extends TestCase
         $this->postJson('/customer/chat/action',['action'=>'send','text'=>'Guest'])->assertUnauthorized();
     }
 
+    public function test_presence_is_private_and_expires():void
+    {
+        $this->postJson('/customer/chat/presence',['typing'=>true])->assertUnauthorized();
+        $a=$this->customer('presence-a@example.invalid');
+        $b=$this->customer('presence-b@example.invalid');
+        $rules=app(SalesRules::class);$chat=app(ChatService::class);
+        $presence=app(\App\Services\Shared\Engagement\ChatPresence::class);
+        $staff=(new User)->forceFill(['name'=>'Staff','email'=>'presence-staff@example.invalid','username'=>'presence-staff','password'=>Hash::make('Local-test-password!'),'account_type'=>'admin','role_id'=>DB::table('roles')->where('code','owner')->value('id'),'status_id'=>$rules->id('accounts','active'),'email_verified_at'=>now(),'must_change_password'=>false]);$staff->save();
+        [$ca,$cb]=DB::transaction(fn()=>[$chat->customerConversation($a,true),$chat->customerConversation($b,true)]);
+        $presence->touch($staff,$ca,true);
+        $this->assertTrue($presence->forCustomer($ca)['typing']);
+        $this->assertFalse($presence->forCustomer($cb)['typing']);
+        $presence->touch($a,$ca,true);
+        $this->assertTrue($presence->forStaff($ca)['typing']);
+        $this->assertFalse($presence->forStaff($cb)['online']);
+        $this->travel(12)->seconds();
+        $this->assertFalse($presence->forCustomer($ca)['typing']);
+        $this->assertTrue($presence->forCustomer($ca)['online']);
+        $this->travel(40)->seconds();
+        $this->assertFalse($presence->forCustomer($ca)['online']);
+        $this->assertNotNull($presence->forCustomer($ca)['lastSeen']);
+        $this->travelBack();
+    }
+
     public function test_reply_notices_are_private_and_read_cursor_is_bounded():void
     {
         $a=$this->customer('a@example.invalid');

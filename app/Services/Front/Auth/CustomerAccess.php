@@ -23,6 +23,6 @@ final class CustomerAccess
             if ($s==='success') return route('front.order.success');
             if (in_array($s,['profile','orders','favorites','chat','settings'],true)) return route('front.customer.panel',['section'=>$s]);
         }
-        return route('front.customer.panel',['section'=>'profile']);
+        return url('/');
     }
 }

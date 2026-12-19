@@ -23,6 +23,7 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::get('/customer/favorites/state',[$favorites,'state']);
     Route::post('/customer/favorites/change',[$favorites,'change'])->middleware('throttle:90,1')->block(30,30);
     Route::get('/customer/chat/state',[$engagement,'chat'])->name('front.customer.chat.state');
+    Route::post('/customer/chat/presence',[$engagement,'presence'])->middleware('throttle:45,1');
     Route::post('/customer/chat/action',[$engagement,'chatAction'])->name('front.customer.chat.action')->middleware('throttle:90,1')->block(60,60);
     Route::post('/customer/products/{id}/reviews/action',[\App\Http\Controllers\Front\Engagement\ProductReviewController::class,'action'])->whereNumber('id')->middleware('throttle:30,1')->block(30,30);
     Route::post('/customer/reviews',[$engagement,'review'])->middleware('throttle:10,1')->block(60,60);
@@ -43,6 +44,7 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::get('/customer/notifications',[AccountController::class,'notifications'])->name('front.notifications');
     $sales=\App\Http\Controllers\Front\Sales\CheckoutController::class;
     Route::get('/checkout',[$sales,'index'])->name('front.checkout');
+    Route::post('/checkout/recovery',[$sales,'recovery'])->name('front.checkout.recovery')->middleware('throttle:20,1');
     Route::post('/checkout/quote',[$sales,'quote'])->name('front.checkout.quote')->middleware('throttle:90,1');
     Route::post('/checkout',[$sales,'submit'])->name('front.checkout.submit')->middleware('throttle:10,1')->block(60,60);
     Route::get('/order-success',[$sales,'success'])->name('front.order.success');

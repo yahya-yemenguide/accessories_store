@@ -27,8 +27,14 @@ final class CheckoutService
         if(!$rows||$subtotal>99999999999999)$this->rules->fail('راجعي محتويات الحقيبة.');
         $fee=0;
         if(($d['deliveryMethod']??'')==='delivery'){
-            $region=isset($d['savedAddress'])?DB::table('customer_addresses')->where('user_id',$u->id)->where('id',$d['savedAddress'])->value('region_id'):($d['governorate']??null);
-            $area=isset($d['savedAddress'])?DB::table('customer_addresses')->where('user_id',$u->id)->where('id',$d['savedAddress'])->value('area_id'):($d['area']??null);if($region)$fee=$this->rules->fee((int)$region,$area?(int)$area:null);
+            $saved=null;
+            if(!empty($d['savedAddress'])){
+                $saved=DB::table('customer_addresses')->where('user_id',$u->id)->where('id',$d['savedAddress'])->first();
+                if(!$saved)$this->rules->fail('العنوان المحفوظ غير متاح.','savedAddress');
+            }
+            $region=$saved?$saved->region_id:($d['governorate']??null);
+            $area=$saved?$saved->area_id:($d['area']??null);
+            if($region)$fee=$this->rules->fee((int)$region,$area?(int)$area:null);
         }
         $q=$this->offers->quote($u->id,$rows,$fee,$d['coupon']??'');
         return ['subtotal'=>$this->rules->amount($subtotal),'discount'=>$this->rules->amount($q['discount']),'shipping_discount'=>$this->rules->amount($q['shipping']),'fee'=>$this->rules->amount($fee-$q['shipping']),'total'=>$this->rules->amount($q['total']),'offer'=>$q['offer']->name??null];
@@ -79,6 +85,7 @@ final class CheckoutService
                         if(!empty($d['saveAddress']))$addressId=DB::table('customer_addresses')->insertGetId($address+['user_id'=>$u->id,'label'=>$d['label']??'عنوان التوصيل','country'=>'اليمن','region_id'=>$region,'area_id'=>$area,'is_default'=>!DB::table('customer_addresses')->where('user_id',$u->id)->exists(),'created_at'=>now(),'updated_at'=>now()]);
                     }
                     $fee=$this->rules->fee($region,$area?(int)$area:null);
+                    if(!$area&&DB::table('delivery_areas')->where('region_id',$region)->where('is_active',true)->exists())$this->rules->fail('اختاري منطقة التوصيل المعتمدة أو حدّثي عنوانكِ المحفوظ.','area');
                     if($area&&!DB::table('delivery_areas')->where('id',$area)->where('region_id',$region)->where('is_active',1)->exists())$this->rules->fail('المديرية غير متاحة.');
                     $address['region']=DB::table('delivery_regions')->where('id',$region)->value('name');
                     $address['area']=$area?DB::table('delivery_areas')->where('id',$area)->value('name'):null;

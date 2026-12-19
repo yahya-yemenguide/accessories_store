@@ -12,7 +12,7 @@ final class BackupService
     public function __construct(private SalesRules $rules,private BackupMedia $media){}
     private function tables():array
     {
-        $skip=['migrations','cache','cache_locks','sessions','jobs','job_batches','failed_jobs','password_reset_tokens','verification_codes','backups'];
+        $skip=['migrations','cache','cache_locks','sessions','jobs','job_batches','failed_jobs','password_reset_tokens','verification_codes','backups','chat_presence'];
         return collect(DB::getSchemaBuilder()->getTables())->pluck('name')->filter(fn($name)=>!in_array($name,$skip,true)&&preg_match('/^[a-zA-Z0-9_]+$/D',$name))->sort()->values()->all();
     }
     public function create(string $name,?User $actor=null,string $type='manual'):object
@@ -73,6 +73,7 @@ final class BackupService
             DB::transaction(function()use($tables,$snapshot){
                 DB::statement('SET FOREIGN_KEY_CHECKS=0');
                 try{
+                    if(DB::getSchemaBuilder()->hasTable('chat_presence'))DB::table('chat_presence')->delete();
                     foreach($tables as $t)DB::table($t)->delete();
                     foreach($tables as $t)foreach(array_chunk($snapshot[$t]['rows'],100) as $batch)DB::table($t)->insert($batch);
                 }finally{DB::statement('SET FOREIGN_KEY_CHECKS=1');}

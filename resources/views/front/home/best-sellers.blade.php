@@ -10,7 +10,7 @@
             <h2 id="akBestTitle"><i class="bi bi-gem" aria-hidden="true"></i> الأكثر مبيعًا <i class="bi bi-gem" aria-hidden="true"></i></h2>
             <p>اختيارات تتألق بحضورها وتفاصيلها</p>
         </div>
-        <div class="ak-best__seal" aria-hidden="true"><span>✦</span><small>TAK</small></div>
+        <div class="ak-best__seal" aria-hidden="true"><span>✦</span><img src="{{ \App\Services\Shared\System\StoreIdentity::current()['mark'] }}" alt="" width="28" height="28" style="object-fit:contain"></div>
     </div>
     <div class="ak-best__divider" aria-hidden="true"><span>✦</span></div>
 
@@ -27,6 +27,7 @@
                         <span class="ak-best__category">{{ $product['category'] }}</span>
                         <h3>{{ $product['name'] }}</h3>
                         <div class="ak-best__price" data-dar-money="{{ ($product['display_price']??$product['price']) }}"><span data-dar-value>{{ number_format(($product['display_price']??$product['price']),fmod(($product['display_price']??$product['price']),1)?2:0) }}</span> <small data-dar-unit>ر.ي</small>@if(!empty($product['original_price'])) <del data-dar-money="{{ $product['original_price'] }}" data-dar-no-unit>{{ number_format($product['original_price']) }}</del>@endif</div>
+                        <button type="button" class="dk-product__cart" aria-label="إضافة {{ $product['name'] }} إلى السلة"><i class="bi bi-bag-plus" aria-hidden="true"></i></button>
                     </div>
                 </article>
             @endforeach

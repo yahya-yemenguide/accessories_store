@@ -52,10 +52,12 @@ final class ChatService
         $map=$rows->keyBy('id');
         $replyIds=$rows->pluck('reply_to_id')->filter()->diff($rows->pluck('id'))->unique()->values();
         if($replyIds->isNotEmpty())foreach($this->visibleMessages($u,(int)$c->id)->whereIn('id',$replyIds)->get() as $reply)$map->put($reply->id,$reply);
-        $items=$rows->map(function($m)use($u,$staff,$map){
+        $cursor=DB::table('conversation_participants as cp')->join('users as reader','reader.id','=','cp.user_id')->where('cp.conversation_id',$c->id)
+            ->whereIn('reader.account_type',$staff?['customer']:['admin','employee'])->max('cp.last_read_message_id');
+        $items=$rows->map(function($m)use($u,$staff,$map,$cursor){
             $reply=$map->get($m->reply_to_id);
             $deleted=(bool)$m->deleted_for_everyone_at;$mine=$staff?in_array($m->sender_type,['admin','employee','system'],true):$m->sender_id==$u->id;
-            return ['id'=>(string)$m->id,'text'=>$deleted?'':($m->message_body??''),'mine'=>$mine,'owned'=>$m->sender_id==$u->id,'deleted'=>$deleted,'edited'=>(bool)$m->edited_at,'automatic'=>$m->sender_type==='system','createdAt'=>Carbon::parse($m->sent_at)->getTimestamp()*1000,'time'=>Carbon::parse($m->sent_at)->timezone('Asia/Aden')->format('H:i'),'image'=>$deleted?null:($m->attachment_path?url('/engagement/chat/image/'.$m->id):null),'reply'=>$deleted||!$reply||$reply->deleted_for_everyone_at?null:mb_substr($reply->message_body??'صورة',0,160)];
+            return ['id'=>(string)$m->id,'text'=>$deleted?'':($m->message_body??''),'mine'=>$mine,'read'=>$mine&&$cursor!==null&&(int)$m->id<=(int)$cursor,'owned'=>$m->sender_id==$u->id,'deleted'=>$deleted,'edited'=>(bool)$m->edited_at,'automatic'=>$m->sender_type==='system','createdAt'=>Carbon::parse($m->sent_at)->getTimestamp()*1000,'time'=>Carbon::parse($m->sent_at)->timezone('Asia/Aden')->format('H:i'),'image'=>$deleted?null:($m->attachment_path?url('/engagement/chat/image/'.$m->id):null),'reply'=>$deleted||!$reply||$reply->deleted_for_everyone_at?null:mb_substr($reply->message_body??'صورة',0,160)];
         })->all();
         return ['messages'=>$items,'hasMore'=>$hasMore,'before'=>$rows->isNotEmpty()?(string)$rows->first()->id:null];
     }
@@ -167,10 +169,10 @@ final class ChatService
         $act=$d['action'];
         if(in_array($act,['read','unread'],true)){
             $q=DB::table('messages')->where('conversation_id',$c->id);
-            if(!$staff&&isset($d['read_up_to']))$q->where('id','<=',(int)$d['read_up_to']);
+            if(isset($d['read_up_to']))$q->where('id','<=',(int)$d['read_up_to']);
             $last=$q->max('id');
-            if(!$staff&&$act==='read'){
-                if($last)$this->markCustomerNotices($u,(int)$c->id,(int)$last);
+            if($act==='read'){
+                if(!$staff&&$last)$this->markCustomerNotices($u,(int)$c->id,(int)$last);
                 // Acknowledgement must not move the participant cursor backwards.
                 $prior=(int)DB::table('conversation_participants')->where('conversation_id',$c->id)->where('user_id',$u->id)->value('last_read_message_id');
                 $last=max($prior,(int)$last)?:null;

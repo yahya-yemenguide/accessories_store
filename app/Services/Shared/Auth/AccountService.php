@@ -446,6 +446,7 @@ final class AccountService
         Auth::login($u,false);
         $r->session()->regenerate(true);
         $r->session()->put('dar.login.fingerprint',$this->access->fingerprint($u));
+        if ($u->account_type==='customer' && $destination===url('/')) $r->session()->put('dar.profile_tip',true);
         $this->audit($r,'auth.login','success',$u);
         return ['stage'=>'done','redirect'=>$destination];
     }

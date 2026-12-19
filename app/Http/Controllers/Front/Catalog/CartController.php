@@ -7,7 +7,12 @@ use Illuminate\Http\Request;
 final class CartController extends Controller
 {
     public function __construct(private CartService $cart){}
-    public function index(Request $r){return response()->view('front.cart.index')->header('Cache-Control','private, no-store')->header('X-DK-Private','1');}
+    public function index(Request $r){
+        $product=null;$requested=$r->query('add');
+        if(is_string($requested)&&ctype_digit($requested)&&(int)$requested>0){
+            $product=app(\App\Services\Shared\Catalog\CatalogData::class)->products(true,(int)$requested)[0]??null;
+        }
+        return response()->view('front.cart.index',['requestedProduct'=>$product,'requestedAdd'=>$requested!==null])->header('Cache-Control','private, no-store')->header('X-DK-Private','1');}
     public function state(Request $r){return $this->json($this->cart->state($r));}
     public function change(Request $r){
         $d=$r->validate(['variant_id'=>'required|integer|min:1','op'=>'required|in:add,set,remove,select','qty'=>'required_if:op,add,set|integer|min:1|max:100000000','selected'=>'required_if:op,select|boolean']);

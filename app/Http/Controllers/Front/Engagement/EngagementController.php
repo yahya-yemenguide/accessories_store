@@ -3,7 +3,7 @@ namespace App\Http\Controllers\Front\Engagement;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\Accounts\AccountManager;
-use App\Services\Shared\Engagement\{ChatService,Media};
+use App\Services\Shared\Engagement\{ChatService,ChatPresence,Media};
 use App\Services\Shared\Sales\SalesRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +19,13 @@ final class EngagementController extends Controller
         return $u;
     }
     public function chat(Request $r){$u=$this->chatCustomer($r);$d=$r->validate(['before'=>'nullable|integer|min:1']);return $this->chat->customerState($u,isset($d['before'])?(int)$d['before']:null);}
+    public function presence(Request $r,ChatPresence $presence)
+    {
+        $u=$this->chatCustomer($r);$d=$r->validate(['typing'=>'required|boolean']);
+        $c=$this->chat->customerConversation($u);
+        $presence->touch($u,$c,(bool)$d['typing']);
+        return response()->json($presence->forCustomer($c))->header('Cache-Control','private, no-store');
+    }
     public function chatAction(Request $r)
     {
         $u=$this->chatCustomer($r);

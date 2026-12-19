@@ -60,7 +60,7 @@ final class DarAccountTest extends TestCase
     {
         $u=$this->account();$this->postJson(route('auth.login'),[])->assertUnprocessable()->assertJsonValidationErrors(['identifier','password']);
         $this->postJson(route('auth.login'),['identifier'=>'customer','password'=>'wrong'])->assertUnprocessable()->assertJsonStructure(['message'])->assertJsonMissingPath('errors');$this->assertGuest();
-        $this->postJson(route('auth.login'),['identifier'=>'customer','password'=>'Testing-only-2026!'])->assertOk()->assertJsonPath('redirect',route('front.customer.panel',['section'=>'profile']));
+        $this->postJson(route('auth.login'),['identifier'=>'customer','password'=>'Testing-only-2026!'])->assertOk()->assertJsonPath('redirect',url('/'))->assertSessionHas('dar.profile_tip',true);
         $this->assertAuthenticatedAs($u);$this->get(route('admin.preview',['section'=>'dashboard']))->assertForbidden();
     }
     public function test_owner_must_verify_email_then_change_password(): void

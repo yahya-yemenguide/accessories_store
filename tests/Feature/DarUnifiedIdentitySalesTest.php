@@ -133,6 +133,33 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->postJson('/admin/dashboard-live/goal',['period'=>'month','target'=>1])->assertForbidden();
     }
 
+    public function test_client_checkout_requires_configured_area_and_recovers_only_own_order():void
+    {
+        $owner=$this->owner();
+        $customer=app(AccountService::class)->newCustomer('Customer','area-customer@example.invalid',Hash::make('Local-only-test!'));
+        $other=app(AccountService::class)->newCustomer('Other','area-other@example.invalid',Hash::make('Local-only-test!'));
+        $this->rules->put('delivery.enabled',true,$owner,'Delivery','boolean');
+        $this->rules->put('delivery.flat_fee',null,$owner,'Fee','json');
+        $this->rules->put('payment.cash_enabled',true,$owner,'Cash','boolean');
+        $region=DB::table('delivery_regions')->insertGetId(['name'=>'Test region','code'=>'test-client-area','delivery_fee'=>500,'is_active'=>true]);
+        $area=DB::table('delivery_areas')->insertGetId(['region_id'=>$region,'name'=>'Test area','delivery_fee'=>800,'is_active'=>true]);
+        [$product,$variant]=$this->product('AREAPRODUCT',$this->category());
+        $this->login($customer);
+        $this->get('/cart?add='.$product)->assertOk()->assertSee('AREAPRODUCT')->assertSee('dcAddForm');
+        $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk()->assertJsonPath('summary.total','20.00');
+        $this->postJson('/checkout/quote',['deliveryMethod'=>'delivery','governorate'=>$region,'area'=>$area])->assertOk()->assertJsonPath('fee','800.00')->assertJsonPath('total','820.00');
+        $data=['key'=>(string)Str::uuid(),'deliveryMethod'=>'delivery','recipient_name'=>'Customer','recipient_phone'=>'777123456','governorate'=>$region,'city'=>'City','district'=>'District','scheduleMode'=>'asap','payMode'=>'cash','expected_total'=>820];
+        $this->postJson('/checkout',$data)->assertUnprocessable()->assertJsonValidationErrors('area');
+        $this->assertSame(0,DB::table('orders')->count());
+        $data['area']=$area;$redirect=$this->postJson('/checkout',$data)->assertCreated()->json('redirect');
+        $this->postJson('/checkout/recovery',['key'=>$data['key']])->assertOk()->assertJsonPath('redirect',$redirect);
+        $this->postJson('/checkout',$data)->assertCreated()->assertJsonPath('redirect',$redirect);
+        $this->assertSame(1,DB::table('orders')->count());
+        $this->assertDatabaseHas('orders',['area_id'=>$area,'delivery_fee'=>800]);
+        $this->login($other);
+        $this->postJson('/checkout/recovery',['key'=>$data['key']])->assertOk()->assertJsonPath('redirect',null);
+    }
+
     public function test_cash_checkout_delivery_return_and_refund_use_actual_event_dates():void
     {
         $day=Carbon::parse('2026-12-01 10:00:00','Asia/Aden')->setTimezone(config('app.timezone'));

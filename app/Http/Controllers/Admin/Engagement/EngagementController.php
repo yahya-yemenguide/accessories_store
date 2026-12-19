@@ -3,7 +3,7 @@ namespace App\Http\Controllers\Admin\Engagement;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\Accounts\AccountManager;
-use App\Services\Shared\Engagement\{ChatService,Media,ReviewThread};
+use App\Services\Shared\Engagement\{ChatService,ChatPresence,Media,ReviewThread};
 use App\Services\Admin\Engagement\ModerationRead;
 use App\Services\Shared\Sales\SalesRules;
 use Illuminate\Http\Request;
@@ -24,9 +24,17 @@ final class EngagementController extends Controller
         }
         return $this->chat->adminState($r->user(),$options);
     }
+    public function presence(Request $r,ChatPresence $presence)
+    {
+        $actor=$r->user();$d=$r->validate(['conversation'=>'nullable|integer|min:1','typing'=>'required|boolean']);
+        $this->accounts->require($actor,'chat.view',$d['typing']?'chat.reply':null);
+        $c=!empty($d['conversation'])?$this->chat->conversation($actor,(int)$d['conversation'],true):null;
+        $presence->touch($actor,$c,(bool)$d['typing']);
+        return response()->json($presence->forStaff($c))->header('Cache-Control','private, no-store');
+    }
     public function chatAction(Request $r,int $id)
     {
-        $d=$r->validate(['action'=>'required|in:send,read,unread,pin,archive,hide,edit,delete','text'=>'nullable|string|max:2000','image'=>'nullable|string|max:2800000','reply_to'=>'nullable|integer','message_id'=>'nullable|integer','value'=>'nullable|boolean']);
+        $d=$r->validate(['action'=>'required|in:send,read,unread,pin,archive,hide,edit,delete','text'=>'nullable|string|max:2000','image'=>'nullable|string|max:2800000','reply_to'=>'nullable|integer','message_id'=>'nullable|integer','value'=>'nullable|boolean','read_up_to'=>'nullable|integer|min:1']);
         $manage=match($d['action']){'send','edit','delete'=>'chat.reply','pin','archive'=>'chat.manage',default=>null};
         return $this->accounts->write($r,'chat.view',$manage,function($actor)use($r,$id,$d){
             $c=$this->chat->conversation($actor,$id,true,true);

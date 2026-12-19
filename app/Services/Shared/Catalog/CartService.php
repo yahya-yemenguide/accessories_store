@@ -60,14 +60,28 @@ final class CartService
         $ids=DB::table('product_variants')->whereIn('id',$lines->pluck('variant_id'))->distinct()->pluck('product_id')->all();
         $products=$this->catalog->products(true,null,$ids);$variants=[];
         foreach($products as $p)foreach($p['variants'] as $v)$variants[$v['id']]=[$p,$v];
-        $items=[];
+        $items=[];$quoteRows=[];$subtotal=0;$valid=true;
+        $withSummary=$r->routeIs('front.cart.change')||$r->boolean('summary');
+        $rules=app(\App\Services\Shared\Sales\SalesRules::class);
         foreach($lines as $line){
             [$p,$v]=$variants[$line->variant_id]??[null,null];
             $items[]=['id'=>(int)$line->variant_id,'product_id'=>$p['id']??null,'name'=>$p['name']??'قطعة غير متاحة',
                 'image'=>$v['image']??$p['main']??null,'option'=>$v?trim($v['color'].' '.$v['size']):'',
                 'price'=>$v['price']??0,'available'=>$v['available']??0,'qty'=>(int)$line->quantity,'selected'=>(bool)$line->is_selected];
+            if($withSummary&&$line->is_selected){
+                if(!$p||!$v||(int)$line->quantity<1||(int)$line->quantity>$v['available']){$valid=false;continue;}
+                $unit=$rules->minor($v['price']);$qty=(int)$line->quantity;
+                if($unit>intdiv(99999999999999,$qty)||$subtotal+$unit*$qty>99999999999999){$valid=false;continue;}
+                $subtotal+=$unit*$qty;
+                $quoteRows[]=['product'=>$p['id'],'category'=>$p['cat'],'qty'=>$qty,'unit'=>$unit];
+            }
         }
-        return ['items'=>$items,'count'=>array_sum(array_column($items,'qty'))];
+        $summary=null;
+        if($valid&&$quoteRows){
+            $q=app(\App\Services\Shared\Marketing\OfferEngine::class)->quote((int)($r->user()?->id??0),$quoteRows,0);
+            $summary=['subtotal'=>$rules->amount($subtotal),'discount'=>$rules->amount($q['discount']),'total'=>$rules->amount($q['total'])];
+        }
+        return ['items'=>$items,'count'=>array_sum(array_column($items,'qty')),'summary'=>$summary];
     }
     public function change(Request $r,array $d): array
     {
@@ -83,7 +97,7 @@ final class CartService
             $v=$p?collect($p['variants'])->firstWhere('id',$id):null;
             $qty=$d['op']==='add'?(int)($line->quantity??0)+(int)$d['qty']:(int)$d['qty'];
             if(!$v||$qty<1||$qty>$v['available']||$qty>100000000)throw ValidationException::withMessages(['qty'=>'الكمية المطلوبة غير متوفرة.']);
-            if($line)$q->update(['quantity'=>$qty,'updated_at'=>now()]);
+            if($line)$q->update(['quantity'=>$qty,'updated_at'=>now()]+($d['op']==='add'?['is_selected'=>true]:[]));
             else DB::table('cart_items')->insert(['cart_id'=>$cart->id,'variant_id'=>$id,'quantity'=>$qty,'is_selected'=>true,'added_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
             DB::table('carts')->where('id',$cart->id)->update(['last_activity_at'=>now(),'updated_at'=>now()]);
         },3);

@@ -66,27 +66,13 @@
     @endif
     @if($rows->count()>1 || $section==='shipping')
         <div class="dki-policy-grid">
+            @foreach($details as $index=>$row)
+                <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-{{ $icons[$section][$index % count($icons[$section])] ?? 'gem' }}" aria-hidden="true"></i></span><div><h3>{{ $row['title'] }}</h3><p>{{ $row['text'] }}</p></div></section>
+            @endforeach
             @if($section==='shipping')
-                @for($index=0;$index<max(6,$details->count());$index++)
-                    <?php $row = $details->get($index); ?>
-                    @if($row || in_array($index,[0,2,4],true))
-                        <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-{{ $icons[$section][$index % 6] }}" aria-hidden="true"></i></span><div>
-                            <h3>{{ $row['title'] ?? ([0=>'مناطق التوصيل',2=>'رسوم التوصيل',4=>'الاستلام من المتجر'][$index] ?? '') }}</h3>
-                            @if($row)<p>{{ $row['text'] }}</p>@endif
-                            @if($index===0)
-                                <p>{{ ($delivery['delivery'] ?? false) ? collect($delivery['regions'] ?? [])->pluck('name')->implode('، ') : 'التوصيل غير متاح حاليًا.' }}</p>
-                            @elseif($index===2)
-                                <p>@if(!($delivery['delivery'] ?? false)) التوصيل غير متاح حاليًا. @elseif(isset($delivery['fee'])) <span data-dar-original data-dar-money="{{ $delivery['fee'] }}">{{ number_format((float)$delivery['fee'],2) }} ر.ي</span> @else تظهر الرسوم حسب المنطقة عند إتمام الطلب. @endif</p>
-                            @elseif($index===4)
-                                <p>{{ ($delivery['pickup'] ?? false) ? 'الاستلام مجانًا. '.($delivery['pickup_location'] ?? '') : 'الاستلام من المتجر غير متاح حاليًا.' }}</p>
-                            @endif
-                        </div></section>
-                    @endif
-                @endfor
-            @else
-                @foreach($details as $index=>$row)
-                    <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-{{ $icons[$section][$index % count($icons[$section])] ?? 'gem' }}" aria-hidden="true"></i></span><div><h3>{{ $row['title'] }}</h3><p>{{ $row['text'] }}</p></div></section>
-                @endforeach
+                <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-geo-alt"></i></span><div><h3>مناطق التوصيل المتاحة</h3><p>{{ ($delivery['delivery'] ?? false) ? collect($delivery['regions'] ?? [])->pluck('name')->implode('، ') : 'التوصيل غير متاح حاليًا.' }}</p></div></section>
+                <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-cash-coin"></i></span><div><h3>رسوم التوصيل الحالية</h3><p>@if(!($delivery['delivery'] ?? false)) التوصيل غير متاح حاليًا. @elseif(isset($delivery['fee'])) <span data-dar-original data-dar-money="{{ $delivery['fee'] }}">{{ number_format((float)$delivery['fee'],2) }} ر.ي</span> @else تظهر الرسوم حسب المنطقة عند إتمام الطلب. @endif</p></div></section>
+                <section class="dki-policy-card"><span class="dki-card-icon"><i class="bi bi-pin-map"></i></span><div><h3>الاستلام من المتجر</h3><p>{{ ($delivery['pickup'] ?? false) ? 'الاستلام مجانًا. '.($delivery['pickup_location'] ?? '') : 'الاستلام من المتجر غير متاح حاليًا.' }}</p></div></section>
             @endif
         </div>
     @endif
