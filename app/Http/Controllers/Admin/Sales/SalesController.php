@@ -39,7 +39,7 @@ final class SalesController extends Controller{
         $summary=[];
         if($tab==='orders') {
             $summary['total']=(clone $q)->count();
-            foreach(['review','confirmed','preparing','ready','shipping','delivered','cancelled'] as $state)$summary[$state]=(clone $q)->where('s.code',$state)->count();
+            foreach(['review','confirmed','preparing','ready','shipping','delivery_failed','delivered','cancelled'] as $state)$summary[$state]=(clone $q)->where('s.code',$state)->count();
         }elseif($tab==='payments'&&in_array('payments.view',$permissions,true)){
             $ids=(clone $q)->select('o.id');$pays=DB::table('payments')->whereIn('order_id',clone $ids);$refund=DB::table('refunds')->whereIn('order_id',clone $ids);
             $summary=['paid'=>(float)(clone $pays)->where('status_id',$this->rules->id('payments','paid'))->sum('amount'),'pending'=>(float)(clone $pays)->where('status_id',$this->rules->id('payments','pending_review'))->sum('amount'),'cash'=>(float)(clone $pays)->where('method','cash')->where('status_id',$this->rules->id('payments','paid'))->sum('amount')];
@@ -50,18 +50,23 @@ final class SalesController extends Controller{
             $summary=['total'=>(clone $cases)->count(),'review'=>(clone $cases)->where('rs.code','review')->count(),'returns'=>(clone $cases)->where('rr.type','return')->count(),'exchanges'=>(clone $cases)->where('rr.type','exchange')->count()];
         }
         $metric=(clone $q)->count();$stats=(clone $q)->select($tab==='payments'?'ps.name as label':'s.name as label')->selectRaw('COUNT(*) as count')->groupBy($tab==='payments'?'ps.name':'s.name')->get();$p=$q->orderByDesc('o.id')->paginate(20);
-        $items=$p->getCollection()->map(function($o)use($permissions,$tab){$a=$this->read->data($o,false);if(!in_array('payments.view',$permissions,true))$a['payments']=[];if(!in_array('refunds.view',$permissions,true))$a['refunds']=[];if(!in_array('returns.view',$permissions,true))$a['returns']=[];if(!in_array('invoices.view',$permissions,true))$a['invoices']=[];if(!in_array('orders.view',$permissions,true)){$a['items']=[];$a['address']=null;$a['phone']=null;$a['notes']=null;$a['history']=[];}return $a;});
+        $items=$p->getCollection()->map(function($o)use($permissions,$tab){$a=$this->read->data($o,false);unset($a['payment_plan']['wallets'],$a['payment_plan']['terms']);
+            if(!in_array('payments.view',$permissions,true)){$a['payments']=[];unset($a['payment_plan']['paid'],$a['payment_plan']['remaining'],$a['payment_plan']['initial_remaining']);}if(!in_array('refunds.view',$permissions,true))$a['refunds']=[];if(!in_array('returns.view',$permissions,true))$a['returns']=[];if(!in_array('invoices.view',$permissions,true))$a['invoices']=[];if(!in_array('orders.view',$permissions,true)){$a['items']=[];$a['address']=null;$a['phone']=null;$a['notes']=null;$a['history']=[];}return $a;});
         return response()->json(['items'=>$items,'total'=>$metric,'stats'=>$stats,'summary'=>$summary,'page'=>$p->currentPage(),'pages'=>$p->lastPage(),'permissions'=>$permissions,'settings'=>$settings])->header('Cache-Control','private, no-store');
     }
     public function action(Request $r,int $id){
-        $d=$r->validate(['op'=>'required|in:advance,cancel,approve,reject,cash,refund,return_step,schedule','related'=>'nullable|integer','note'=>'nullable|string|max:500','reference'=>'nullable|string|max:100','step'=>'nullable|in:accept,reject,receive,complete','restock'=>'nullable|integer|min:0','condition'=>'nullable|in:unchecked,good,damaged','cash_confirmed'=>'nullable|boolean','appointment'=>'nullable|date_format:Y-m-d\\TH:i']);
-        $op=$d['op'];[$view,$manage]=match($op){'advance'=>['orders.view','orders.transition'],'cancel'=>['orders.view','orders.cancel'],'schedule'=>['orders.view','orders.schedule'],'approve'=>['payments.view','payments.approve'],'reject'=>['payments.view','payments.reject'],'cash'=>['payments.view','payments.cash'],'refund'=>['refunds.view','refunds.process'],'return_step'=>['returns.view','returns.transition']};
+        $d=$r->validate(['op'=>'required|in:advance,cancel,approve,reject,cash,refund,return_step,schedule,delivery_failed,delivery_retry,delivery_returned,extend_payment','extend_hours'=>'nullable|integer|min:1|max:720','actual_amount'=>['nullable','regex:/^\d{1,12}(?:\.\d{1,2})?$/'],'refused'=>'nullable|boolean','returned_confirmed'=>'nullable|boolean','delivery_cost'=>['nullable','regex:/^\d{1,12}(?:\.\d{1,2})?$/'],'related'=>'nullable|integer','note'=>'nullable|string|max:500','reference'=>'nullable|string|max:100','step'=>'nullable|in:accept,reject,receive,complete','restock'=>'nullable|integer|min:0','condition'=>'nullable|in:unchecked,good,damaged','cash_confirmed'=>'nullable|boolean','appointment'=>'nullable|date_format:Y-m-d\\TH:i']);
+        $op=$d['op'];[$view,$manage]=match($op){'advance','delivery_failed','delivery_retry','extend_payment'=>['orders.view','orders.transition'],'delivery_returned'=>['orders.view','orders.cancel'],'cancel'=>['orders.view','orders.cancel'],'schedule'=>['orders.view','orders.schedule'],'approve'=>['payments.view','payments.approve'],'reject'=>['payments.view','payments.reject'],'cash'=>['payments.view','payments.cash'],'refund'=>['refunds.view','refunds.process'],'return_step'=>['returns.view','returns.transition']};
         $this->accounts->write($r,$view,$manage,function($u)use($r,$id,$d,$op){
             $o=$this->workflow->order($id);$related=(int)($d['related']??0);$note=$d['note']??'';
             switch($op){
                 case 'advance':$this->workflow->advance($o,$u->id);break;
                 case 'cancel':$this->workflow->cancel($o,$u->id,$note);break;
-                case 'approve':case 'reject':$this->workflow->paymentReview($o,$related,$u->id,$op==='approve',$note,$d['reference']??null);break;
+                case 'approve':case 'reject':$this->workflow->paymentReview($o,$related,$u->id,$op==='approve',$note,$d['reference']??null,$d['actual_amount']??null);break;
+                case 'extend_payment':$this->workflow->extendPayment($o,$u->id,(int)($d['extend_hours']??0),$note);break;
+                case 'delivery_failed':$this->workflow->deliveryFailed($o,$u->id,$note,(bool)($d['refused']??false));break;
+                case 'delivery_retry':$this->workflow->retryDelivery($o,$u->id,$note);break;
+                case 'delivery_returned':$this->workflow->returnedToStore($o,$u->id,$note,(bool)($d['returned_confirmed']??false),$d['delivery_cost']??null);break;
                 case 'cash':$this->workflow->cash($o,$u->id);break;
                 case 'refund':$this->workflow->completeRefund($o,$related,$u->id,$d['reference']??'');break;
                 case 'return_step':if(!empty($d['cash_confirmed']))$this->accounts->require($u,'payments.view','payments.cash');$this->returns->step($o,$related,$u->id,$d['step']??'',$d);break;

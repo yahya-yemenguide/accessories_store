@@ -341,6 +341,111 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->assertEquals($replacement,app(SalesReports::class)->data(now('Asia/Aden')->toDateString(),now('Asia/Aden')->toDateString())['products'][0]['id']);
     }
 
+
+    public function test_reserved_order_partial_payment_and_cash_balance():void
+    {
+        $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','partial@example.invalid',Hash::make('Local-only-test!'));
+        $customer->forceFill(['phone'=>'+967777123456'])->save();
+        $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
+        $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
+        $this->rules->put('payment.cash_enabled',true,$owner,'Cash','boolean');
+        $this->rules->put('payment.transfer_enabled',true,$owner,'Transfer','boolean');
+        $this->rules->put('payment.plan',['deposit'=>true,'depositType'=>'percent','depositValue'=>'50','hours'=>24],$owner,'Plan','json');
+        $wallet=DB::table('wallets')->insertGetId(['name'=>'Test wallet','code'=>'partial-wallet','is_active'=>true]);
+        $account=DB::table('wallet_accounts')->insertGetId(['wallet_id'=>$wallet,'account_name'=>'Test account','account_number'=>'123456789','is_active'=>true]);
+        [,$variant]=$this->product('PARTIAL',$this->category(),5);
+        $this->login($customer);$this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>2])->assertOk();
+        $quote=$this->postJson('/checkout/quote',['deliveryMethod'=>'pickup'])->assertOk()->assertJsonPath('plans.deposit.upfront','20.00')->json();
+        $data=['key'=>(string)Str::uuid(),'deliveryMethod'=>'pickup','scheduleMode'=>'asap','payMode'=>'deposit','wallet'=>$account,'expected_total'=>40,'plan_version'=>$quote['planVersion'],'accept_policy'=>true];
+        $this->postJson('/checkout',$data)->assertCreated();
+        $order=(int)DB::table('orders')->value('id');$this->postJson('/checkout',$data)->assertCreated();
+        $this->assertSame(1,DB::table('orders')->count());$this->assertSame(0,DB::table('payments')->count());$this->assertSame(2,$this->rules->catalog->reserved($variant));
+        $this->getJson('/customer/orders/'.$order.'/state')->assertOk()->assertJsonPath('order.payment_plan.remaining',40)->assertJsonPath('order.payment_plan.wallets.0.account_number','123456789');
+        $this->login($owner);$url='/admin/sales-management/orders/'.$order;
+        $this->postJson($url,['op'=>'advance'])->assertUnprocessable();
+        // The submitted plan is immutable after an administrator changes the policy.
+        $this->rules->put('payment.plan',['deposit'=>true,'depositType'=>'fixed','depositValue'=>'5','hours'=>1],$owner,'Plan','json');
+        $this->login($customer);$proofUrl='/customer/orders/'.$order.'/payment';
+        $this->post($proofUrl,['wallet'=>$account,'amount'=>'20','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('deposit.png',10,10)],['Accept'=>'application/json'])->assertOk();
+        $pid=DB::table('payments')->value('id');$this->login($owner);
+        $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'PARTIAL-1'])->assertUnprocessable();
+        $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'PARTIAL-1','actual_amount'=>'15'])->assertOk();
+        $this->assertDatabaseHas('orders',['id'=>$order,'payment_status_id'=>$this->rules->id('order_payment','partial')]);
+        $this->postJson($url,['op'=>'advance'])->assertUnprocessable();
+        $this->login($customer);$this->post($proofUrl,['wallet'=>$account,'amount'=>'5','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('second.png',10,10)],['Accept'=>'application/json'])->assertOk();
+        $pid=DB::table('payments')->max('id');$this->login($owner);
+        $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'PARTIAL-2','actual_amount'=>'5'])->assertOk();
+        for($i=0;$i<3;$i++)$this->postJson($url,['op'=>'advance'])->assertOk();
+        $this->postJson($url,['op'=>'advance'])->assertUnprocessable();
+        $this->postJson($url,['op'=>'cash'])->assertOk();$this->postJson($url,['op'=>'cash'])->assertUnprocessable();
+        $this->assertDatabaseHas('payments',['order_id'=>$order,'method'=>'cash','amount'=>20]);
+        $this->postJson($url,['op'=>'advance'])->assertOk();
+        $this->assertDatabaseHas('product_variants',['id'=>$variant,'stock_quantity'=>3]);
+        $this->assertDatabaseHas('invoices',['order_id'=>$order,'invoice_type'=>'sale']);
+    }
+
+    public function test_expiry_and_late_transfer_are_reconciled_without_reviving_order():void
+    {
+        $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','late@example.invalid',Hash::make('Local-only-test!'));
+        $customer->forceFill(['phone'=>'+967777123456'])->save();
+        $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
+        $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
+        $this->rules->put('payment.transfer_enabled',true,$owner,'Transfer','boolean');
+        $this->rules->put('payment.plan',['hours'=>1],$owner,'Plan','json');
+        $wallet=DB::table('wallets')->insertGetId(['name'=>'Test wallet','code'=>'late-wallet','is_active'=>true]);
+        $account=DB::table('wallet_accounts')->insertGetId(['wallet_id'=>$wallet,'account_name'=>'Test account','account_number'=>'123456789','is_active'=>true]);
+        [,$variant]=$this->product('EXPIRE',$this->category(),5);
+        $this->login($customer);$this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
+        $q=$this->postJson('/checkout/quote',['deliveryMethod'=>'pickup'])->assertOk()->json();
+        $this->postJson('/checkout',['key'=>(string)Str::uuid(),'deliveryMethod'=>'pickup','scheduleMode'=>'asap','payMode'=>'transfer','wallet'=>$account,'expected_total'=>20,'plan_version'=>$q['planVersion'],'accept_policy'=>true])->assertCreated();
+        $order=(int)DB::table('orders')->value('id');
+        $this->travel(2)->hours();
+        try {
+            $this->assertSame(1,app(AppServicesSharedSalesOrderMaintenance::class)->expire());
+            $this->assertSame(0,$this->rules->catalog->reserved($variant));
+            $this->post('/customer/orders/'.$order.'/payment',['wallet'=>$account,'amount'=>'20','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('late.png',10,10)],['Accept'=>'application/json'])->assertOk();
+            $pid=DB::table('payments')->value('id');$this->login($owner);
+            $this->postJson('/admin/sales-management/orders/'.$order,['op'=>'approve','related'=>$pid,'reference'=>'LATE-PAY','actual_amount'=>'20'])->assertOk();
+            $this->assertDatabaseHas('orders',['id'=>$order,'status_id'=>$this->rules->id('orders','cancelled'),'payment_status_id'=>$this->rules->id('order_payment','refund_pending')]);
+            $this->assertDatabaseHas('refunds',['order_id'=>$order,'payment_id'=>$pid,'amount'=>20]);
+            $this->assertSame(0,$this->rules->catalog->reserved($variant));
+        }finally{$this->travelBack();}
+    }
+
+
+    public function test_failed_delivery_keeps_stock_reserved_and_refunds_only_after_return():void
+    {
+        $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','refusal@example.invalid',Hash::make('Local-only-test!'));
+        $customer->forceFill(['phone'=>'+967777123456'])->save();
+        $this->rules->put('delivery.enabled',true,$owner,'Delivery','boolean');
+        $this->rules->put('delivery.flat_fee','10',$owner,'Fee','string');
+        $this->rules->put('payment.cash_enabled',true,$owner,'Cash','boolean');
+        $this->rules->put('payment.transfer_enabled',true,$owner,'Transfer','boolean');
+        $this->rules->put('payment.plan',['shipping'=>true,'retainDelivery'=>true,'hours'=>24,'refusalLimit'=>1],$owner,'Plan','json');
+        $region=DB::table('delivery_regions')->insertGetId(['name'=>'Test region','code'=>'test-refusal-region','delivery_fee'=>10,'is_active'=>true]);
+        $wallet=DB::table('wallets')->insertGetId(['name'=>'Test wallet','code'=>'return-wallet','is_active'=>true]);
+        $account=DB::table('wallet_accounts')->insertGetId(['wallet_id'=>$wallet,'account_name'=>'Test account','account_number'=>'123456789','is_active'=>true]);
+        [,$variant]=$this->product('FAILEDDELIVERY',$this->category(),5);
+        $this->login($customer);$this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
+        $q=$this->postJson('/checkout/quote',['deliveryMethod'=>'delivery','governorate'=>$region])->assertOk()->assertJsonPath('plans.shipping.upfront','10.00')->json();
+        $this->postJson('/checkout',['key'=>(string)Str::uuid(),'deliveryMethod'=>'delivery','governorate'=>$region,'city'=>'City','district'=>'District','landmark'=>'Near shop','scheduleMode'=>'asap','payMode'=>'shipping','wallet'=>$account,'expected_total'=>30,'plan_version'=>$q['planVersion'],'accept_policy'=>true])->assertCreated();
+        $order=(int)DB::table('orders')->value('id');
+        $this->post('/customer/orders/'.$order.'/payment',['wallet'=>$account,'amount'=>'12','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('shipping.png',10,10)],['Accept'=>'application/json'])->assertOk();
+        $pid=DB::table('payments')->value('id');$this->login($owner);$url='/admin/sales-management/orders/'.$order;
+        $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'SHIPPING-1','actual_amount'=>'12'])->assertOk();
+        for($j=0;$j<4;$j++)$this->postJson($url,['op'=>'advance'])->assertOk();
+        $this->postJson($url,['op'=>'cancel','note'=>'Cannot cancel while in transit'])->assertUnprocessable();
+        $this->postJson($url,['op'=>'delivery_failed','note'=>'Refused at destination','refused'=>true])->assertOk();
+        $this->assertSame(1,$this->rules->catalog->reserved($variant));
+        $this->postJson($url,['op'=>'delivery_returned','note'=>'Returned','returned_confirmed'=>false,'delivery_cost'=>'10'])->assertUnprocessable();
+        $this->postJson($url,['op'=>'delivery_returned','note'=>'Returned undamaged','returned_confirmed'=>true,'delivery_cost'=>'11'])->assertUnprocessable();
+        $this->postJson($url,['op'=>'delivery_returned','note'=>'Returned undamaged','returned_confirmed'=>true,'delivery_cost'=>'10'])->assertOk();
+        $this->assertSame(0,$this->rules->catalog->reserved($variant));
+        $this->assertDatabaseHas('orders',['id'=>$order,'delivery_cost_retained'=>10,'status_id'=>$this->rules->id('orders','cancelled')]);
+        $this->assertDatabaseHas('refunds',['order_id'=>$order,'amount'=>2,'status_id'=>$this->rules->id('refunds','pending')]);
+        $this->assertDatabaseHas('product_variants',['id'=>$variant,'stock_quantity'=>5]);
+        $this->assertTrue(app(AppServicesSharedSalesPaymentPlan::class)->restricted($customer->id,['refusalLimit'=>1]));
+    }
 }
 
 

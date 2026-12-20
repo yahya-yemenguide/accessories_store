@@ -2,7 +2,7 @@
 namespace App\Services\Front\Sales;
 
 use App\Models\User;
-use App\Services\Shared\Sales\SalesRules;
+use App\Services\Shared\Sales\{SalesRules,PaymentPlan};
 use App\Services\Shared\Catalog\CartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 
 final class CheckoutService
 {
-    public function __construct(private SalesRules $rules,private CartService $cart,private \App\Services\Shared\Marketing\OfferEngine $offers){}
+    public function __construct(private SalesRules $rules,private CartService $cart,private \App\Services\Shared\Marketing\OfferEngine $offers,private PaymentPlan $plans){}
     /** Contact details are sourced only from the account, never from checkout input. */
     private function contact(object $user): ?array {
         $name=trim((string)$user->name);
@@ -50,7 +50,10 @@ final class CheckoutService
 
     public function data(Request $r):array {
         $u=$r->user();$this->cart->mergeGuest($r);
-        return $this->rules->choices()+['items'=>$this->cart->state($r)['items'],'profileComplete'=>$this->contact($u)!==null,
+        $choices=$this->rules->choices();
+        // Only show wallet labels until a priced, reserved order exists.
+        $choices['wallets']=$choices['wallets']->map(fn($w)=>['id'=>$w->id,'name'=>$w->name,'logo_url'=>$w->logo_url]);
+        return $choices+['items'=>$this->cart->state($r)['items'],'profileComplete'=>$this->contact($u)!==null,
             'addresses'=>DB::table('customer_addresses')->where('user_id',$u->id)->whereIn('region_id',DB::table('delivery_regions')->where('is_active',true)->select('id'))->where(fn($q)=>$q->whereNull('area_id')->orWhereIn('area_id',DB::table('delivery_areas')->where('is_active',true)->select('id')))->orderByDesc('is_default')->get()];
     }
     public function quote(Request $r,array $d):array {
@@ -72,11 +75,12 @@ final class CheckoutService
             if($region)$fee=$this->rules->fee((int)$region,$area?(int)$area:null);
         }
         $q=$this->offers->quote($u->id,$rows,$fee,$d['coupon']??'');
-        return ['subtotal'=>$this->rules->amount($subtotal),'discount'=>$this->rules->amount($q['discount']),'shipping_discount'=>$this->rules->amount($q['shipping']),'fee'=>$this->rules->amount($fee-$q['shipping']),'total'=>$this->rules->amount($q['total']),'offer'=>$q['offer']->name??null,'paymentOptions'=>$this->rules->paymentModes()];
+        $plans=$this->plans->options((int)$u->id,$d['deliveryMethod']??'',(int)$q['total'],$fee-$q['shipping']);
+        return ['plans'=>$plans,'planVersion'=>$this->plans->version($plans),'subtotal'=>$this->rules->amount($subtotal),'discount'=>$this->rules->amount($q['discount']),'shipping_discount'=>$this->rules->amount($q['shipping']),'fee'=>$this->rules->amount($fee-$q['shipping']),'total'=>$this->rules->amount($q['total']),'offer'=>$q['offer']->name??null,'paymentOptions'=>$this->rules->paymentModes()];
     }
     public function submit(Request $r,array $d):object {
         $u=$r->user();$this->cart->mergeGuest($r);$proof=null;
-        if($d['payMode']==='transfer'&&$r->hasFile('paymentProof')){$proof=$r->file('paymentProof')->store('sales/proofs','local');if(!$proof)$this->rules->fail('تعذر حفظ إثبات الحوالة.');}
+        if(in_array($d['payMode'],['transfer','shipping','deposit'],true)&&$r->hasFile('paymentProof')){$proof=$r->file('paymentProof')->store('sales/proofs','local');if(!$proof)$this->rules->fail('تعذر حفظ إثبات الحوالة.');}
         try{
             $result=DB::transaction(function()use($u,$d,$proof){
                 $account=DB::table('users')->where('id',$u->id)->lockForUpdate()->first();
@@ -87,7 +91,7 @@ final class CheckoutService
                 $opts=$this->rules->choices();
                 $delivery=$d['deliveryMethod'];$method=$d['payMode'];
                 if(!$opts[$delivery])$this->rules->fail('طريقة الاستلام غير متاحة حاليًا.','deliveryMethod');
-                if(!$opts[$method])$this->rules->fail('طريقة الدفع المختارة غير متاحة حاليًا؛ حدّثي الصفحة واختاري طريقة أخرى.','payMode');
+                
                 $cart=DB::table('carts')->where('user_id',$u->id)->where('status_id',$this->rules->id('carts','active'))->orderByDesc('id')->lockForUpdate()->first();
                 if(!$cart)$this->rules->fail('الحقيبة فارغة.');
                 $lines=DB::table('cart_items')->where('cart_id',$cart->id)->where('is_selected',true)->orderBy('variant_id')->lockForUpdate()->get();
@@ -138,21 +142,37 @@ final class CheckoutService
                 }
                 $quote=$this->offers->quote($u->id,$quoteRows,$fee,$d['coupon']??'',true);$total=$quote['total'];$fee-=$quote['shipping'];
                 if($this->rules->minor($d['expected_total'])!==$total)$this->rules->fail('تغير الإجمالي أو رسوم التوصيل. حدّثي الصفحة قبل تأكيد الطلب.');
-                $wallet=null;$ref=null;if($method==='transfer'){
-                    $wallet=collect($opts['wallets'])->firstWhere('id',(int)($d['wallet']??0));$ref=trim((string)($d['transferReference']??''));$ref=$ref===''?null:$ref;
-                    if(!$wallet||!$proof||empty($d['transferConfirmed']))$this->rules->fail('اختاري المحفظة وأرفقي إشعار التحويل وأكدي إتمام الحوالة.');
-                    $lockedWallet=DB::table('wallet_accounts')->where('id',$wallet->id)->lockForUpdate()->first();
-                    if(!$lockedWallet||!$lockedWallet->is_active||!DB::table('wallets')->where('id',$lockedWallet->wallet_id)->where('is_active',true)->exists())$this->rules->fail('المحفظة غير متاحة.');
-                    if($ref!==null&&DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->lockForUpdate()->first(['id']))$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
+                $plans=$this->plans->options((int)$u->id,$delivery,$total,$fee);
+                if(!isset($plans[$method]))$this->rules->fail('طريقة الدفع المختارة غير متاحة حاليًا.','payMode');
+                $plan=$plans[$method];$version=$this->plans->version($plans);
+                if(!empty($d['plan_version'])&&(!hash_equals($version,$d['plan_version'])||empty($d['accept_policy'])))$this->rules->fail('تغيرت سياسة الدفع أو لم يتم تأكيدها. راجعي الطلب مرة أخرى.','payMode');
+                if(in_array($method,['shipping','deposit'],true)&&empty($d['plan_version']))$this->rules->fail('راجعي سياسة الدفع الجديدة أولًا.','payMode');
+                $wallet=null;$ref=null;$initial=$this->rules->minor($plan['upfront']);
+                if($initial>0){
+                    if(!$proof&&empty($d['plan_version']))$this->rules->fail('راجعي خطة الدفع قبل إنشاء الطلب.','payMode');
+                    $chosen=collect($opts['wallets'])->firstWhere('id',(int)($d['wallet']??0));
+                    $lockedWallet=$chosen?DB::table('wallet_accounts')->where('id',$chosen->id)->lockForUpdate()->first():null;
+                    $bank=$lockedWallet?DB::table('wallets')->where('id',$lockedWallet->wallet_id)->where('is_active',true)->first():null;
+                    if(!$lockedWallet||!$lockedWallet->is_active||!$bank||!trim((string)$lockedWallet->account_number)||!trim((string)$lockedWallet->account_name))$this->rules->fail('اختاري محفظة استقبال متاحة.','wallet');
+                    $wallet=(object)['id'=>$lockedWallet->id,'name'=>$bank->name,'account_name'=>$lockedWallet->account_name,'account_number'=>$lockedWallet->account_number,'instructions'=>$lockedWallet->instructions];
+                    if($proof){
+                        if(empty($d['transferConfirmed']))$this->rules->fail('أكدي إتمام الحوالة.');
+                        $ref=trim((string)($d['transferReference']??''))?:null;
+                        if($ref!==null&&DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->lockForUpdate()->first(['id']))$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
+                    }
                 }
-                $oid=DB::table('orders')->insertGetId(['order_number'=>'PENDING-'.$key,'user_id'=>$u->id,'source_cart_id'=>$cart->id,'status_id'=>$this->rules->id('orders','review'),'payment_status_id'=>$this->rules->id('order_payment',$method==='cash'?'unpaid':'pending_review'),'payment_method'=>$method,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>$this->rules->amount($subtotal),'discount_total'=>$this->rules->amount($quote['discount']),'delivery_fee'=>$this->rules->amount($fee),'grand_total'=>$this->rules->amount($total),'notes'=>$d['notes']??null,'idempotency_key'=>$key,'delivery_method'=>$delivery,'customer_address_id'=>$addressId,'recipient_name'=>$contact['name'],'recipient_phone'=>$contact['phone'],'region_id'=>$region,'area_id'=>$area,'address_snapshot'=>$address?json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'schedule_mode'=>$d['scheduleMode'],'requested_at'=>$requested,'pickup_location'=>$pickup,'created_at'=>now(),'updated_at'=>now()]);
+                if($proof&&!$wallet)$this->rules->fail('لا يتطلب الطلب حوالة.');
+                $plan+=['mode'=>$method,'wallet'=>$wallet?(array)$wallet:null,'terms'=>$this->plans->terms(),'accepted_at'=>now()->toDateTimeString(),'version'=>$version,'explicit'=>!empty($d['plan_version'])];
+                $deadline=!empty($plan['hours'])?now()->addHours($plan['hours']):null;
+                $oid=DB::table('orders')->insertGetId(['order_number'=>'PENDING-'.$key,'user_id'=>$u->id,'source_cart_id'=>$cart->id,'status_id'=>$this->rules->id('orders','review'),'payment_status_id'=>$this->rules->id('order_payment',$total===0?'paid':($proof?'pending_review':'unpaid')),'payment_method'=>$method==='transfer'?'transfer':'cash','payment_plan'=>json_encode($plan,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'payment_due_at'=>$deadline,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>$this->rules->amount($subtotal),'discount_total'=>$this->rules->amount($quote['discount']),'delivery_fee'=>$this->rules->amount($fee),'grand_total'=>$this->rules->amount($total),'notes'=>$d['notes']??null,'idempotency_key'=>$key,'delivery_method'=>$delivery,'customer_address_id'=>$addressId,'recipient_name'=>$contact['name'],'recipient_phone'=>$contact['phone'],'region_id'=>$region,'area_id'=>$area,'address_snapshot'=>$address?json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'schedule_mode'=>$d['scheduleMode'],'requested_at'=>$requested,'pickup_location'=>$pickup,'created_at'=>now(),'updated_at'=>now()]);
                 // Publish the database-generated sequential number atomically.
                 DB::table('orders')->where('id',$oid)->update(['order_number'=>(string)$oid]);
                 $rid=$this->offers->reserve($quote,$u->id,$oid);$this->offers->record($quote,$oid,$rid,null,$quote['shipping']);
                 foreach($rows as $i=>$row){$cut=$quote['lines'][$i]??0;$row['discount_amount']=$this->rules->amount($cut);$row['line_total']=$this->rules->amount($this->rules->minor($row['line_total'])-$cut);$item=DB::table('order_items')->insertGetId($row+['order_id'=>$oid]);$this->rules->reserve($row['variant_id'],(int)$row['quantity'],$item);$this->offers->record($quote,$oid,$rid,$item,$cut);}
+                if($deadline)DB::table('inventory_reservations')->whereIn('order_item_id',DB::table('order_items')->where('order_id',$oid)->select('id'))->update(['expires_at'=>$deadline]);
                 $this->rules->history('order_status_history','order_id',$oid,null,$this->rules->id('orders','review'),$u->id,'تم تقديم الطلب');
-                if($method==='transfer'){
-                    $pid=DB::table('payments')->insertGetId(['order_id'=>$oid,'attempt_number'=>1,'wallet_account_id'=>$wallet->id,'method'=>'transfer','status_id'=>$this->rules->id('payments','pending_review'),'amount'=>$this->rules->amount($total),'currency_code'=>'YER','transfer_reference'=>$ref,'proof_path'=>$proof,'wallet_name_snapshot'=>$wallet->name,'account_number_snapshot'=>$wallet->account_number,'submitted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+                if($proof){
+                    $pid=DB::table('payments')->insertGetId(['order_id'=>$oid,'attempt_number'=>1,'wallet_account_id'=>$wallet->id,'method'=>'transfer','status_id'=>$this->rules->id('payments','pending_review'),'amount'=>$this->rules->amount($initial),'claimed_amount'=>$this->rules->amount($initial),'currency_code'=>'YER','transfer_reference'=>$ref,'proof_path'=>$proof,'wallet_name_snapshot'=>$wallet->name,'account_number_snapshot'=>$wallet->account_number,'submitted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
                     $this->rules->history('payment_status_history','payment_id',$pid,null,$this->rules->id('payments','pending_review'),$u->id);
                 }
                 DB::table('cart_items')->whereIn('id',$lines->pluck('id'))->delete();

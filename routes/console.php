@@ -109,7 +109,7 @@ Artisan::command('dar:backup-auto', function(){
 
 Artisan::command('dar:orders-expire', function(){
     $n=app(\App\Services\Shared\Sales\OrderMaintenance::class)->expire();
-    $this->info('Unconfirmed unpaid cash orders cancelled: '.$n);return 0;
+    $this->info('Expired orders without confirmed or pending payments cancelled: '.$n);return 0;
 });
 \Illuminate\Support\Facades\Schedule::command('dar:orders-expire')->everyFiveMinutes()->withoutOverlapping(15);
 

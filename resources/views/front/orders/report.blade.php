@@ -58,7 +58,7 @@ $payment=collect($order['payments'])->first(fn($p)=>!$p->return_request_id);
 $refunded=collect($order['refunds'])->where('state','completed')->sum('amount');
 $hasDiscount=(float)$order['discount']>0;
 $recipientFields=array_filter(['الاسم'=>$order['recipient'],'الهاتف'=>$order['phone'],'طريقة الاستلام'=>$delivery,($pickup?'مكان الاستلام':'العنوان')=>$location,($order['appointment']?'الموعد المؤكد':'الموعد المطلوب')=>$order['appointment']?:$order['requested'],'ملاحظات الطلب'=>$order['notes']],fn($v)=>$v!==null&&trim((string)$v)!=='');
-$paymentFields=['طريقة الدفع'=>$method,'حالة الدفع'=>$order['payment_label']];
+$paymentFields=['طريقة الدفع'=>($order['payment_plan']['label']??$method),'حالة الدفع'=>$order['payment_label']];
 if($payment && $payment->wallet_name_snapshot)$paymentFields['المحفظة']=$payment->wallet_name_snapshot;
 if($payment && $payment->transfer_reference)$paymentFields['مرجع الحوالة']=$payment->transfer_reference;
 if($payment && $payment->rejection_reason)$paymentFields['سبب الرفض']=$payment->rejection_reason;
@@ -87,6 +87,9 @@ if($payment && $payment->rejection_reason)$paymentFields['سبب الرفض']=$p
 @if($hasDiscount || (float)$order['fee']>0)<div class="field"><dt>قيمة المنتجات</dt><dd>{{ $money($order['subtotal']) }}</dd></div>@endif
 @if($hasDiscount)<div class="field"><dt>خصم العروض</dt><dd>{{ $money($order['discount']) }}</dd></div>@endif
 @if(!$pickup || (float)$order['fee']>0)<div class="field"><dt>التوصيل</dt><dd>{{ (float)$order['fee']===0.0?'مجاني':$money($order['fee']) }}</dd></div>@endif
+@if(($order['payment_plan']['paid']??0)>0)<div class="field"><dt>المدفوع المعتمد</dt><dd>{{ $money($order['payment_plan']['paid']) }}</dd></div>@endif
+@if(($order['payment_plan']['remaining']??0)>0&&!in_array($order['state'],['cancelled','delivered']))<div class="field"><dt>المتبقي</dt><dd>{{ $money($order['payment_plan']['remaining']) }}</dd></div>@endif
+@if(($order['payment_plan']['retained']??0)>0)<div class="field"><dt>تكلفة التوصيل المحتجزة</dt><dd>{{ $money($order['payment_plan']['retained']) }}</dd></div>@endif
 @if($refunded>0)<div class="field"><dt>المبلغ المسترد</dt><dd>{{ $money($refunded) }}</dd></div>@endif
 </dl><div class="total"><span>{{ $refunded>0?'إجمالي الطلب الأصلي':'إجمالي الطلب' }}</span><strong>{{ $money($order['total']) }}</strong></div></section>
 <footer class="footer">شكرًا لاختياركِ {{ $identity['name'] }}</footer>

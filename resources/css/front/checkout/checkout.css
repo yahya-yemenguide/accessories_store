@@ -90,3 +90,5 @@
 .dkco .co-address-note,.dkco .co-reference-help{display:block;font-size:.78rem;line-height:1.75;color:inherit;opacity:.82;margin:8px 0 0}
 .dkco .co-address-note i{color:#a87a41;margin-inline-end:4px}
 @media(max-width:500px){.dkco .co-profile-actions a{flex:1 1 100%}}
+
+.dkco .co-pay-method[hidden]{display:none!important}.dkco .co-hint a{text-decoration:underline;text-underline-offset:3px;color:inherit}.dkco .co-hint .co-check{display:flex;gap:8px;align-items:flex-start}.dkco .co-hint .co-check input{flex:none;margin-top:4px}

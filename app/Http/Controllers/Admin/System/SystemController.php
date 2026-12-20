@@ -54,7 +54,7 @@ final class SystemController extends Controller
         if($kind==='financial'){
             $w=DB::table('wallets')->orderBy('id')->get();$a=DB::table('wallet_accounts')->orderBy('id')->get();
             $removed=$this->rules->setting('financial.archived',['wallets'=>[],'accounts'=>[]]);
-            return ['wallets'=>$w->reject(fn($v)=>in_array((string)$v->id,$removed['wallets']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'name'=>$v->name,'logo'=>$v->logo?(str_starts_with($v->logo,'wallets/')?$this->media->url($v->logo):asset($v->logo)):'','active'=>(bool)$v->is_active])->values()->all(),'accounts'=>$a->reject(fn($v)=>in_array((string)$v->id,$removed['accounts']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'wallet'=>(string)$v->wallet_id,'name'=>$v->account_name,'number'=>$v->account_number,'active'=>(bool)$v->is_active])->values()->all(),'rates'=>$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false]),'ratesConfigured'=>app(\App\Services\Admin\System\ExchangeRates::class)->configured(),'payment'=>$this->rules->paymentModes()];
+            return ['wallets'=>$w->reject(fn($v)=>in_array((string)$v->id,$removed['wallets']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'name'=>$v->name,'logo'=>$v->logo?(str_starts_with($v->logo,'wallets/')?$this->media->url($v->logo):asset($v->logo)):'','active'=>(bool)$v->is_active])->values()->all(),'accounts'=>$a->reject(fn($v)=>in_array((string)$v->id,$removed['accounts']??[],true))->map(fn($v)=>['id'=>(string)$v->id,'wallet'=>(string)$v->wallet_id,'name'=>$v->account_name,'number'=>$v->account_number,'active'=>(bool)$v->is_active])->values()->all(),'rates'=>$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false]),'ratesConfigured'=>app(\App\Services\Admin\System\ExchangeRates::class)->configured(),'payment'=>$this->rules->paymentModes()+['plan'=>app(\App\Services\Shared\Sales\PaymentPlan::class)->settings()]];
         }abort(404);
     }
     public function save(Request $r,string $kind)
@@ -128,7 +128,7 @@ final class SystemController extends Controller
                 }
                 foreach(['delivery.enabled'=>$d['delivery'],'pickup.enabled'=>$d['pickup'],'pickup.location'=>trim($d['pickupAddress']??''),'delivery.custom_schedule'=>$d['custom'],'delivery.days'=>array_values(array_unique($d['days'])),'delivery.open'=>$d['open'],'delivery.close'=>$d['close'],'delivery.flat_fee'=>count(array_unique($fees))===1?reset($fees):null] as $key=>$v)$this->put($key,$v,$actor,is_bool($v)?'boolean':(is_string($v)?'string':'json'));
             }else{
-                $d=$r->validate(['wallets'=>'present|array|max:100','wallets.*.id'=>'required|string|max:100','wallets.*.name'=>'required|string|max:70','wallets.*.logo'=>'nullable|string|max:2800000','wallets.*.active'=>'required|boolean','accounts'=>'present|array|max:200','accounts.*.id'=>'required|string|max:100','accounts.*.wallet'=>'required|string|max:100','accounts.*.name'=>'required|string|max:80','accounts.*.number'=>'required|regex:/^[0-9]{1,9}$/','accounts.*.active'=>'required|boolean','rates'=>'required|array','rates.currency'=>'required|in:YER,SAR,USD','rates.auto'=>'required|boolean','rates.northUsd'=>'nullable|numeric|min:0.01|max:100000','rates.northSar'=>'nullable|numeric|min:0.01|max:100000','rates.southUsd'=>'nullable|numeric|min:0.01|max:100000','rates.southSar'=>'nullable|numeric|min:0.01|max:100000','payment'=>'sometimes|array','payment.cash'=>'required_with:payment|boolean','payment.transferEnabled'=>'required_with:payment|boolean']);
+                $d=$r->validate(['wallets'=>'present|array|max:100','wallets.*.id'=>'required|string|max:100','wallets.*.name'=>'required|string|max:70','wallets.*.logo'=>'nullable|string|max:2800000','wallets.*.active'=>'required|boolean','accounts'=>'present|array|max:200','accounts.*.id'=>'required|string|max:100','accounts.*.wallet'=>'required|string|max:100','accounts.*.name'=>'required|string|max:80','accounts.*.number'=>'required|regex:/^[0-9]{1,9}$/','accounts.*.active'=>'required|boolean','rates'=>'required|array','rates.currency'=>'required|in:YER,SAR,USD','rates.auto'=>'required|boolean','rates.northUsd'=>'nullable|numeric|min:0.01|max:100000','rates.northSar'=>'nullable|numeric|min:0.01|max:100000','rates.southUsd'=>'nullable|numeric|min:0.01|max:100000','rates.southSar'=>'nullable|numeric|min:0.01|max:100000','payment'=>'sometimes|array','payment.cash'=>'required_with:payment|boolean','payment.transferEnabled'=>'required_with:payment|boolean','payment.plan'=>'sometimes|array:shipping,deposit,depositType,depositValue,hours,refusalLimit,retainDelivery','payment.plan.shipping'=>'required_with:payment.plan|boolean','payment.plan.deposit'=>'required_with:payment.plan|boolean','payment.plan.depositType'=>'required_with:payment.plan|in:percent,fixed','payment.plan.depositValue'=>['required_with:payment.plan','regex:/^\d{1,10}(?:\.\d{1,2})?$/'],'payment.plan.hours'=>'required_with:payment.plan|integer|min:1|max:720','payment.plan.refusalLimit'=>'required_with:payment.plan|integer|min:0|max:20','payment.plan.retainDelivery'=>'required_with:payment.plan|boolean']);
                 abort_if($d['rates']['auto']&&!app(\App\Services\Admin\System\ExchangeRates::class)->configured(),422,'مصدر أسعار الصرف التلقائي غير مربوط. استخدمي الأسعار اليدوية.');
                 $map=[];$walletIds=[];$accountIds=[];
                 foreach($d['wallets'] as $w){
@@ -144,6 +144,9 @@ final class SystemController extends Controller
                     $existing=ctype_digit($a['id'])?DB::table('wallet_accounts')->where('id',$a['id'])->first():null;
                     $duplicate=DB::table('wallet_accounts')->where('wallet_id',$wid)->where('account_number',$a['number']);if($existing)$duplicate->where('id','!=',$existing->id);
                     if(!$existing)$existing=$duplicate->first();else abort_if($duplicate->exists(),422,'الحساب موجود مسبقًا.');
+                    if($existing&&((string)$existing->account_number!==$a['number']||(int)$existing->wallet_id!==$wid)){
+                        abort_if(DB::table('orders')->whereNotNull('payment_plan')->where('payment_plan->wallet->id',(int)$existing->id)->exists(),422,'هذا الحساب مرتبط بطلبات سابقة. أضيفي حسابًا جديدًا بدل تغيير رقمه.');
+                    }
                     $values=['wallet_id'=>$wid,'account_name'=>$a['name'],'account_number'=>$a['number'],'is_active'=>$a['active'],'updated_at'=>now()];
                     if($existing){DB::table('wallet_accounts')->where('id',$existing->id)->update($values);$id=$existing->id;}else $id=DB::table('wallet_accounts')->insertGetId($values+['created_at'=>now()]);
                     $accountIds[]=$id;
@@ -151,9 +154,16 @@ final class SystemController extends Controller
                 $aw=DB::table('wallets')->whereNotIn('id',$walletIds)->pluck('id')->map(fn($id)=>(string)$id)->all();$aa=DB::table('wallet_accounts')->whereNotIn('id',$accountIds)->pluck('id')->map(fn($id)=>(string)$id)->all();
                 DB::table('wallets')->whereIn('id',$aw)->update(['is_active'=>false,'updated_at'=>now()]);DB::table('wallet_accounts')->whereIn('id',$aa)->update(['is_active'=>false,'updated_at'=>now()]);
                 if(isset($d['payment'])){
-                    abort_if($d['payment']['transferEnabled']&&!$this->rules->paymentModes()['walletReady'],422,'فعّلي محفظة وحساب استقبال صالحًا قبل تفعيل التحويل.');
+                    abort_if(($d['payment']['transferEnabled']||($d['payment']['plan']['shipping']??false)||($d['payment']['plan']['deposit']??false))&&!$this->rules->paymentModes()['walletReady'],422,'فعّلي محفظة وحساب استقبال صالحًا قبل تفعيل التحويل.');
                     $this->rules->put('payment.cash_enabled',(bool)$d['payment']['cash'],$actor,'تفعيل الدفع نقدًا','boolean');
                     $this->rules->put('payment.transfer_enabled',(bool)$d['payment']['transferEnabled'],$actor,'تفعيل الدفع بالتحويل','boolean');
+                    if(isset($d['payment']['plan'])){
+                        $plan=$d['payment']['plan'];
+                        $value=$this->rules->minor($plan['depositValue']);
+                        abort_if($value===0||($plan['depositType']==='percent'&&($value>9900||$value%100!==0)),422,'العربون النسبي من 1 إلى 99 بالمئة دون كسور، أو مبلغ ثابت موجب.');
+                        $plan['depositValue']=$plan['depositType']==='percent'?(string)intdiv($value,100):$this->rules->amount($value);
+                        $this->put('payment.plan',$plan,$actor);
+                    }
                 }
                 $this->put('financial.archived',['wallets'=>$aw,'accounts'=>$aa],$actor);$oldRates=$this->rules->setting('financial.rates',['currency'=>'YER','auto'=>false]);$allowed=['currency','auto','northUsd','northSar','southUsd','southSar'];
                 $rates=array_intersect_key($d['rates'],array_flip($allowed));

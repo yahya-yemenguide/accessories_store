@@ -23,6 +23,7 @@ final class SalesReports
         $list=(clone $orders)->selectRaw('COUNT(*) AS total, COALESCE(SUM(CASE WHEN o.status_id=? THEN 1 ELSE 0 END),0) AS delivered, COALESCE(SUM(CASE WHEN o.status_id=? THEN 1 ELSE 0 END),0) AS cancelled',[$delivered,$cancelled])->first();
         $del=DB::table('orders as o')->where('o.status_id',$delivered)->whereBetween('o.delivered_at',$range);
         $financial=(clone $del)->selectRaw('COALESCE(SUM(o.subtotal),0) AS gross, COALESCE(SUM(o.discount_total),0) AS discount, COALESCE(SUM(o.delivery_fee),0) AS fees')->first();
+        $retained=(float)DB::table('orders')->where('status_id',$cancelled)->whereBetween('cancelled_at',$range)->sum('delivery_cost_retained');
         $cost=(float)(clone $del)->join('order_items as i','i.order_id','=','o.id')->selectRaw('COALESCE(SUM(i.quantity * i.unit_cost),0) AS amount')->value('amount');
         $returns=DB::table('orders as o')->join('order_items as i','i.order_id','=','o.id')->join('return_requests as r','r.order_item_id','=','i.id');
         $ret=(clone $returns)->whereBetween('r.created_at',$range);
@@ -72,7 +73,7 @@ final class SalesReports
         $reason=(clone $ret)->whereNotNull('r.reason')->where('r.reason','!=','')->selectRaw('r.reason,COUNT(*) AS n')->groupBy('r.reason')->orderByDesc('n')->first();
         return ['orders'=>['total'=>(int)$list->total,'delivered'=>(int)$list->delivered,'cancelled'=>(int)$list->cancelled,'open'=>(int)$list->total-(int)$list->delivered-(int)$list->cancelled],
             'delivered_in_period'=>(clone $del)->count(),
-            'finance'=>['gross'=>(float)$financial->gross,'discount'=>(float)$financial->discount,'fees'=>(float)$financial->fees,'returned'=>(float)$adj->returned_value,'exchange'=>(float)$adj->exchange_difference,'sales'=>$sales,'cost'=>$cost,'profit'=>$sales-$cost,'paid'=>$paid,'refund'=>$refunded,'due'=>$due,'pending'=>$pending],
+            'finance'=>['retained_delivery'=>$retained,'gross'=>(float)$financial->gross,'discount'=>(float)$financial->discount,'fees'=>(float)$financial->fees,'returned'=>(float)$adj->returned_value,'exchange'=>(float)$adj->exchange_difference,'sales'=>$sales,'cost'=>$cost,'profit'=>$sales-$cost,'paid'=>$paid,'refund'=>$refunded,'due'=>$due,'pending'=>$pending],
             'products'=>$ranked,'payments'=>array_values($byMethod),'returns'=>['total'=>(int)$stats->total,'returns'=>(int)$stats->return_count,'exchanges'=>(int)$stats->exchange_count,'completed'=>(int)$stats->completed,'rejected'=>(int)$stats->rejected,'reason'=>$reason?['text'=>$reason->reason,'count'=>(int)$reason->n]:null,'refund'=>(float)(clone $refundRows)->whereNotNull('r.return_request_id')->where('r.status_id',$refundDone)->sum('r.amount')]];
     }
 }
