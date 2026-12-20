@@ -77,6 +77,46 @@ final class ChatService
         },3);
     }
 
+    /**
+     * Receive the latest unseen delivery envelope in each permitted conversation.
+     * A receipt is recorded only after a subsequent acknowledgement from the browser.
+     * The message body is not rendered or retained outside the conversation.
+     */
+    public function pendingDeliveries(User $u,bool $staff): array
+    {
+        if(!$this->receiptsAvailable())return [];
+        $query=DB::table('messages as m')->join('conversations as c','c.id','=','m.conversation_id')
+            ->whereIn('m.sender_type',$staff?['customer']:['admin','employee','system'])
+            ->whereNull('m.deleted_for_everyone_at')
+            ->whereNotIn('m.id',DB::table('message_user_states')->where('user_id',$u->id)->select('message_id'))
+            ->whereNotExists(function($q)use($u){
+                $q->selectRaw('1')->from('conversation_participants as cp')->where('cp.user_id',$u->id)
+                    ->whereColumn('cp.conversation_id','m.conversation_id')->whereColumn('cp.last_delivered_message_id','>=','m.id');
+            });
+        if(!$staff){
+            $conversation=$this->customerConversation($u);
+            if(!$conversation)return [];
+            $query->where('c.id',$conversation->id)->where('c.customer_id',$u->id);
+        }
+        $ids=$query->groupBy('m.conversation_id')->selectRaw('MAX(m.id) as latest_id')->orderBy('latest_id')->limit(20)->pluck('latest_id');
+        return DB::table('messages')->whereIn('id',$ids)->whereNull('deleted_for_everyone_at')->get()
+            ->map(fn($m)=>['conversation'=>(string)$m->conversation_id,'id'=>(string)$m->id,
+                'text'=>$m->message_body,'type'=>$m->message_type,
+                'image'=>$m->attachment_path?url('/engagement/chat/image/'.$m->id):null])->all();
+    }
+
+    public function acknowledgeDeliveries(User $u,bool $staff,array $receipts): void
+    {
+        if(!$this->receiptsAvailable())return;
+        $customerConversation=$staff?null:$this->customerConversation($u);
+        foreach($receipts as $ack){
+            $id=(int)$ack['conversation'];
+            if(!$staff&&(!$customerConversation||(int)$customerConversation->id!==$id))continue;
+            $c=$staff?DB::table('conversations')->where('id',$id)->first():$customerConversation;
+            if($c)$this->receipt($u,$c,(int)$ack['id'],$staff);
+        }
+    }
+
     public function history(User $u,object $c,bool $staff,?int $before=null,int $size=50):array
     {
         $query=$this->visibleMessages($u,(int)$c->id);

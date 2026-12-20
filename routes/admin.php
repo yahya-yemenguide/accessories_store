@@ -71,6 +71,7 @@ Route::prefix('admin/marketing-management')->middleware(RequireAccountManagement
 });
 Route::prefix('admin/engagement-live')->middleware(RequireAccountManagement::class)->group(function(){
     $c=\App\Http\Controllers\Admin\Engagement\EngagementController::class;
+    Route::post('chat/activity',[$c,'activity'])->middleware('throttle:30,1,chat-activity');
     Route::post('chat/presence',[$c,'presence'])->middleware('throttle:45,1,chat-presence');
     Route::get('chat/{id}/live',[$c,'liveChat'])->whereNumber('id')->middleware('throttle:45,1,chat-live');
     Route::get('chat',[$c,'chat']); Route::post('chat/{id}',[$c,'chatAction'])->whereNumber('id')->block(60,60);

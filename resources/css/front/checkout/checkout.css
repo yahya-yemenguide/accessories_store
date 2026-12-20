@@ -71,3 +71,10 @@
 @media(hover:hover){.dkco .co-royal-pay .co-wallet:hover,.dkco .co-royal-pay .co-proof-upload:hover{border-color:#a36f36}.dkco .co-royal-pay .co-wallet:hover{transform:translateY(-2px)}}
 @media(max-width:600px){.dkco .co-royal-pay .co-pay-methods{gap:9px}.dkco .co-royal-pay .co-pay-method{min-height:146px;padding:18px 6px 13px;gap:8px}.dkco .co-royal-pay .co-pay-method strong{font-size:.8rem}.dkco .co-royal-pay .co-pay-method small{font-size:.65rem}.dkco .co-royal-pay .co-pay-emblem{width:46px;height:46px;font-size:1.3rem}.dkco .co-pay-wallet-grid{gap:7px}.dkco .co-royal-pay .co-pay-wallet{min-height:99px;gap:7px}.dkco .co-royal-pay .co-pay-wallet .co-pay-emblem{width:36px;height:36px;font-size:1rem}.dkco .co-royal-pay .co-radio{top:8px;inset-inline-end:8px;width:14px;height:14px}.dkco .co-royal-pay .co-pay-ticket{padding:13px}.dkco .co-ticket-bottom{padding:3px 8px}.dkco .co-royal-pay .co-pay-line{gap:7px;font-size:.75rem}.dkco .co-royal-pay .co-proof-upload{padding:19px 8px}.dkco .co-royal-pay .co-proof-preview img{width:56px;height:70px}}
 @media(prefers-reduced-motion:reduce){.dkco .co-royal-pay .co-wallet,.dkco .co-royal-pay .co-proof-upload{transition:none;transform:none!important}}
+
+/* The whole payment card is one native radio target, including on touch screens. */
+.dkco .co-royal-pay .co-wallet>input[type=radio]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:3;cursor:pointer}
+.dkco .co-royal-pay .co-wallet:has(input:focus-visible){outline:2px solid #b78347;outline-offset:3px}
+.dkco .co-royal-pay .co-wallet:has(input:disabled){opacity:.60;box-shadow:none;transform:none;cursor:not-allowed}
+.dkco .co-royal-pay .co-wallet>input:disabled{cursor:not-allowed}
+.dkco .co-royal-pay .co-wallet:has(input:disabled) small{color:inherit;font-weight:600}

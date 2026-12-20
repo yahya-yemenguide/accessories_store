@@ -23,6 +23,7 @@ Route::middleware(RequireCustomerAccount::class)->group(function () {
     Route::get('/customer/favorites/state',[$favorites,'state']);
     Route::post('/customer/favorites/change',[$favorites,'change'])->middleware('throttle:90,1')->block(30,30);
     Route::get('/customer/chat/state',[$engagement,'chat'])->name('front.customer.chat.state')->middleware('throttle:60,1,chat-live');
+    Route::post('/customer/chat/activity',[$engagement,'activity'])->middleware('throttle:30,1,chat-activity');
     Route::post('/customer/chat/presence',[$engagement,'presence'])->middleware('throttle:45,1,chat-presence');
     Route::post('/customer/chat/action',[$engagement,'chatAction'])->name('front.customer.chat.action')->middleware('throttle:90,1')->block(60,60);
     Route::post('/customer/products/{id}/reviews/action',[\App\Http\Controllers\Front\Engagement\ProductReviewController::class,'action'])->whereNumber('id')->middleware('throttle:30,1')->block(30,30);

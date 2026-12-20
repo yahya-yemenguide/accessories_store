@@ -27,8 +27,8 @@
 <section class="co-stage" data-panel="3" hidden><h2>ملاحظات الطلب</h2><div class="co-fields"><label class="co-wide">كوبون الخصم (اختياري)<input name="coupon" maxlength="30" dir="ltr" autocomplete="off" placeholder="رمز الكوبون"></label></div><div class="co-fields"><label class="co-wide">ملاحظات خاصة (اختياري)<textarea name="notes" maxlength="300" rows="4" placeholder="أي تعليمات ترغبين بإضافتها لطلبكِ"></textarea></label></div></section>
 <section class="co-stage co-royal-pay" data-panel="4" hidden><h2>طريقة الدفع</h2>
 <div class="co-pay-methods">
-<label class="co-wallet co-pay-method"><input type="radio" name="payMode" value="cash" @disabled(!$checkout['cash']) required><span class="co-pay-emblem"><i class="bi bi-cash-stack"></i></span><span class="co-radio"></span><strong>الدفع عند الاستلام</strong><small>ادفعي عند استلام طلبكِ</small></label>
-<label class="co-wallet co-pay-method"><input type="radio" name="payMode" value="transfer" @disabled(!$checkout['transfer'])><span class="co-pay-emblem"><i class="bi bi-wallet2"></i></span><span class="co-radio"></span><strong>المحافظ الإلكترونية</strong><small>تحويل المبلغ وإرفاق الإشعار</small></label>
+<label class="co-wallet co-pay-method"><input type="radio" id="coPayCash" name="payMode" value="cash" @disabled(!$checkout['cash']) required><span class="co-pay-emblem"><i class="bi bi-cash-stack"></i></span><span class="co-radio"></span><strong>الدفع عند الاستلام</strong><small id="coCashHint">{{ $checkout['cash'] ? 'ادفعي عند استلام طلبكِ' : 'غير متاحة حاليًا من المتجر' }}</small></label>
+<label class="co-wallet co-pay-method"><input type="radio" id="coPayTransfer" name="payMode" value="transfer" @disabled(!$checkout['transfer'])><span class="co-pay-emblem"><i class="bi bi-wallet2"></i></span><span class="co-radio"></span><strong>المحافظ الإلكترونية</strong><small id="coTransferHint">{{ $checkout['transfer'] ? 'تحويل المبلغ وإرفاق الإشعار' : 'غير متاحة حاليًا من المتجر' }}</small></label>
 </div>
 <div id="coTransfer" hidden class="co-pay-transfer"><h3 class="co-subheading">محفظة الاستقبال</h3><div class="co-pay-wallet-grid">
 @foreach($checkout['wallets'] as $wallet)

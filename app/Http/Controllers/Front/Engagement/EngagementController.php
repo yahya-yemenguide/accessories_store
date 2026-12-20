@@ -19,13 +19,21 @@ final class EngagementController extends Controller
         return $u;
     }
     public function chat(Request $r){$u=$this->chatCustomer($r);$d=$r->validate(['before'=>'nullable|integer|min:1']);return response()->json($this->chat->customerState($u,isset($d['before'])?(int)$d['before']:null))->header('Cache-Control','private, no-store');}
+    public function activity(Request $r,ChatPresence $presence)
+    {
+        $actor=$this->chatCustomer($r);
+        $data=$r->validate(['receipts'=>'sometimes|array|max:20','receipts.*.conversation'=>'required|integer|min:1','receipts.*.id'=>'required|integer|min:1']);
+        $presence->activity($actor);
+        $this->chat->acknowledgeDeliveries($actor,false,$data['receipts']??[]);
+        return response()->json(['deliveries'=>$this->chat->pendingDeliveries($actor,false)])->header('Cache-Control','private, no-store');
+    }
     public function presence(Request $r,ChatPresence $presence)
     {
-        $u=$this->chatCustomer($r);$d=$r->validate(['typing'=>'required|boolean','delivered_up_to'=>'nullable|integer|min:1','conversation'=>'nullable|integer|min:1']);
+        $u=$this->chatCustomer($r);$d=$r->validate(['typing'=>'required|boolean','stop_typing'=>'sometimes|boolean','delivered_up_to'=>'nullable|integer|min:1','conversation'=>'nullable|integer|min:1']);
         $c=$this->chat->customerConversation($u);
         if(isset($d['conversation']))abort_unless($c&&(int)$c->id===(int)$d['conversation'],404);
         if($c&&!empty($d['delivered_up_to']))$this->chat->receipt($u,$c,(int)$d['delivered_up_to'],false);
-        $presence->touch($u,$c,(bool)$d['typing']);
+        $presence->touch($u,$c,(bool)$d['typing'],(bool)($d['stop_typing']??false));
         return response()->json($presence->forCustomer($c))->header('Cache-Control','private, no-store');
     }
     public function chatAction(Request $r)

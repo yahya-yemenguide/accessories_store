@@ -117,6 +117,60 @@ final class DarProductionReadinessTest extends TestCase
         $this->assertTrue($incoming()['read']);
     }
 
+    public function test_background_deliveries_and_presence_are_real_and_private():void
+    {
+        $a=$this->customer('activity-a@example.invalid');$b=$this->customer('activity-b@example.invalid');
+        $rules=app(SalesRules::class);$chat=app(ChatService::class);
+        $presence=app(\App\Services\Shared\Engagement\ChatPresence::class);
+        $staff=(new User)->forceFill(['name'=>'Support','email'=>'activity-staff@example.invalid','username'=>'activity-staff',
+            'password'=>Hash::make('Local-test-password!'),'account_type'=>'admin','role_id'=>DB::table('roles')->where('code','owner')->value('id'),
+            'status_id'=>$rules->id('accounts','active'),'email_verified_at'=>now(),'must_change_password'=>false]);$staff->save();
+        [$ca,$cb]=DB::transaction(fn()=>[$chat->customerConversation($a,true),$chat->customerConversation($b,true)]);
+        DB::transaction(function()use($chat,$staff,$ca,$cb,$a){
+            $chat->send($a,$ca,['text'=>'Question A'],false);
+            $chat->send($staff,$ca,['text'=>'Answer A'],true);
+            $chat->send($staff,$cb,['text'=>'Private B'],true);
+        });
+        $answer=$chat->pendingDeliveries($a,false);
+        $this->assertCount(1,$answer);$this->assertSame('Answer A',$answer[0]['text']);
+        $this->assertSame((string)$ca->id,$answer[0]['conversation']);
+        $this->assertFalse(collect($chat->history($staff,$ca,true)['messages'])->firstWhere('id',$answer[0]['id'])['delivered']);
+        $wrong=$chat->pendingDeliveries($b,false);
+        $chat->acknowledgeDeliveries($a,false,$wrong);
+        $this->assertCount(1,$chat->pendingDeliveries($b,false));
+        $chat->acknowledgeDeliveries($a,false,$answer);
+        $this->assertSame([],$chat->pendingDeliveries($a,false));
+        $received=collect($chat->history($staff,$ca,true)['messages'])->firstWhere('id',$answer[0]['id']);
+        $this->assertTrue($received['delivered']);$this->assertFalse($received['read']);
+        $chat->action($a,$ca,['action'=>'read','read_up_to'=>(int)$answer[0]['id']],false);
+        $this->assertTrue(collect($chat->history($staff,$ca,true)['messages'])->firstWhere('id',$answer[0]['id'])['read']);
+        // An inbox delivery also works without opening the conversation.
+        $incoming=$chat->pendingDeliveries($staff,true);
+        $this->assertCount(1,$incoming);$this->assertSame('Question A',$incoming[0]['text']);
+        $chat->acknowledgeDeliveries($staff,true,$incoming);
+        $question=collect($chat->customerState($a)['messages'])->firstWhere('id',$incoming[0]['id']);
+        $this->assertTrue($question['delivered']);$this->assertFalse($question['read']);
+        // Existing messages provide an honest historical timestamp, never an online claim.
+        $this->assertFalse($presence->forCustomer($ca)['online']);
+        $this->assertNotNull($presence->forCustomer($ca)['lastSeen']);
+        $presence->touch($staff,$ca,true);
+        $presence->activity($staff);
+        $this->assertTrue($presence->forCustomer($ca)['online']);
+        $this->assertTrue($presence->forCustomer($ca)['typing']);
+        $this->assertFalse($presence->forCustomer($cb)['typing']);
+        $presence->touch($staff,$ca,false,true);
+        $this->assertFalse($presence->forCustomer($ca)['typing']);
+        DB::table('chat_presence')->where('user_id',$staff->id)->update(['last_seen_at'=>now()->subMinute()]);
+        $this->assertFalse($presence->forCustomer($ca)['online']);
+        $this->assertNotNull($presence->forCustomer($ca)['lastSeen']);
+    }
+
+    public function test_guest_cannot_receive_background_chat_envelopes():void
+    {
+        $this->postJson('/customer/chat/activity',['receipts'=>[]])->assertUnauthorized();
+        $this->postJson('/admin/engagement-live/chat/activity',['receipts'=>[]])->assertUnauthorized();
+    }
+
     public function test_chat_history_survives_unapplied_receipt_migration_and_repair_preserves_messages():void
     {
         $a=$this->customer('legacy-chat@example.invalid');

@@ -7,6 +7,10 @@
 <link rel="icon" href="{{ app(\App\Services\Shared\System\StoreIdentity::class)->data()['icon'] }}">
 <meta name="dar-live-base" content="{{ url('/') }}">
 <script>{!! file_get_contents(resource_path('js/shared/dar-live.js')) !!}</script>
+@if(auth()->check() && in_array('chat.view',app(\App\Services\Admin\Auth\AdminAccess::class)->permissions(auth()->user()),true))
+<meta name="dk-chat-activity" content="admin/engagement-live/chat/activity">
+<script>{!! file_get_contents(resource_path('js/shared/chat-activity.js')) !!}</script>
+@endif
 <meta name="theme-color" content="#291910"><title>{{ \App\Services\Shared\System\StoreIdentity::current()['name'] }} | الإدارة</title>
 <?php
 // Stage 2 is optional: missing additions must not break the original admin layout.

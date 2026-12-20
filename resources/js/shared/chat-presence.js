@@ -2,15 +2,16 @@
 if(window.DKChatPresence)return;
 const minGap=2100,interval=2700;
 window.DKChatPresence=function({endpoint,input,active,conversation=()=>null,received=()=>null,paint}){
- let changedAt=0,lastSent=0,busy=false,stopped=false,pending=false;
+ let changedAt=0,lastSent=0,busy=false,stopped=false,pending=false,typingId=null;
  const delivered=new Map(),visible=()=>!document.hidden&&active();
  async function pulse(){
    if(stopped||!visible()||busy||Date.now()-lastSent<minGap)return;
-   const id=conversation(),typing=!!(id&&input.value.trim()&&Date.now()-changedAt<4200);
+   const id=conversation(),typing=!!(id&&input.value.trim()&&Date.now()-changedAt<4200),stopTyping=!!(id&&typingId===id&&!typing);
    const latest=id?received():null,ack=latest&&BigInt(latest)>BigInt(delivered.get(String(id))||'0')?String(latest):null;
    busy=true;lastSent=Date.now();pending=false;
-   try{const state=await DarLive.post(endpoint,{typing,...(id?{conversation:String(id)}:{}),...(ack?{delivered_up_to:ack}:{})});
+   try{const state=await DarLive.post(endpoint,{typing,stop_typing:stopTyping,...(id?{conversation:String(id)}:{}),...(ack?{delivered_up_to:ack}:{})});
      if(ack)delivered.set(String(id),ack);
+     if(typing)typingId=id;else if(stopTyping)typingId=null;
      if(visible()&&conversation()===id)paint(state);
    }catch{if(visible()&&conversation()===id)paint(null)}
    finally{busy=false;if(pending)queueMicrotask(pulse)}
@@ -44,7 +45,7 @@ window.DKChatPresenceLabel=function(state,staff=false){
      return 'آخر ظهور: '+new Intl.DateTimeFormat('ar-YE',{dateStyle:'short',timeStyle:'short',timeZone:zone}).format(date);
    }
  }
- return staff?'غير متصلة الآن':'غير متصل الآن';
+ return 'لا يوجد آخر ظهور مسجّل بعد';
 };
 window.DKChatReceipt=function(m){
  const state=m.read?'read':m.delivered?'delivered':'sent';
@@ -52,7 +53,7 @@ window.DKChatReceipt=function(m){
 };
 window.DKChatReceiptMarkup=function(m){
  const r=window.DKChatReceipt(m);
- return '<span class="dk-chat-receipt is-'+r.state+'" data-chat-receipt="'+String(m.id).replace(/[^0-9]/g,'')+'" title="'+r.label+'" aria-label="'+r.label+'"><i class="bi bi-'+r.icon+'" aria-hidden="true"></i></span>';
+ return '<span class="dk-chat-receipt is-'+r.state+'" data-chat-receipt="'+String(m.id).replace(/[^0-9]/g,'')+'" title="'+r.label+'" aria-label="'+r.label+'"><svg viewBox="0 0 24 18" width="24" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l5 5L17 4"/><path class="dk-receipt-second" d="M10 11l3 3L23 4"/></svg></span>';
 };
 window.DKChatUpdateReceipts=function(root,messages){
  const byId=new Map(messages.map(m=>[String(m.id),m]));

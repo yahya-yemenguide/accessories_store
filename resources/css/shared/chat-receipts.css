@@ -21,3 +21,11 @@ body.is-dark #rvChat .ac-presence[data-online="1"],body.is-dark #rvChat .ac-pres
 #rvChat #acAvatar{position:relative;overflow:visible}
 #rvChat #acAvatar[data-online="1"]::after{content:"";position:absolute;bottom:0;right:0;width:11px;height:11px;background:#43cb8c;border:2px solid #ffedcd;border-radius:50%}
 @media(prefers-reduced-motion:reduce){.dk-chat-typing-dots b{animation:none}}
+
+.dk-chat-receipt svg{display:block;width:23px;height:17px;flex:none}
+.dk-chat-receipt.is-sent .dk-receipt-second{display:none}
+.dk-chat-receipt.is-delivered .dk-receipt-second,.dk-chat-receipt.is-read .dk-receipt-second{display:block}
+.dk-chat-receipt.is-delivered{color:#81796f}
+.dkc-msg.mine .dk-chat-receipt.is-delivered{color:#e6d3b8}
+.dk-chat-receipt.is-read{color:#1494e5!important}
+.dkc-msg.mine .dk-chat-receipt.is-read,#rvChat .ac-msg.mine .dk-chat-receipt.is-read{color:#65cbff!important;filter:drop-shadow(0 0 2px #65cbff55)}

@@ -37,7 +37,7 @@ final class CheckoutService
             if($region)$fee=$this->rules->fee((int)$region,$area?(int)$area:null);
         }
         $q=$this->offers->quote($u->id,$rows,$fee,$d['coupon']??'');
-        return ['subtotal'=>$this->rules->amount($subtotal),'discount'=>$this->rules->amount($q['discount']),'shipping_discount'=>$this->rules->amount($q['shipping']),'fee'=>$this->rules->amount($fee-$q['shipping']),'total'=>$this->rules->amount($q['total']),'offer'=>$q['offer']->name??null];
+        return ['subtotal'=>$this->rules->amount($subtotal),'discount'=>$this->rules->amount($q['discount']),'shipping_discount'=>$this->rules->amount($q['shipping']),'fee'=>$this->rules->amount($fee-$q['shipping']),'total'=>$this->rules->amount($q['total']),'offer'=>$q['offer']->name??null,'paymentOptions'=>$this->rules->paymentModes()];
     }
     public function submit(Request $r,array $d):object {
         $u=$r->user();$this->cart->mergeGuest($r);$proof=null;
@@ -49,7 +49,8 @@ final class CheckoutService
                 if($prior=DB::table('orders')->where('user_id',$u->id)->where('idempotency_key',$key)->first())return [$prior,false];
                 $opts=$this->rules->choices();
                 $delivery=$d['deliveryMethod'];$method=$d['payMode'];
-                if(!$opts[$delivery]||!$opts[$method])$this->rules->fail('طريقة الاستلام أو الدفع غير متاحة حاليًا.');
+                if(!$opts[$delivery])$this->rules->fail('طريقة الاستلام غير متاحة حاليًا.','deliveryMethod');
+                if(!$opts[$method])$this->rules->fail('طريقة الدفع المختارة غير متاحة حاليًا؛ حدّثي الصفحة واختاري طريقة أخرى.','payMode');
                 $cart=DB::table('carts')->where('user_id',$u->id)->where('status_id',$this->rules->id('carts','active'))->orderByDesc('id')->lockForUpdate()->first();
                 if(!$cart)$this->rules->fail('الحقيبة فارغة.');
                 $lines=DB::table('cart_items')->where('cart_id',$cart->id)->where('is_selected',true)->orderBy('variant_id')->lockForUpdate()->get();
@@ -108,9 +109,7 @@ final class CheckoutService
                     if(DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->lockForUpdate()->first(['id']))$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
                 }
                 $oid=DB::table('orders')->insertGetId(['order_number'=>'PENDING-'.$key,'user_id'=>$u->id,'source_cart_id'=>$cart->id,'status_id'=>$this->rules->id('orders','review'),'payment_status_id'=>$this->rules->id('order_payment',$method==='cash'?'unpaid':'pending_review'),'payment_method'=>$method,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>$this->rules->amount($subtotal),'discount_total'=>$this->rules->amount($quote['discount']),'delivery_fee'=>$this->rules->amount($fee),'grand_total'=>$this->rules->amount($total),'notes'=>$d['notes']??null,'idempotency_key'=>$key,'delivery_method'=>$delivery,'customer_address_id'=>$addressId,'recipient_name'=>$d['recipient_name'],'recipient_phone'=>$d['recipient_phone'],'region_id'=>$region,'area_id'=>$area,'address_snapshot'=>$address?json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'schedule_mode'=>$d['scheduleMode'],'requested_at'=>$requested,'pickup_location'=>$pickup,'created_at'=>now(),'updated_at'=>now()]);
-                // The database assigns the permanent, store-wide sequence atomically.
-                // The temporary unique value satisfies the existing NOT NULL constraint;
-                // replace it within this transaction, before any order links or notices are created.
+                // Publish the database-generated sequential number atomically.
                 DB::table('orders')->where('id',$oid)->update(['order_number'=>(string)$oid]);
                 $rid=$this->offers->reserve($quote,$u->id,$oid);$this->offers->record($quote,$oid,$rid,null,$quote['shipping']);
                 foreach($rows as $i=>$row){$cut=$quote['lines'][$i]??0;$row['discount_amount']=$this->rules->amount($cut);$row['line_total']=$this->rules->amount($this->rules->minor($row['line_total'])-$cut);$item=DB::table('order_items')->insertGetId($row+['order_id'=>$oid]);$this->rules->reserve($row['variant_id'],(int)$row['quantity'],$item);$this->offers->record($quote,$oid,$rid,$item,$cut);}
@@ -130,4 +129,3 @@ final class CheckoutService
         }catch(\Throwable $e){if($proof)Storage::disk('local')->delete($proof);throw $e;}
     }
 }
-

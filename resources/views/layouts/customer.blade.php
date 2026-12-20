@@ -6,6 +6,10 @@
 <meta name="dar-live-base" content="{{ url('/') }}">
 <script>{!! file_get_contents(resource_path('js/shared/dar-live.js')) !!}</script>
 @if(auth()->check() && auth()->user()->account_type === 'customer' && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user()))
+<meta name="dk-chat-activity" content="customer/chat/activity">
+<script>{!! file_get_contents(resource_path('js/shared/chat-activity.js')) !!}</script>
+@endif
+@if(auth()->check() && auth()->user()->account_type === 'customer' && app(\App\Services\Front\Auth\CustomerAccess::class)->allowed(auth()->user()))
 <script>window.DarCustomerPreferences = @json(app(\App\Services\Front\Customer\CustomerPreferences::class)->get((int) auth()->id()));try{localStorage.setItem('dkc-settings-v1',JSON.stringify(window.DarCustomerPreferences))}catch(e){}</script>
 @endif
 <script>window.DarDisplayConfig = @json(app(\App\Services\Shared\System\StoreDisplay::class)->data());</script>
