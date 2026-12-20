@@ -13,9 +13,44 @@ use Illuminate\Support\Carbon;
 final class CheckoutService
 {
     public function __construct(private SalesRules $rules,private CartService $cart,private \App\Services\Shared\Marketing\OfferEngine $offers){}
+    /** Contact details are sourced only from the account, never from checkout input. */
+    private function contact(object $user): ?array {
+        $name=trim((string)$user->name);
+        $phone=trim((string)($user->phone??''));
+        if(preg_match('/\A[0-9]{9}\z/D',$phone))$phone='+967'.$phone;
+        if($name===''||mb_strlen($name)>150||!preg_match('/\A\+[1-9][0-9]{6,14}\z/D',$phone))return null;
+        if(str_starts_with($phone,'+967')&&!preg_match('/\A\+967[0-9]{9}\z/D',$phone))return null;
+        return ['name'=>$name,'phone'=>$phone];
+    }
+
+    /** Reuse an identical address or save a new one under the locked customer row. */
+    private function saveDeliveryAddress(int $uid,int $region,?int $area,array $address,?string $label): int {
+        $q=DB::table('customer_addresses')->where('user_id',$uid);
+        $existing=(clone $q)->where('region_id',$region)->where('area_id',$area)->orderByDesc('is_default')->orderBy('id')->get()
+            ->first(function($row)use($address){
+                foreach(['city','district','street','landmark','notes','building','floor','apartment'] as $field){
+                    if(trim((string)($row->$field??''))!==trim((string)($address[$field]??'')))return false;
+                }
+                return true;
+            });
+        if($existing)return (int)$existing->id;
+        if((clone $q)->count()>=30)$this->rules->fail('وصلتِ إلى 30 عنوانًا. اختاري عنوانًا محفوظًا أو احذفي عنوانًا من ملفكِ الشخصي.','savedAddress');
+        return (int)DB::table('customer_addresses')->insertGetId($address+[
+            'user_id'=>$uid,'label'=>trim((string)$label)?:'عنوان التوصيل','country'=>'اليمن',
+            'region_id'=>$region,'area_id'=>$area,'is_default'=>!(clone $q)->exists(),'created_at'=>now(),'updated_at'=>now(),
+        ]);
+    }
+
+    private function validateDeliveryAddress(array $address): void {
+        if(!trim((string)($address['city']??''))||!trim((string)($address['district']??'')))
+            $this->rules->fail('أكملي المدينة والحي في عنوان التوصيل.','city');
+        if(!trim((string)($address['street']??''))&&!trim((string)($address['landmark']??'')))
+            $this->rules->fail('أدخلي الشارع أو أقرب معلم، أو حدّثي عنوانكِ المحفوظ.','street');
+    }
+
     public function data(Request $r):array {
         $u=$r->user();$this->cart->mergeGuest($r);
-        return $this->rules->choices()+['items'=>$this->cart->state($r)['items'],'recipient'=>$u->name,'phone'=>$u->phone??'',
+        return $this->rules->choices()+['items'=>$this->cart->state($r)['items'],'profileComplete'=>$this->contact($u)!==null,
             'addresses'=>DB::table('customer_addresses')->where('user_id',$u->id)->whereIn('region_id',DB::table('delivery_regions')->where('is_active',true)->select('id'))->where(fn($q)=>$q->whereNull('area_id')->orWhereIn('area_id',DB::table('delivery_areas')->where('is_active',true)->select('id')))->orderByDesc('is_default')->get()];
     }
     public function quote(Request $r,array $d):array {
@@ -44,9 +79,11 @@ final class CheckoutService
         if($d['payMode']==='transfer'&&$r->hasFile('paymentProof')){$proof=$r->file('paymentProof')->store('sales/proofs','local');if(!$proof)$this->rules->fail('تعذر حفظ إثبات الحوالة.');}
         try{
             $result=DB::transaction(function()use($u,$d,$proof){
-                DB::table('users')->where('id',$u->id)->lockForUpdate()->first();
+                $account=DB::table('users')->where('id',$u->id)->lockForUpdate()->first();
                 $key=hash('sha256',$u->id.':'.$d['key']);
                 if($prior=DB::table('orders')->where('user_id',$u->id)->where('idempotency_key',$key)->first())return [$prior,false];
+                $contact=$account?$this->contact($account):null;
+                if(!$contact)$this->rules->fail('أكملي الاسم ورقم الهاتف الصحيح من الملف الشخصي قبل إتمام الطلب.','profile');
                 $opts=$this->rules->choices();
                 $delivery=$d['deliveryMethod'];$method=$d['payMode'];
                 if(!$opts[$delivery])$this->rules->fail('طريقة الاستلام غير متاحة حاليًا.','deliveryMethod');
@@ -79,15 +116,15 @@ final class CheckoutService
                         $address=['city'=>$saved->city,'district'=>$saved->district,'street'=>$saved->street,'landmark'=>$saved->landmark,'building'=>$saved->building,'floor'=>$saved->floor,'apartment'=>$saved->apartment,'notes'=>$saved->notes];
                     }else{
                         $region=(int)($d['governorate']??0);$area=!empty($d['area'])?(int)$d['area']:null;
-                        if(!trim($d['city']??'')||!trim($d['district']??''))$this->rules->fail('أكملي عنوان التوصيل.');
-                        $address=['city'=>$d['city'],'district'=>$d['district'],'street'=>$d['street']??null,'landmark'=>$d['landmark']??null,'notes'=>$d['addressExtra']??null];
-                        $this->rules->fee($region);
-                        if($area&&!DB::table('delivery_areas')->where('id',$area)->where('region_id',$region)->where('is_active',1)->exists())$this->rules->fail('المديرية غير متاحة.');
-                        if(!empty($d['saveAddress']))$addressId=DB::table('customer_addresses')->insertGetId($address+['user_id'=>$u->id,'label'=>$d['label']??'عنوان التوصيل','country'=>'اليمن','region_id'=>$region,'area_id'=>$area,'is_default'=>!DB::table('customer_addresses')->where('user_id',$u->id)->exists(),'created_at'=>now(),'updated_at'=>now()]);
+                        $address=['city'=>trim((string)($d['city']??'')),'district'=>trim((string)($d['district']??'')),
+                            'street'=>trim((string)($d['street']??''))?:null,'landmark'=>trim((string)($d['landmark']??''))?:null,
+                            'notes'=>trim((string)($d['addressExtra']??''))?:null];
                     }
+                    $this->validateDeliveryAddress($address);
                     $fee=$this->rules->fee($region,$area?(int)$area:null);
                     if(!$area&&DB::table('delivery_areas')->where('region_id',$region)->where('is_active',true)->exists())$this->rules->fail('اختاري منطقة التوصيل المعتمدة أو حدّثي عنوانكِ المحفوظ.','area');
                     if($area&&!DB::table('delivery_areas')->where('id',$area)->where('region_id',$region)->where('is_active',1)->exists())$this->rules->fail('المديرية غير متاحة.');
+                    if($addressId===null)$addressId=$this->saveDeliveryAddress((int)$u->id,$region,$area?(int)$area:null,$address,$d['label']??null);
                     $address['region']=DB::table('delivery_regions')->where('id',$region)->value('name');
                     $address['area']=$area?DB::table('delivery_areas')->where('id',$area)->value('name'):null;
                 }else $pickup=$opts['pickup_location'];
@@ -102,13 +139,13 @@ final class CheckoutService
                 $quote=$this->offers->quote($u->id,$quoteRows,$fee,$d['coupon']??'',true);$total=$quote['total'];$fee-=$quote['shipping'];
                 if($this->rules->minor($d['expected_total'])!==$total)$this->rules->fail('تغير الإجمالي أو رسوم التوصيل. حدّثي الصفحة قبل تأكيد الطلب.');
                 $wallet=null;$ref=null;if($method==='transfer'){
-                    $wallet=collect($opts['wallets'])->firstWhere('id',(int)($d['wallet']??0));$ref=trim($d['transferReference']??'');
-                    if(!$wallet||!$proof||!$ref||empty($d['transferConfirmed']))$this->rules->fail('أكملي بيانات وإثبات التحويل.');
+                    $wallet=collect($opts['wallets'])->firstWhere('id',(int)($d['wallet']??0));$ref=trim((string)($d['transferReference']??''));$ref=$ref===''?null:$ref;
+                    if(!$wallet||!$proof||empty($d['transferConfirmed']))$this->rules->fail('اختاري المحفظة وأرفقي إشعار التحويل وأكدي إتمام الحوالة.');
                     $lockedWallet=DB::table('wallet_accounts')->where('id',$wallet->id)->lockForUpdate()->first();
                     if(!$lockedWallet||!$lockedWallet->is_active||!DB::table('wallets')->where('id',$lockedWallet->wallet_id)->where('is_active',true)->exists())$this->rules->fail('المحفظة غير متاحة.');
-                    if(DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->lockForUpdate()->first(['id']))$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
+                    if($ref!==null&&DB::table('payments')->where('wallet_account_id',$wallet->id)->whereRaw('LOWER(TRIM(transfer_reference)) = ?',[mb_strtolower($ref)])->where('status_id','!=',$this->rules->id('payments','rejected'))->lockForUpdate()->first(['id']))$this->rules->fail('رقم الحوالة مستخدم مسبقًا.');
                 }
-                $oid=DB::table('orders')->insertGetId(['order_number'=>'PENDING-'.$key,'user_id'=>$u->id,'source_cart_id'=>$cart->id,'status_id'=>$this->rules->id('orders','review'),'payment_status_id'=>$this->rules->id('order_payment',$method==='cash'?'unpaid':'pending_review'),'payment_method'=>$method,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>$this->rules->amount($subtotal),'discount_total'=>$this->rules->amount($quote['discount']),'delivery_fee'=>$this->rules->amount($fee),'grand_total'=>$this->rules->amount($total),'notes'=>$d['notes']??null,'idempotency_key'=>$key,'delivery_method'=>$delivery,'customer_address_id'=>$addressId,'recipient_name'=>$d['recipient_name'],'recipient_phone'=>$d['recipient_phone'],'region_id'=>$region,'area_id'=>$area,'address_snapshot'=>$address?json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'schedule_mode'=>$d['scheduleMode'],'requested_at'=>$requested,'pickup_location'=>$pickup,'created_at'=>now(),'updated_at'=>now()]);
+                $oid=DB::table('orders')->insertGetId(['order_number'=>'PENDING-'.$key,'user_id'=>$u->id,'source_cart_id'=>$cart->id,'status_id'=>$this->rules->id('orders','review'),'payment_status_id'=>$this->rules->id('order_payment',$method==='cash'?'unpaid':'pending_review'),'payment_method'=>$method,'currency_code'=>'YER','display_currency'=>'YER','subtotal'=>$this->rules->amount($subtotal),'discount_total'=>$this->rules->amount($quote['discount']),'delivery_fee'=>$this->rules->amount($fee),'grand_total'=>$this->rules->amount($total),'notes'=>$d['notes']??null,'idempotency_key'=>$key,'delivery_method'=>$delivery,'customer_address_id'=>$addressId,'recipient_name'=>$contact['name'],'recipient_phone'=>$contact['phone'],'region_id'=>$region,'area_id'=>$area,'address_snapshot'=>$address?json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'schedule_mode'=>$d['scheduleMode'],'requested_at'=>$requested,'pickup_location'=>$pickup,'created_at'=>now(),'updated_at'=>now()]);
                 // Publish the database-generated sequential number atomically.
                 DB::table('orders')->where('id',$oid)->update(['order_number'=>(string)$oid]);
                 $rid=$this->offers->reserve($quote,$u->id,$oid);$this->offers->record($quote,$oid,$rid,null,$quote['shipping']);

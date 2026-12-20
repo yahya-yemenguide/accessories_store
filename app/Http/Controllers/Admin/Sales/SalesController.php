@@ -61,7 +61,7 @@ final class SalesController extends Controller{
             switch($op){
                 case 'advance':$this->workflow->advance($o,$u->id);break;
                 case 'cancel':$this->workflow->cancel($o,$u->id,$note);break;
-                case 'approve':case 'reject':$this->workflow->paymentReview($o,$related,$u->id,$op==='approve',$note);break;
+                case 'approve':case 'reject':$this->workflow->paymentReview($o,$related,$u->id,$op==='approve',$note,$d['reference']??null);break;
                 case 'cash':$this->workflow->cash($o,$u->id);break;
                 case 'refund':$this->workflow->completeRefund($o,$related,$u->id,$d['reference']??'');break;
                 case 'return_step':if(!empty($d['cash_confirmed']))$this->accounts->require($u,'payments.view','payments.cash');$this->returns->step($o,$related,$u->id,$d['step']??'',$d);break;

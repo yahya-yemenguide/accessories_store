@@ -34,18 +34,22 @@ final class OrderWorkflow
         if($to==='delivered'){DB::table('offer_redemptions')->where('order_id',$o->id)->where('status_id',$this->rules->id('offer_redemptions','reserved'))->update(['status_id'=>$this->rules->id('offer_redemptions','redeemed'),'updated_at'=>now()]);$this->invoice($o,$actor);}
     }
     public function paymentStatus(object $o,string $code):void {DB::table('orders')->where('id',$o->id)->update(['payment_status_id'=>$this->rules->id('order_payment',$code),'updated_at'=>now()]);}
-    public function paymentReview(object $o,int $paymentId,int $actor,bool $approve,?string $reason):void{
+    public function paymentReview(object $o,int $paymentId,int $actor,bool $approve,?string $reason,?string $verifiedReference=null):void{
         if($this->rules->code($o->status_id)==='cancelled')$this->rules->fail('الطلب ملغي.');
         $p=DB::table('payments')->where('id',$paymentId)->where('order_id',$o->id)->lockForUpdate()->first();
         if(!$p||$p->return_request_id||$this->rules->code($p->status_id)!=='pending_review'||$p->method!=='transfer')$this->rules->fail('لا توجد حوالة قابلة للمراجعة.');
         if($approve){
             if($this->rules->minor($p->amount)!==$this->rules->minor($o->grand_total)||$this->rules->code($o->payment_status_id)!=='pending_review')$this->rules->fail('الحوالة لا تطابق الطلب.');
             DB::table('wallet_accounts')->where('id',$p->wallet_account_id)->lockForUpdate()->first();
-            $ref=hash('sha256',$p->wallet_account_id.':'.mb_strtolower(trim($p->transfer_reference)));
+            // A receipt is required from the customer; only the reviewer must establish
+            // the real transaction reference before claiming the funds as paid.
+            $transaction=trim((string)($verifiedReference??$p->transfer_reference));
+            if($transaction===''||mb_strlen($transaction)>100)$this->rules->fail('أدخل مرجع الحوالة الفعلي من سجل المحفظة قبل الاعتماد.','reference');
+            $ref=hash('sha256',$p->wallet_account_id.':'.mb_strtolower($transaction));
             if(DB::table('payments')->where('approved_reference_key',$ref)->where('id','!=',$p->id)->lockForUpdate()->first(['id']))$this->rules->fail('سبق اعتماد الرقم المرجعي.');
         }elseif(!trim((string)$reason))$this->rules->fail('أدخل سبب رفض الحوالة.');
         $status=$this->rules->id('payments',$approve?'paid':'rejected');
-        DB::table('payments')->where('id',$p->id)->update(['status_id'=>$status,'approved_reference_key'=>$approve?$ref:null,'reviewed_by'=>$actor,'reviewed_at'=>now(),'paid_at'=>$approve?now():null,'rejection_reason'=>$approve?null:$reason,'updated_at'=>now()]);
+        DB::table('payments')->where('id',$p->id)->update(['status_id'=>$status,'approved_reference_key'=>$approve?$ref:null,'transfer_reference'=>$approve?$transaction:$p->transfer_reference,'reviewed_by'=>$actor,'reviewed_at'=>now(),'paid_at'=>$approve?now():null,'rejection_reason'=>$approve?null:$reason,'updated_at'=>now()]);
         $this->rules->history('payment_status_history','payment_id',$p->id,$p->status_id,$status,$actor,$reason);
         $this->paymentStatus($o,$approve?'paid':'rejected');$this->rules->notify($o,$approve?'تم اعتماد الحوالة':'تعذر اعتماد الحوالة',$o->order_number.($reason?' — '.$reason:''));
     }

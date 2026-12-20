@@ -151,14 +151,27 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->get('/customer/panel')->assertOk()->assertSee('data-dk-stat="orders"',false)->assertSee('data-dkov-count="0"',false);
         $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk()->assertJsonPath('summary.total','20.00');
         $this->postJson('/checkout/quote',['deliveryMethod'=>'delivery','governorate'=>$region,'area'=>$area])->assertOk()->assertJsonPath('fee','800.00')->assertJsonPath('total','820.00');
-        $data=['key'=>(string)Str::uuid(),'deliveryMethod'=>'delivery','recipient_name'=>'Customer','recipient_phone'=>'777123456','governorate'=>$region,'city'=>'City','district'=>'District','scheduleMode'=>'asap','payMode'=>'cash','expected_total'=>820];
+        $data=['key'=>(string)Str::uuid(),'deliveryMethod'=>'delivery','recipient_name'=>'Forged name','recipient_phone'=>'711111111','governorate'=>$region,'city'=>'City','district'=>'District','street'=>'Street','scheduleMode'=>'asap','payMode'=>'cash','expected_total'=>820,'saveAddress'=>false];
+        $this->get('/checkout')->assertOk()->assertSee('أكملي بيانات ملفكِ الشخصي أولًا')->assertDontSee('name="recipient_name"',false);
+        $this->postJson('/checkout',$data)->assertUnprocessable()->assertJsonValidationErrors('profile');
+        $this->assertDatabaseCount('customer_addresses',0);
+        $this->postJson('/customer/profile/save',['name'=>'Customer','phone'=>'777123456'])->assertOk();
+        $this->login($customer->fresh());
+        $this->get('/checkout')->assertOk()->assertSee('إتمام الطلب')->assertDontSee('name="recipient_name"',false)->assertDontSee('name="recipient_phone"',false)->assertDontSee('name="saveAddress"',false);
+        $incomplete=$data;$incomplete['street']='';$incomplete['area']=$area;
+        $this->postJson('/checkout',$incomplete)->assertUnprocessable()->assertJsonValidationErrors('street');
         $this->postJson('/checkout',$data)->assertUnprocessable()->assertJsonValidationErrors('area');
         $this->assertSame(0,DB::table('orders')->count());
         $data['area']=$area;$redirect=$this->postJson('/checkout',$data)->assertCreated()->json('redirect');
         $this->postJson('/checkout/recovery',['key'=>$data['key']])->assertOk()->assertJsonPath('redirect',$redirect);
         $this->postJson('/checkout',$data)->assertCreated()->assertJsonPath('redirect',$redirect);
         $this->assertSame(1,DB::table('orders')->count());
-        $this->assertDatabaseHas('orders',['area_id'=>$area,'delivery_fee'=>800]);
+        $this->assertDatabaseHas('orders',['area_id'=>$area,'delivery_fee'=>800,'recipient_name'=>'Customer','recipient_phone'=>'+967777123456']);
+        $address=DB::table('customer_addresses')->where('user_id',$customer->id)->first();
+        $this->assertNotNull($address);$this->assertTrue((bool)$address->is_default);
+        $this->assertSame('Street',$address->street);
+        $this->assertDatabaseHas('orders',['user_id'=>$customer->id,'customer_address_id'=>$address->id]);
+        $this->getJson('/customer/profile/state')->assertOk()->assertJsonPath('profile.addresses.0.id',(int)$address->id);
         $reference=DB::table('orders')->where('user_id',$customer->id)->value('order_number');
         $this->get('/customer/panel/overview')->assertOk()->assertSee('<strong dir="ltr">'.$reference.'</strong>',false)->assertSee('data-dk-stat="orders" data-dkov-count="1"',false);
         $orderId=(int)DB::table('orders')->where('order_number',$reference)->value('id');
@@ -167,6 +180,7 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->assertSame(0,DB::table('invoices')->where('order_id',$orderId)->count());
         $this->getJson('/customer/orders/'.$orderId.'/state')->assertOk()->assertJsonPath('order.reference',$reference);
         $this->get('/customer/orders/'.$orderId.'/report')->assertOk()->assertSee($reference)->assertSee('AREAPRODUCT')->assertSee('تقرير تفاصيل الطلب')->assertSee('طباعة / حفظ PDF')->assertHeader('X-Robots-Tag','noindex, nofollow');
+        $other->forceFill(['phone'=>'+967733333333'])->save();
         $this->login($other);
         $this->get('/customer/orders/'.$orderId.'/report')->assertNotFound();
         $this->getJson('/customer/orders/'.$orderId.'/state')->assertNotFound();
@@ -180,6 +194,12 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->assertGreaterThan($orderId,(int)$next->id);
         $this->assertSame((string)$next->id,$next->order_number);
         $this->assertDatabaseHas('orders',['id'=>$orderId,'order_number'=>$reference]);
+        // A second order with the same address does not create another address.
+        $this->login($customer->fresh());$this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
+        $again=$data;$again['key']=(string)Str::uuid();
+        $this->postJson('/checkout',$again)->assertCreated();
+        $this->assertSame(1,DB::table('customer_addresses')->where('user_id',$customer->id)->count());
+        $this->assertSame(2,DB::table('orders')->where('user_id',$customer->id)->where('customer_address_id',$address->id)->count());
 
     }
 
@@ -207,7 +227,7 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $day=Carbon::parse('2026-12-01 10:00:00','Asia/Aden')->setTimezone(config('app.timezone'));
         $this->travelTo($day);
         try{
-            $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','customer@example.invalid',Hash::make('Local-only-test!'));
+            $owner=$this->owner();$customer=app(AccountService::class)->newCustomer('Customer','customer@example.invalid',Hash::make('Local-only-test!'));$customer->forceFill(['phone'=>'+967777123456'])->save();
             $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
             $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
             $this->rules->put('payment.cash_enabled',true,$owner,'Cash','boolean');
@@ -247,10 +267,46 @@ final class DarUnifiedIdentitySalesTest extends TestCase
             $this->assertEquals(-20,$f['sales']);$this->assertEquals(20,$f['refund']);$this->assertEquals(-10,$f['profit']);
         }finally{$this->travelBack();}
     }
+    public function test_transfer_can_be_resubmitted_without_reference_but_review_detects_duplicate_real_reference():void
+    {
+        $owner=$this->owner();
+        $customer=app(AccountService::class)->newCustomer('Customer','proof-retry@example.invalid',Hash::make('Local-only-test!'));
+        $customer->forceFill(['phone'=>'+967777123456'])->save();
+        $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
+        $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
+        $this->rules->put('payment.transfer_enabled',true,$owner,'Transfer','boolean');
+        $wallet=DB::table('wallets')->insertGetId(['name'=>'Retry wallet','code'=>'test-retry-wallet','is_active'=>true]);
+        $account=DB::table('wallet_accounts')->insertGetId(['wallet_id'=>$wallet,'account_name'=>'Test account','account_number'=>'123456789','is_active'=>true]);
+        [$product,$variant]=$this->product('RETRYPROOF',$this->category(),5);
+        $data=['deliveryMethod'=>'pickup','scheduleMode'=>'asap','payMode'=>'transfer','wallet'=>$account,
+            'transferConfirmed'=>'1','expected_total'=>20];
+        $this->login($customer);$this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
+        $key=(string)Str::uuid();
+        $this->postJson('/checkout',$data+['key'=>$key])->assertUnprocessable();
+        $this->post('/checkout',$data+['key'=>$key,'paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('first.png',10,10)],['Accept'=>'application/json'])->assertCreated();
+        $first=(int)DB::table('orders')->value('id');$p1=(int)DB::table('payments')->where('order_id',$first)->value('id');
+        $this->login($owner);
+        $this->postJson('/admin/sales-management/orders/'.$first,['op'=>'approve','related'=>$p1,'reference'=>'REAL-ONE'])->assertOk();
+        $this->login($customer);$this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
+        $this->post('/checkout',$data+['key'=>(string)Str::uuid(),'paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('second.png',10,10)],['Accept'=>'application/json'])->assertCreated();
+        $second=(int)DB::table('orders')->max('id');$p2=(int)DB::table('payments')->where('order_id',$second)->value('id');
+        $this->login($owner);$url='/admin/sales-management/orders/'.$second;
+        $this->postJson($url,['op'=>'approve','related'=>$p2,'reference'=>'real-one'])->assertUnprocessable();
+        $this->postJson($url,['op'=>'reject','related'=>$p2,'note'=>'Please provide a clearer receipt'])->assertOk();
+        $this->login($customer);
+        $this->post('/customer/orders/'.$second.'/payment',['wallet'=>$account,'paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('retry.png',10,10)],['Accept'=>'application/json'])->assertOk();
+        $retry=(int)DB::table('payments')->where('order_id',$second)->max('id');
+        $this->assertDatabaseHas('payments',['id'=>$retry,'transfer_reference'=>null]);
+        $this->login($owner);
+        $this->postJson($url,['op'=>'approve','related'=>$retry,'reference'=>'REAL-TWO'])->assertOk();
+        $this->assertDatabaseHas('payments',['id'=>$retry,'transfer_reference'=>'REAL-TWO']);
+        $this->assertSame(0,DB::table('customer_addresses')->where('user_id',$customer->id)->count());
+    }
+
     public function test_transfer_approval_and_exchange_move_net_sales_to_replacement():void
     {
         $owner=$this->owner();
-        $customer=app(AccountService::class)->newCustomer('Customer','transfer@example.invalid',Hash::make('Local-only-test!'));
+        $customer=app(AccountService::class)->newCustomer('Customer','transfer@example.invalid',Hash::make('Local-only-test!'));$customer->forceFill(['phone'=>'+967777123456'])->save();
         $this->rules->put('pickup.enabled',true,$owner,'Pickup','boolean');
         $this->rules->put('pickup.location','Test store',$owner,'Pickup','string');
         $this->rules->put('payment.transfer_enabled',true,$owner,'Transfer','boolean');
@@ -262,12 +318,15 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->login($customer);
         $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
         $this->post('/checkout',['key'=>(string)Str::uuid(),'deliveryMethod'=>'pickup','recipient_name'=>'Customer','recipient_phone'=>'777123456',
-            'scheduleMode'=>'asap','payMode'=>'transfer','wallet'=>$account,'transferReference'=>'TEST-TRANSFER','transferConfirmed'=>'1',
+            'scheduleMode'=>'asap','payMode'=>'transfer','wallet'=>$account,'transferConfirmed'=>'1',
             'paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('proof.png',10,10),'expected_total'=>20],['Accept'=>'application/json'])->assertCreated();
         $order=(int)DB::table('orders')->value('id');$payment=(int)DB::table('payments')->value('id');
         $this->login($owner);$url='/admin/sales-management/orders/'.$order;
         $this->postJson($url,['op'=>'advance'])->assertStatus(422);
-        $this->postJson($url,['op'=>'approve','related'=>$payment])->assertOk();
+        $this->assertDatabaseHas('payments',['id'=>$payment,'transfer_reference'=>null]);
+        $this->postJson($url,['op'=>'approve','related'=>$payment])->assertUnprocessable()->assertJsonValidationErrors('reference');
+        $this->postJson($url,['op'=>'approve','related'=>$payment,'reference'=>'TEST-TRANSFER'])->assertOk();
+        $this->assertDatabaseHas('payments',['id'=>$payment,'transfer_reference'=>'TEST-TRANSFER','approved_reference_key'=>hash('sha256',$account.':test-transfer')]);
         for($i=0;$i<4;$i++)$this->postJson($url,['op'=>'advance'])->assertOk();
         $item=(int)DB::table('order_items')->where('order_id',$order)->value('id');
         $this->login($customer);

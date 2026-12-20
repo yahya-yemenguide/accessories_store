@@ -78,3 +78,15 @@
 .dkco .co-royal-pay .co-wallet:has(input:disabled){opacity:.60;box-shadow:none;transform:none;cursor:not-allowed}
 .dkco .co-royal-pay .co-wallet>input:disabled{cursor:not-allowed}
 .dkco .co-royal-pay .co-wallet:has(input:disabled) small{color:inherit;font-weight:600}
+
+/* Profile completeness gate; no duplicate contact inputs in checkout. */
+.dkco .co-profile-gate{max-width:600px;margin:24px auto;padding:clamp(20px,5vw,38px);text-align:center;display:grid;justify-items:center;gap:14px}
+.dkco .co-profile-gate[hidden]{display:none!important}
+.dkco .co-profile-icon{display:grid;place-items:center;width:66px;height:66px;border-radius:21px;background:linear-gradient(145deg,#fff2c7,#d6a65c);color:#60351c;border:1px solid #c99855;box-shadow:0 5px 0 #ad7a3b,0 12px 22px #8a592d25;font-size:1.8rem}
+.dkco .co-profile-gate h2{margin:8px 0 0;font-size:1.25rem;line-height:1.55}
+.dkco .co-profile-gate p{margin:0;line-height:1.8;color:inherit;font-size:.9rem}
+.dkco .co-profile-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.dkco .co-profile-actions a{min-height:46px;display:inline-flex;justify-content:center;align-items:center;gap:8px;text-align:center}
+.dkco .co-address-note,.dkco .co-reference-help{display:block;font-size:.78rem;line-height:1.75;color:inherit;opacity:.82;margin:8px 0 0}
+.dkco .co-address-note i{color:#a87a41;margin-inline-end:4px}
+@media(max-width:500px){.dkco .co-profile-actions a{flex:1 1 100%}}
