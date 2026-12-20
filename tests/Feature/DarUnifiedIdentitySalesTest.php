@@ -160,16 +160,27 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->assertSame(1,DB::table('orders')->count());
         $this->assertDatabaseHas('orders',['area_id'=>$area,'delivery_fee'=>800]);
         $reference=DB::table('orders')->where('user_id',$customer->id)->value('order_number');
-        $this->get('/customer/panel/overview')->assertOk()->assertSee($reference)->assertSee('data-dk-stat="orders" data-dkov-count="1"',false);
+        $this->get('/customer/panel/overview')->assertOk()->assertSee('<strong dir="ltr">'.$reference.'</strong>',false)->assertSee('data-dk-stat="orders" data-dkov-count="1"',false);
         $orderId=(int)DB::table('orders')->where('order_number',$reference)->value('id');
+        $this->assertSame((string)$orderId,$reference);
+        $this->assertMatchesRegularExpression('/^[1-9][0-9]*$/',$reference);
         $this->assertSame(0,DB::table('invoices')->where('order_id',$orderId)->count());
         $this->getJson('/customer/orders/'.$orderId.'/state')->assertOk()->assertJsonPath('order.reference',$reference);
         $this->get('/customer/orders/'.$orderId.'/report')->assertOk()->assertSee($reference)->assertSee('AREAPRODUCT')->assertSee('تقرير تفاصيل الطلب')->assertSee('طباعة / حفظ PDF')->assertHeader('X-Robots-Tag','noindex, nofollow');
         $this->login($other);
         $this->get('/customer/orders/'.$orderId.'/report')->assertNotFound();
         $this->getJson('/customer/orders/'.$orderId.'/state')->assertNotFound();
-        $this->get('/customer/panel/overview')->assertOk()->assertDontSee($reference);
+        $this->get('/customer/panel/overview')->assertOk()->assertSee('data-dk-stat="orders" data-dkov-count="0"',false)->assertDontSee('<strong dir="ltr">'.$reference.'</strong>',false);
         $this->postJson('/checkout/recovery',['key'=>$data['key']])->assertOk()->assertJsonPath('redirect',null);
+        // The same database sequence applies to a different customer.
+        $this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>1])->assertOk();
+        $nextData=$data;$nextData['key']=(string)Str::uuid();
+        $this->postJson('/checkout',$nextData)->assertCreated();
+        $next=DB::table('orders')->where('user_id',$other->id)->first();
+        $this->assertGreaterThan($orderId,(int)$next->id);
+        $this->assertSame((string)$next->id,$next->order_number);
+        $this->assertDatabaseHas('orders',['id'=>$orderId,'order_number'=>$reference]);
+
     }
 
     public function test_wallet_activation_and_explicit_payment_switch_are_consistent():void
@@ -272,4 +283,5 @@ final class DarUnifiedIdentitySalesTest extends TestCase
     }
 
 }
+
 
