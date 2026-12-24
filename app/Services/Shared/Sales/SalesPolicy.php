@@ -43,6 +43,11 @@ final class SalesPolicy
         $p=$this->data();
         if(empty($order->delivered_at))return null;
         $delivered=Carbon::parse($order->delivered_at);$days=0;
+        $snapshot=!empty($order->payment_plan)?json_decode($order->payment_plan,true):null;
+        if(isset($snapshot['terms']['returnDays'])){
+            $days=(int)$snapshot['terms']['returnDays'];
+            return $days>0?$delivered->copy()->addDays($days):null;
+        }
         $history=$p['returnHistory'];
         if(!$history&&$p['returnFrom'])$history[]=['from'=>$p['returnFrom'],'days'=>$p['returnDays']];
         foreach($history as $rule)if($delivered->gte(Carbon::parse($rule['from'])))$days=(int)$rule['days'];
