@@ -355,6 +355,9 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $account=DB::table('wallet_accounts')->insertGetId(['wallet_id'=>$wallet,'account_name'=>'Test account','account_number'=>'123456789','is_active'=>true]);
         [,$variant]=$this->product('PARTIAL',$this->category(),5);
         $this->login($customer);$this->postJson('/cart/items',['variant_id'=>$variant,'op'=>'add','qty'=>2])->assertOk();
+        // A real configured wallet must render in Blade, without leaking the destination before the reservation.
+        $this->get('/checkout')->assertOk()->assertSee('name="wallet" value="'.$account.'"',false)
+            ->assertSee('Test wallet')->assertDontSee('123456789');
         $quote=$this->postJson('/checkout/quote',['deliveryMethod'=>'pickup'])->assertOk()->assertJsonPath('plans.deposit.upfront','20.00')->json();
         $data=['key'=>(string)Str::uuid(),'deliveryMethod'=>'pickup','scheduleMode'=>'asap','payMode'=>'deposit','wallet'=>$account,'expected_total'=>40,'plan_version'=>$quote['planVersion'],'accept_policy'=>true];
         $this->postJson('/checkout',$data)->assertCreated();
@@ -366,13 +369,13 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         // The submitted plan is immutable after an administrator changes the policy.
         $this->rules->put('payment.plan',['deposit'=>true,'depositType'=>'fixed','depositValue'=>'5','hours'=>1],$owner,'Plan','json');
         $this->login($customer);$proofUrl='/customer/orders/'.$order.'/payment';
-        $this->post($proofUrl,['wallet'=>$account,'amount'=>'20','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('deposit.png',10,10)],['Accept'=>'application/json'])->assertOk();
+        $this->post($proofUrl,['wallet'=>$account,'amount'=>'20','paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('deposit.png',10,10)],['Accept'=>'application/json'])->assertOk();
         $pid=DB::table('payments')->value('id');$this->login($owner);
         $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'PARTIAL-1'])->assertUnprocessable();
         $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'PARTIAL-1','actual_amount'=>'15'])->assertOk();
         $this->assertDatabaseHas('orders',['id'=>$order,'payment_status_id'=>$this->rules->id('order_payment','partial')]);
         $this->postJson($url,['op'=>'advance'])->assertUnprocessable();
-        $this->login($customer);$this->post($proofUrl,['wallet'=>$account,'amount'=>'5','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('second.png',10,10)],['Accept'=>'application/json'])->assertOk();
+        $this->login($customer);$this->post($proofUrl,['wallet'=>$account,'amount'=>'5','paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('second.png',10,10)],['Accept'=>'application/json'])->assertOk();
         $pid=DB::table('payments')->max('id');$this->login($owner);
         $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'PARTIAL-2','actual_amount'=>'5'])->assertOk();
         for($i=0;$i<3;$i++)$this->postJson($url,['op'=>'advance'])->assertOk();
@@ -401,9 +404,9 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $order=(int)DB::table('orders')->value('id');
         $this->travel(2)->hours();
         try {
-            $this->assertSame(1,app(AppServicesSharedSalesOrderMaintenance::class)->expire());
+            $this->assertSame(1,app(\App\Services\Shared\Sales\OrderMaintenance::class)->expire());
             $this->assertSame(0,$this->rules->catalog->reserved($variant));
-            $this->post('/customer/orders/'.$order.'/payment',['wallet'=>$account,'amount'=>'20','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('late.png',10,10)],['Accept'=>'application/json'])->assertOk();
+            $this->post('/customer/orders/'.$order.'/payment',['wallet'=>$account,'amount'=>'20','paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('late.png',10,10)],['Accept'=>'application/json'])->assertOk();
             $pid=DB::table('payments')->value('id');$this->login($owner);
             $this->postJson('/admin/sales-management/orders/'.$order,['op'=>'approve','related'=>$pid,'reference'=>'LATE-PAY','actual_amount'=>'20'])->assertOk();
             $this->assertDatabaseHas('orders',['id'=>$order,'status_id'=>$this->rules->id('orders','cancelled'),'payment_status_id'=>$this->rules->id('order_payment','refund_pending')]);
@@ -430,7 +433,7 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $q=$this->postJson('/checkout/quote',['deliveryMethod'=>'delivery','governorate'=>$region])->assertOk()->assertJsonPath('plans.shipping.upfront','10.00')->json();
         $this->postJson('/checkout',['key'=>(string)Str::uuid(),'deliveryMethod'=>'delivery','governorate'=>$region,'city'=>'City','district'=>'District','landmark'=>'Near shop','scheduleMode'=>'asap','payMode'=>'shipping','wallet'=>$account,'expected_total'=>30,'plan_version'=>$q['planVersion'],'accept_policy'=>true])->assertCreated();
         $order=(int)DB::table('orders')->value('id');
-        $this->post('/customer/orders/'.$order.'/payment',['wallet'=>$account,'amount'=>'12','paymentProof'=>IlluminateHttpUploadedFile::fake()->image('shipping.png',10,10)],['Accept'=>'application/json'])->assertOk();
+        $this->post('/customer/orders/'.$order.'/payment',['wallet'=>$account,'amount'=>'12','paymentProof'=>\Illuminate\Http\UploadedFile::fake()->image('shipping.png',10,10)],['Accept'=>'application/json'])->assertOk();
         $pid=DB::table('payments')->value('id');$this->login($owner);$url='/admin/sales-management/orders/'.$order;
         $this->postJson($url,['op'=>'approve','related'=>$pid,'reference'=>'SHIPPING-1','actual_amount'=>'12'])->assertOk();
         for($j=0;$j<4;$j++)$this->postJson($url,['op'=>'advance'])->assertOk();
@@ -444,7 +447,7 @@ final class DarUnifiedIdentitySalesTest extends TestCase
         $this->assertDatabaseHas('orders',['id'=>$order,'delivery_cost_retained'=>10,'status_id'=>$this->rules->id('orders','cancelled')]);
         $this->assertDatabaseHas('refunds',['order_id'=>$order,'amount'=>2,'status_id'=>$this->rules->id('refunds','pending')]);
         $this->assertDatabaseHas('product_variants',['id'=>$variant,'stock_quantity'=>5]);
-        $this->assertTrue(app(AppServicesSharedSalesPaymentPlan::class)->restricted($customer->id,['refusalLimit'=>1]));
+        $this->assertTrue(app(\App\Services\Shared\Sales\PaymentPlan::class)->restricted($customer->id,['refusalLimit'=>1]));
     }
 }
 
